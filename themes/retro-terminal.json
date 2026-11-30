@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "Retro Terminal",
+  "light": {
+    "bg": "#0a0f0a",
+    "surface": "#111a11",
+    "border": "#1a2a1a",
+    "fg": "#a0e8a0",
+    "fgMuted": "#009500",
+    "accent": "#33ff33",
+    "danger": "#ff5a3c"
+  },
+  "dark": {
+    "bg": "#0a0f0a",
+    "surface": "#111a11",
+    "border": "#1a2a1a",
+    "fg": "#a0e8a0",
+    "fgMuted": "#009500",
+    "accent": "#33ff33",
+    "danger": "#ff5a3c"
+  },
+  "metrics": {
+    "radius": 2,
+    "radiusSmall": 2
+  }
+}

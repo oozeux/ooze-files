@@ -54,7 +54,7 @@ Item {
         width: Math.min(440, root.width - 4 * Theme.pad)
         height: content.implicitHeight + 2 * Theme.pad
         radius: Theme.radius
-        color: Theme.surface
+        color: Theme.popup
         border.width: Theme.borderWidth
         border.color: Theme.border
 
@@ -99,7 +99,7 @@ Item {
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize
                     selectionColor: Theme.accent
-                    selectedTextColor: "#ffffff"
+                    selectedTextColor: Theme.textOnAccent
                     selectByMouse: true
 
                     onAccepted: root.accept()
@@ -121,7 +121,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: root.acceptLabel
-                        color: acceptHover.hovered ? "#ffffff" : Theme.fg
+                        color: acceptHover.hovered ? Theme.textOnAccent : Theme.fg
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize
                     }

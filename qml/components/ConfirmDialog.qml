@@ -55,7 +55,7 @@ Item {
         width: Math.min(420, root.width - 4 * Theme.pad)
         height: content.implicitHeight + 2 * Theme.pad
         radius: Theme.radius
-        color: Theme.surface
+        color: Theme.popup
         border.width: Theme.borderWidth
         border.color: Theme.border
 
@@ -118,7 +118,7 @@ Item {
                             id: label
                             anchors.centerIn: parent
                             text: button.modelData.label
-                            color: hover.hovered && button.modelData.primary ? "#ffffff" : Theme.fg
+                            color: hover.hovered && button.modelData.primary ? Theme.textOnAccent : Theme.fg
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSize
                         }

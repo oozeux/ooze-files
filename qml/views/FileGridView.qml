@@ -129,7 +129,7 @@ Item {
         id: grid
         anchors.fill: parent
         anchors.margins: Theme.pad
-        anchors.rightMargin: Theme.pad + 8
+        anchors.rightMargin: Theme.pad + 10
         clip: true
         focus: true
         currentIndex: -1
@@ -176,9 +176,65 @@ Item {
             property bool dragSuppressClick: false
             readonly property int clipMark: (App.hasClipboard, App.clipboardMark(url))
             readonly property real contentOpacity: clipMark === 2 ? Theme.cutOpacity : (hidden ? Theme.hiddenOpacity : 1)
+            readonly property color folderColor: Theme.folderAccent(name)
+            readonly property bool isHovered: cellHover.hovered
+            readonly property bool showActions: selected && isDir && App.selectionCount === 1
+            readonly property bool cards: Theme.cards
+            readonly property bool wantsCount: isDir && (cards || isHovered || selected)
+            readonly property real previewTop: 13
+            readonly property real previewWidth: grid.cellWidth - 26
+            readonly property real previewHeight: Theme.cardPreviewHeight
+            readonly property int mediaSize: cards ? Theme.gridFolderSize : Theme.gridIconSize
+            readonly property real folderTop: cards
+                ? previewTop + (previewHeight - Theme.gridFolderSize) / 2
+                : 12
+            readonly property real iconTop: cards
+                ? previewTop + (previewHeight - mediaSize) / 2
+                : 12 + (Theme.gridFolderSize - Theme.gridIconSize) / 2
+            readonly property string sizeText: !isDir && size > 0
+                ? Qt.locale().formattedDataSize(size, 1)
+                : ""
+            readonly property string subtitle: isDir
+                ? (countText.length === 0 ? ""
+                    : (countText === "1" ? qsTr("1 elemento") : qsTr("%1 elementos").arg(countText)))
+                : sizeText
+            property string countText: ""
 
             width: grid.cellWidth
             height: grid.cellHeight
+
+            onUrlChanged: cell.countText = ""
+            Component.onCompleted: {
+                if (wantsCount)
+                    countLoader.restart()
+            }
+            onWantsCountChanged: {
+                if (wantsCount && countText.length === 0)
+                    countLoader.restart()
+            }
+
+            function runAction(kind) {
+                if (kind === "open") {
+                    root.activated(cell.index)
+                } else if (kind === "tab") {
+                    root.newTabRequested(cell.index)
+                } else {
+                    var point = cell.mapToItem(root, cell.width / 2, cell.height / 2)
+                    root.contextRequested(cell.index, point.x, point.y)
+                }
+            }
+
+            Timer {
+                id: countLoader
+
+                interval: 140
+                onTriggered: {
+                    if (!cell.wantsCount)
+                        return
+                    var info = App.previewRow(cell.index)
+                    cell.countText = info.itemCountText !== undefined ? String(info.itemCountText) : ""
+                }
+            }
 
             Drag.dragType: Drag.Automatic
             Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
@@ -189,30 +245,59 @@ Item {
             }
 
             Rectangle {
+                anchors.fill: card
+                anchors.margins: -3
+                radius: card.radius + 3
+                color: "transparent"
+                border.width: 3
+                border.color: Theme.accentGlow
+                visible: cell.selected
+            }
+
+            Rectangle {
+                id: card
+
                 anchors.fill: parent
-                anchors.margins: 4
-                radius: Theme.radiusSmall
-                border.width: cell.clipMark === 1 ? 1 : 0
-                border.color: Theme.accent
+                anchors.margins: 5
+                radius: Theme.radius
+                border.width: cell.selected ? 2 : ((cell.clipMark === 1 || cell.cards) ? 1 : 0)
+                border.color: (cell.selected || cell.clipMark === 1)
+                    ? Theme.accent
+                    : (cellHover.hovered ? Theme.accentHairline : Theme.border)
 
                 color: (cellDrop.containsDrag && cell.isDir)
                     ? Theme.selectionBg
                     : (cell.selected
-                        ? Theme.selectionBg
+                        ? Theme.accentSoft
                         : (grid.currentIndex === cell.index
                             ? Theme.surfaceActive
-                            : (cellHover.hovered ? Theme.surfaceHover : "transparent")))
+                            : (cellHover.hovered
+                                ? Theme.surfaceHover
+                                : (cell.cards ? Theme.surfaceAlt : "transparent"))))
+            }
+
+            Rectangle {
+                visible: cell.cards
+                x: 13
+                y: cell.previewTop
+                width: cell.previewWidth
+                height: cell.previewHeight
+                radius: Theme.radiusSmall + 2
+                opacity: cell.contentOpacity
+                color: Theme.withAlpha(Theme.fg, 0.045)
             }
 
             FileIcon {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
-                anchors.topMargin: 12
+                anchors.topMargin: cell.isDir ? cell.folderTop : cell.iconTop
                 visible: thumbnail.status !== Image.Ready
                 opacity: cell.contentOpacity
                 icon: cell.iconName
                 emblem: cell.isSymlink ? "link" : ""
-                size: Theme.gridIconSize
+                tint: cell.isDir ? cell.folderColor : "transparent"
+                tintStrength: cell.isDir ? Theme.folderTintStrength : 0
+                size: cell.isDir ? Theme.gridFolderSize : cell.mediaSize
             }
 
             Image {
@@ -228,9 +313,9 @@ Item {
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
-                anchors.topMargin: 12
-                width: Theme.gridIconSize
-                height: Theme.gridIconSize
+                anchors.topMargin: cell.cards ? cell.previewTop + 6 : cell.iconTop
+                width: cell.cards ? cell.previewWidth - 12 : Theme.gridIconSize
+                height: cell.cards ? cell.previewHeight - 12 : Theme.gridIconSize
                 visible: status === Image.Ready
                 opacity: cell.contentOpacity
                 source: !wanted
@@ -238,28 +323,60 @@ Item {
                     : (isVideo
                         ? "image://thumbnails/" + encodeURIComponent(cell.url)
                         : cell.url)
-                sourceSize.width: Theme.gridIconSize * 2
-                sourceSize.height: Theme.gridIconSize * 2
+                sourceSize.width: (cell.cards ? Theme.gridCellWidth : Theme.gridIconSize) * 2
+                sourceSize.height: (cell.cards ? Theme.cardPreviewHeight : Theme.gridIconSize) * 2
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 autoTransform: true
                 smooth: true
             }
 
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                anchors.topMargin: Theme.gridTextTop
-                width: grid.cellWidth - 18
-                text: cell.name
+            Row {
+                id: caption
+
+                x: cell.cards ? 13 : (cell.width - width) / 2
+                y: Theme.gridTextTop
+                spacing: 6
                 opacity: cell.contentOpacity
-                color: Theme.fg
+
+                Rectangle {
+                    visible: cell.isDir
+                    width: 8
+                    height: 8
+                    radius: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: cell.folderColor
+                }
+
+                Text {
+                    width: cell.cards
+                        ? cell.previewWidth - (cell.isDir ? 14 : 0)
+                        : Math.min(implicitWidth, grid.cellWidth - 30 - (cell.isDir ? 14 : 0))
+                    text: cell.name
+                    color: Theme.fg
+                    font.family: Theme.fontFamily
+                    font.pixelSize: cell.cards ? Theme.fontSize : Theme.fontSize - 1
+                    font.weight: cell.selected ? Font.DemiBold : (cell.cards ? Font.Medium : Font.Normal)
+                    horizontalAlignment: Text.AlignLeft
+                    wrapMode: Text.NoWrap
+                    maximumLineCount: 1
+                    elide: Text.ElideMiddle
+                }
+            }
+
+            Text {
+                visible: cell.subtitle.length > 0
+                         && (cell.cards
+                             || (cell.isDir && !cell.showActions && (cell.isHovered || cell.selected)))
+                x: cell.cards ? 13 : (cell.width - width) / 2
+                y: Theme.gridTextTop + Theme.gridCaptionHeight - (cell.cards ? 2 : 0)
+                width: cell.cards ? cell.previewWidth : implicitWidth
+                opacity: cell.contentOpacity
+                text: cell.subtitle
+                elide: Text.ElideRight
+                color: Theme.fgMuted
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSize - 1
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.NoWrap
-                maximumLineCount: 1
-                elide: Text.ElideMiddle
+                font.pixelSize: Theme.fontSize - 2
             }
 
             HoverHandler {
@@ -323,6 +440,72 @@ Item {
                             App.isSelected(cell.index) ? App.selectionCount : 1)
                         cell.Drag.mimeData = { "text/uri-list": uriList }
                         cell.Drag.active = true
+                    }
+                }
+            }
+
+            Rectangle {
+                visible: cell.showActions && cell.cards
+                x: quickActions.x - 3
+                y: quickActions.y - 2
+                width: quickActions.width + 6
+                height: quickActions.height + 4
+                radius: Theme.radiusSmall + 2
+                color: Theme.popup
+                border.width: 1
+                border.color: Theme.accentHairline
+            }
+
+            Row {
+                id: quickActions
+
+                visible: cell.showActions
+                x: cell.cards ? 13 + cell.previewWidth - width - 8 : (cell.width - width) / 2
+                y: cell.cards
+                    ? cell.previewTop + cell.previewHeight - height - 8
+                    : Theme.gridTextTop + Theme.gridCaptionHeight
+                spacing: 2
+
+                Repeater {
+                    model: [
+                        { glyph: "→", kind: "open", tip: qsTr("Abrir") },
+                        { glyph: "↗", kind: "tab", tip: qsTr("Abrir en pestaña nueva") },
+                        { glyph: "⋯", kind: "menu", tip: qsTr("Más acciones") }
+                    ]
+
+                    delegate: Item {
+                        id: action
+
+                        required property var modelData
+
+                        width: 28
+                        height: 22
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: action.modelData.tip
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.radiusSmall
+                            color: actionMouse.containsMouse ? Theme.accentSoft : "transparent"
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: action.modelData.glyph
+                            color: Theme.accent
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize + 2
+                        }
+
+                        MouseArea {
+                            id: actionMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: cell.runAction(action.modelData.kind)
+                        }
                     }
                 }
             }
@@ -392,6 +575,12 @@ Item {
         }
     }
 
+    SmoothScroll {
+        anchors.fill: grid
+        flickable: grid
+        step: grid.cellHeight * 0.55
+    }
+
     ScrollIndicator {
         anchors.top: parent.top
         anchors.right: parent.right
@@ -400,5 +589,6 @@ Item {
         anchors.bottomMargin: Theme.pad
         anchors.rightMargin: 2
         flickable: grid
+        autoHide: true
     }
 }

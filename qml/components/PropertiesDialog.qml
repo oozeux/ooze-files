@@ -57,7 +57,7 @@ Item {
         height: Math.min(header.height + scroll.contentHeight + footer.height + 3 * Theme.pad,
                          root.height - 4 * Theme.pad)
         radius: Theme.radius
-        color: Theme.surface
+        color: Theme.popup
         border.width: Theme.borderWidth
         border.color: Theme.border
         clip: true
@@ -146,7 +146,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: qsTr("Cerrar")
-                    color: closeHover.hovered ? "#ffffff" : Theme.fg
+                    color: closeHover.hovered ? Theme.textOnAccent : Theme.fg
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize
                 }

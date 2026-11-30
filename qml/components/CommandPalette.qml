@@ -183,7 +183,7 @@ Item {
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize + 1
                 selectionColor: Theme.accent
-                selectedTextColor: "#ffffff"
+                selectedTextColor: Theme.textOnAccent
                 selectByMouse: true
                 verticalAlignment: TextInput.AlignVCenter
 

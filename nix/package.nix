@@ -12,7 +12,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "ooze-files";
-  version = "0.1.46";
+  version = "0.1.50";
 
   src = lib.cleanSourceWith {
     src = ../.;
@@ -58,7 +58,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   meta = {
     description = "Administrador de archivos minimalista para Wayland";
-    homepage = "https://example.invalid/ooze-files";
+    homepage = "https://github.com/oozeux/ooze-files";
     license = lib.licenses.gpl3Plus;
     mainProgram = "ooze-files";
     platforms = lib.platforms.linux;

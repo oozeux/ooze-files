@@ -6,10 +6,14 @@ Item {
 
     property var flickable: null
     property int barWidth: 4
+    property bool autoHide: false
+
+    property bool recent: false
 
     readonly property bool engaged: hover.hovered || area.pressed
+    readonly property bool shown: !autoHide || engaged || recent
 
-    width: barWidth + 8
+    width: barWidth + 10
     visible: flickable !== null
              && flickable.contentHeight > flickable.height
              && thumb.height < root.height
@@ -23,13 +27,56 @@ Item {
         flickable.contentY = flickable.originY + ratio * thumb.maxOffset
     }
 
+    Timer {
+        id: idle
+
+        interval: Theme.scrollFadeDelay
+        onTriggered: root.recent = false
+    }
+
+    Connections {
+        target: root.flickable
+        enabled: root.autoHide
+
+        function onContentYChanged() {
+            root.recent = true
+            idle.restart()
+        }
+    }
+
+    Rectangle {
+        id: track
+
+        anchors.right: parent.right
+        anchors.rightMargin: 1
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: root.barWidth + 6
+        radius: width / 2
+        color: Theme.trackColor
+        opacity: root.engaged ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: 140 }
+        }
+    }
+
     Rectangle {
         id: thumb
-        width: root.engaged ? root.barWidth + 4 : root.barWidth
+
+        width: root.engaged ? root.barWidth + 2 : root.barWidth
         radius: width / 2
-        color: Theme.fgMuted
-        opacity: area.pressed ? 0.9 : (root.engaged ? 0.7 : 0.45)
-        x: root.width - width - 2
+        color: root.engaged ? Theme.accent : Theme.fgMuted
+        opacity: !root.shown ? 0 : (area.pressed ? 0.95 : (root.engaged ? 0.85 : 0.5))
+        x: root.width - width - 4
+
+        Behavior on opacity {
+            NumberAnimation { duration: 180 }
+        }
+
+        Behavior on width {
+            NumberAnimation { duration: 110 }
+        }
 
         readonly property real ratio: root.flickable
             ? Math.min(1.0, root.flickable.height / Math.max(1.0, root.flickable.contentHeight))
@@ -38,7 +85,7 @@ Item {
             ? Math.max(1.0, root.flickable.contentHeight - root.flickable.height)
             : 1.0
 
-        height: Math.max(28, root.height * ratio)
+        height: Math.max(36, root.height * ratio)
         y: root.flickable
             ? Math.max(0, Math.min(root.height - height,
                   ((root.flickable.contentY - root.flickable.originY) / maxOffset) * (root.height - height)))

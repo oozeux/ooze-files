@@ -13,9 +13,13 @@ class Config : public QObject
     Q_PROPERTY(QString paletteId READ paletteId WRITE setPaletteId NOTIFY paletteIdChanged)
     Q_PROPERTY(QString iconTheme READ iconTheme WRITE setIconTheme NOTIFY iconThemeChanged)
     Q_PROPERTY(double fontScale READ fontScale WRITE setFontScale NOTIFY fontScaleChanged)
+    Q_PROPERTY(int fontSize READ fontSize WRITE setFontSize NOTIFY fontSizeChanged)
     Q_PROPERTY(QString fontFamily READ fontFamily WRITE setFontFamily NOTIFY fontFamilyChanged)
     Q_PROPERTY(QString iconSize READ iconSize WRITE setIconSize NOTIFY iconSizeChanged)
     Q_PROPERTY(QString density READ density WRITE setDensity NOTIFY densityChanged)
+    Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY glassChanged)
+    Q_PROPERTY(QString glassLevel READ glassLevel WRITE setGlassLevel NOTIFY glassLevelChanged)
+    Q_PROPERTY(QString gridStyle READ gridStyle WRITE setGridStyle NOTIFY gridStyleChanged)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
     Q_PROPERTY(QString viewMode READ viewMode WRITE setViewMode NOTIFY viewModeChanged)
     Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY showHiddenChanged)
@@ -54,6 +58,8 @@ public:
 
     [[nodiscard]] double fontScale() const { return m_fontScale; }
     void setFontScale(double scale);
+    [[nodiscard]] int fontSize() const { return m_fontSize; }
+    void setFontSize(int pixels);
 
     [[nodiscard]] QString fontFamily() const { return m_fontFamily; }
     void setFontFamily(const QString &family);
@@ -63,6 +69,12 @@ public:
 
     [[nodiscard]] QString density() const { return m_density; }
     void setDensity(const QString &density);
+    [[nodiscard]] bool glass() const { return m_glass; }
+    void setGlass(bool enabled);
+    [[nodiscard]] QString glassLevel() const { return m_glassLevel; }
+    void setGlassLevel(const QString &level);
+    [[nodiscard]] QString gridStyle() const { return m_gridStyle; }
+    void setGridStyle(const QString &style);
     [[nodiscard]] QString language() const { return m_language; }
     void setLanguage(const QString &language);
 
@@ -127,9 +139,13 @@ signals:
     void paletteIdChanged();
     void iconThemeChanged();
     void fontScaleChanged();
+    void fontSizeChanged();
     void fontFamilyChanged();
     void iconSizeChanged();
     void densityChanged();
+    void glassChanged();
+    void glassLevelChanged();
+    void gridStyleChanged();
     void languageChanged();
     void viewModeChanged();
     void showHiddenChanged();
@@ -159,9 +175,13 @@ private:
     QString m_paletteId = QStringLiteral("builtin");
     QString m_iconTheme;
     double m_fontScale = 1.0;
+    int m_fontSize = 13;
     QString m_fontFamily;
     QString m_iconSize = QStringLiteral("normal");
     QString m_density = QStringLiteral("normal");
+    bool m_glass = false;
+    QString m_glassLevel = QStringLiteral("medium");
+    QString m_gridStyle = QStringLiteral("cards");
     QString m_language = QStringLiteral("system");
     QString m_viewMode = QStringLiteral("auto");
     bool m_showHidden = false;

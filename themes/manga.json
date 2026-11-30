@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "name": "Manga",
+  "light": {
+    "bg": "#f0ece4",
+    "surface": "#e8e3d8",
+    "border": "#d4cfc4",
+    "fg": "#1a1714",
+    "fgMuted": "#6f6961",
+    "accent": "#1a1714",
+    "danger": "#b3261e"
+  },
+  "dark": {
+    "bg": "#f0ece4",
+    "surface": "#e8e3d8",
+    "border": "#d4cfc4",
+    "fg": "#1a1714",
+    "fgMuted": "#6f6961",
+    "accent": "#1a1714",
+    "danger": "#b3261e"
+  },
+  "metrics": {
+    "radius": 3,
+    "radiusSmall": 2,
+    "borderWidth": 2
+  }
+}

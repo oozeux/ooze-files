@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QHash>
 #include <QPixmap>
 #include <QQuickImageProvider>
@@ -12,7 +13,8 @@ public:
 
     QPixmap requestPixmap(const QString &id, QSize *size, const QSize &requestedSize) override;
 
-    QPixmap pixmap(const QString &name, int pixels, bool linkEmblem);
+    QPixmap pixmap(const QString &name, int pixels, bool linkEmblem,
+                   const QColor &tint = QColor(), int tintStrength = 0);
 
     void clearCache();
 
@@ -21,6 +23,7 @@ private:
     QPixmap linkEmblemPixmap(int pixels) const;
     QPixmap fallbackLinkEmblem(int pixels) const;
     QPixmap withLinkEmblem(const QPixmap &base) const;
+    QPixmap withTint(const QPixmap &base, const QColor &tint, int strength) const;
 
     QHash<QString, QPixmap> m_cache;
     int m_maxCacheEntries = 512;

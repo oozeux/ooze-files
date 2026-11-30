@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "name": "Catppuccin",
+  "light": {
+    "bg": "#e6e9ef",
+    "surface": "#eff1f5",
+    "border": "#ccd0da",
+    "fg": "#4c4f69",
+    "fgMuted": "#64677e",
+    "accent": "#8839ef",
+    "danger": "#cb123b"
+  },
+  "dark": {
+    "bg": "#1e1e2e",
+    "surface": "#313244",
+    "border": "#45475a",
+    "fg": "#cdd6f4",
+    "fgMuted": "#a6adc8",
+    "accent": "#cba6f7",
+    "danger": "#f38ba8"
+  }
+}

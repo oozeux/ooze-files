@@ -202,6 +202,12 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
             this, &ApplicationController::themeModeChanged);
     connect(m_config, &Config::densityChanged,
             this, &ApplicationController::densityChanged);
+    connect(m_config, &Config::glassChanged,
+            this, &ApplicationController::glassChanged);
+    connect(m_config, &Config::glassLevelChanged,
+            this, &ApplicationController::glassLevelChanged);
+    connect(m_config, &Config::gridStyleChanged,
+            this, &ApplicationController::gridStyleChanged);
     connect(m_config, &Config::languageChanged, this, [this] {
         I18n::apply(m_config->language());
         rebuildPlaces();
@@ -240,6 +246,10 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
             this, &ApplicationController::singleInstanceChanged);
     connect(m_config, &Config::alwaysShowTabBarChanged,
             this, &ApplicationController::alwaysShowTabBarChanged);
+    connect(m_config, &Config::lightweightChanged,
+            this, &ApplicationController::lightweightChanged);
+    connect(m_config, &Config::terminalCommandChanged,
+            this, &ApplicationController::terminalCommandChanged);
     connect(m_config, &Config::errorOccurred, this, &ApplicationController::errorOccurred);
 
     if (QStyleHints *hints = QGuiApplication::styleHints()) {
@@ -286,6 +296,8 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
         bumpIconRevision();
     });
     connect(m_config, &Config::fontScaleChanged, this, &ApplicationController::uiFontScaleChanged);
+    connect(m_config, &Config::fontSizeChanged,
+            this, &ApplicationController::fontSizeSettingChanged);
     connect(m_config, &Config::fontFamilyChanged, this,
             &ApplicationController::uiFontFamilyChanged);
     connect(this, &ApplicationController::effectiveDarkChanged, this, [this] {
@@ -882,6 +894,21 @@ double ApplicationController::uiFontScale() const
     return m_config->fontScale();
 }
 
+int ApplicationController::fontSizeSetting() const
+{
+    return m_config->fontSize();
+}
+
+QString ApplicationController::version() const
+{
+    return QCoreApplication::applicationVersion();
+}
+
+QString ApplicationController::homepage() const
+{
+    return QStringLiteral(OOZE_FILES_HOMEPAGE);
+}
+
 bool ApplicationController::systemDark() const
 {
     return m_systemDark;
@@ -900,6 +927,21 @@ bool ApplicationController::effectiveDark() const
 QString ApplicationController::density() const
 {
     return m_config->density();
+}
+
+bool ApplicationController::glass() const
+{
+    return m_config->glass();
+}
+
+QString ApplicationController::glassLevel() const
+{
+    return m_config->glassLevel();
+}
+
+QString ApplicationController::gridStyle() const
+{
+    return m_config->gridStyle();
 }
 
 QString ApplicationController::iconSize() const
@@ -1935,6 +1977,26 @@ void ApplicationController::setLanguage(const QString &language)
 void ApplicationController::setDensity(const QString &density)
 {
     m_config->setDensity(density);
+}
+
+void ApplicationController::setFontSizeSetting(int pixels)
+{
+    m_config->setFontSize(pixels);
+}
+
+void ApplicationController::setGlass(bool enabled)
+{
+    m_config->setGlass(enabled);
+}
+
+void ApplicationController::setGlassLevel(const QString &level)
+{
+    m_config->setGlassLevel(level);
+}
+
+void ApplicationController::setGridStyle(const QString &style)
+{
+    m_config->setGridStyle(style);
 }
 
 void ApplicationController::setIconSize(const QString &size)

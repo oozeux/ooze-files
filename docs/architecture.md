@@ -27,7 +27,7 @@ src/app/                puente entre Qt y QML
   Tools                 detección de ffmpeg/ffprobe/unsquashfs/pdftoppm (singleton "Tools")
   SearchModel           búsqueda recursiva en hilo propio (singleton "Search")
   SingleInstance        D-Bus
-  IconProvider          image://icons/<nombre>?emblem=link
+  IconProvider          image://icons/<nombre>?emblem=link&tint=RRGGBB&ts=0..100
   DragPreviewProvider   image://dragpreview/<nombre>?icon=…
   ThumbnailProvider     image://thumbnails/<url> (vídeo, caché XDG)
   PdfPreviewProvider    image://previews/<url> (primera página, pdftoppm)

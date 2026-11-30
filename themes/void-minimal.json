@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "Void Minimal",
+  "light": {
+    "bg": "#050505",
+    "surface": "#111111",
+    "border": "#1c1c1c",
+    "fg": "#e6e6e6",
+    "fgMuted": "#848484",
+    "accent": "#ffffff",
+    "danger": "#ff6b6b"
+  },
+  "dark": {
+    "bg": "#050505",
+    "surface": "#111111",
+    "border": "#1c1c1c",
+    "fg": "#e6e6e6",
+    "fgMuted": "#848484",
+    "accent": "#ffffff",
+    "danger": "#ff6b6b"
+  },
+  "metrics": {
+    "radius": 4,
+    "radiusSmall": 3
+  }
+}

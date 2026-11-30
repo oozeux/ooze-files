@@ -14,8 +14,9 @@ Window {
     property real chooserY: 0
 
     readonly property var tabs: [qsTr("Apariencia"), qsTr("Vista"), qsTr("Comportamiento"),
-                                 qsTr("Aplicaciones")]
-    readonly property var currentFlick: [appearancePage, viewPage, behaviorPage, appsPage][root.tab]
+                                 qsTr("Aplicaciones"), qsTr("Acerca de")]
+    readonly property var currentFlick: [appearancePage, viewPage, behaviorPage, appsPage,
+                                         aboutPage][root.tab]
 
     signal closed()
 
@@ -63,11 +64,92 @@ Window {
             root.closed()
     }
 
-    component SectionLabel: Text {
-        color: Theme.fgMuted
+    component PageHeader: Column {
+        property string title: ""
+        property string subtitle: ""
+
+        width: parent.width
+        spacing: 4
+
+        Text {
+            width: parent.width
+            text: parent.title
+            color: Theme.fg
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize + 8
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+        }
+
+        Text {
+            visible: parent.subtitle.length > 0
+            width: parent.width
+            text: parent.subtitle
+            color: Theme.fgMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+            wrapMode: Text.WordWrap
+        }
+    }
+
+    component Section: Column {
+        id: section
+
+        property string title: ""
+        property string description: ""
+        default property alias items: body.data
+
+        width: parent.width
+        spacing: 6
+
+        Text {
+            width: parent.width
+            text: section.title
+            color: Theme.fg
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize + 1
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+        }
+
+        Text {
+            visible: section.description.length > 0
+            width: parent.width
+            text: section.description
+            color: Theme.fgMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize - 1
+            wrapMode: Text.WordWrap
+        }
+
+        Item {
+            width: 1
+            height: 2
+        }
+
+        Rectangle {
+            width: parent.width
+            height: body.implicitHeight + 2 * Theme.pad + 6
+            radius: Theme.radius
+            color: Theme.withAlpha(Theme.fg, 0.04)
+            border.width: Theme.borderWidth
+            border.color: Theme.border
+
+            Column {
+                id: body
+
+                x: Theme.pad + 8
+                y: Theme.pad + 3
+                width: parent.width - 2 * (Theme.pad + 8)
+                spacing: Theme.pad
+            }
+        }
+    }
+
+    component FieldLabel: Text {
+        color: Theme.fg
         font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSize - 1
-        font.bold: true
+        font.pixelSize: Theme.fontSize
     }
 
     component Hint: Text {
@@ -78,7 +160,7 @@ Window {
         wrapMode: Text.WordWrap
     }
 
-    component Separator: Rectangle {
+    component Divider: Rectangle {
         width: parent.width
         height: 1
         color: Theme.border
@@ -88,17 +170,184 @@ Window {
         default property alias items: column.data
 
         contentWidth: width
-        contentHeight: column.implicitHeight + 2 * Theme.pad
+        contentHeight: column.implicitHeight + 2 * Math.round(Theme.pad * 2.8)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
         Column {
             id: column
 
-            x: Theme.pad * 2
-            y: Theme.pad * 2
-            width: Math.max(0, parent.width - 4 * Theme.pad)
-            spacing: Theme.pad
+            x: Math.round(Theme.pad * 2.8)
+            y: Math.round(Theme.pad * 2.4)
+            width: Math.max(0, parent.width - 2 * Math.round(Theme.pad * 2.8))
+            spacing: Math.round(Theme.pad * 2.2)
+        }
+    }
+
+    component InfoRow: Item {
+        property string label: ""
+        property string value: ""
+
+        width: parent.width
+        height: Math.max(Theme.rowHeight - 8, valueText.implicitHeight + 4)
+
+        Text {
+            width: 176
+            anchors.verticalCenter: parent.verticalCenter
+            text: parent.label
+            color: Theme.fg
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+            elide: Text.ElideRight
+        }
+
+        Text {
+            id: valueText
+
+            x: 184
+            width: parent.width - 184
+            anchors.verticalCenter: parent.verticalCenter
+            text: parent.value
+            color: Theme.fgMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+            elide: Text.ElideRight
+        }
+    }
+
+    component LinkRow: Item {
+        id: link
+
+        property string label: ""
+        property string url: ""
+
+        width: parent.width
+        height: Math.max(Theme.rowHeight - 8, linkText.implicitHeight + 4)
+
+        Text {
+            width: 176
+            anchors.verticalCenter: parent.verticalCenter
+            text: link.label
+            color: Theme.fg
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+            elide: Text.ElideRight
+        }
+
+        Text {
+            id: linkText
+
+            x: 184
+            width: parent.width - 184
+            anchors.verticalCenter: parent.verticalCenter
+            text: link.url
+            color: Theme.accent
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+            font.underline: linkHover.hovered
+            elide: Text.ElideRight
+
+            HoverHandler {
+                id: linkHover
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Qt.openUrlExternally(link.url)
+            }
+        }
+    }
+
+    component StepButton: Rectangle {
+        id: stepButton
+
+        property string text: ""
+        property bool active: true
+
+        signal clicked()
+
+        width: 28
+        height: Theme.rowHeight - 8
+        radius: Theme.radiusSmall
+        opacity: stepButton.active ? 1 : 0.4
+        color: stepHover.hovered && stepButton.active ? Theme.surfaceHover : Theme.surfaceActive
+
+        Text {
+            anchors.centerIn: parent
+            text: stepButton.text
+            color: Theme.fg
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize + 2
+        }
+
+        HoverHandler {
+            id: stepHover
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: stepButton.active
+            cursorShape: Qt.PointingHandCursor
+            onClicked: stepButton.clicked()
+        }
+    }
+
+    component StepperOption: Item {
+        id: stepper
+
+        property string label: ""
+        property string group: ""
+        property int from: 9
+        property int to: 24
+        property string suffix: ""
+
+        readonly property int current: App[stepper.group]
+
+        width: parent.width
+        height: Math.max(Theme.rowHeight - 8, 28)
+
+        Text {
+            anchors.left: parent.left
+            anchors.right: stepControls.left
+            anchors.rightMargin: Theme.pad
+            anchors.verticalCenter: parent.verticalCenter
+            text: stepper.label
+            color: Theme.fg
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+            elide: Text.ElideRight
+        }
+
+        Row {
+            id: stepControls
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+
+            StepButton {
+                text: "\u2212"
+                active: stepper.current > stepper.from
+                onClicked: App[stepper.group] = stepper.current - 1
+            }
+
+            Text {
+                width: 56
+                height: Theme.rowHeight - 8
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                text: stepper.current + stepper.suffix
+                color: Theme.fg
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize
+            }
+
+            StepButton {
+                text: "+"
+                active: stepper.current < stepper.to
+                onClicked: App[stepper.group] = stepper.current + 1
+            }
         }
     }
 
@@ -151,7 +400,7 @@ Window {
         spacing: 6
 
         Text {
-            width: 150
+            width: 172
             height: Theme.rowHeight - 8
             verticalAlignment: Text.AlignVCenter
             text: row.label
@@ -181,7 +430,7 @@ Window {
 
         readonly property bool checkedValue: App[toggleRow.group]
 
-        width: Math.min(parent.width, 460)
+        width: parent.width
         height: Math.max(Theme.rowHeight - 8, toggleLabel.implicitHeight + 6)
 
         Text {
@@ -212,7 +461,7 @@ Window {
                 width: 16
                 height: 16
                 radius: 8
-                color: "#ffffff"
+                color: toggleRow.checkedValue ? Theme.textOnAccent : Theme.fg
             }
 
             MouseArea {
@@ -249,7 +498,7 @@ Window {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize
             selectionColor: Theme.accent
-            selectedTextColor: "#ffffff"
+            selectedTextColor: Theme.textOnAccent
             selectByMouse: true
 
             onAccepted: field.accepted(text)
@@ -291,8 +540,9 @@ Window {
 
             Column {
                 anchors.fill: parent
-                anchors.margins: Theme.pad
-                spacing: 2
+                anchors.margins: Theme.pad + 4
+                anchors.topMargin: Theme.pad + 8
+                spacing: 4
 
                 Repeater {
                     model: root.tabs
@@ -305,21 +555,22 @@ Window {
 
                         width: parent.width
                         height: Theme.rowHeight + 4
-                        radius: Theme.radiusSmall
+                        radius: Math.min(height / 2, Theme.radius + 6)
                         color: root.tab === index
-                            ? Theme.selectionBg
+                            ? Theme.accent
                             : (tabHover.hovered ? Theme.surfaceHover : "transparent")
 
                         Text {
                             anchors.left: parent.left
-                            anchors.leftMargin: Theme.pad
+                            anchors.leftMargin: Theme.pad + 6
                             anchors.right: parent.right
+                            anchors.rightMargin: Theme.pad
                             anchors.verticalCenter: parent.verticalCenter
                             text: tabRow.modelData
-                            color: Theme.fg
+                            color: root.tab === tabRow.index ? Theme.textOnAccent : Theme.fg
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSize
-                            font.bold: root.tab === tabRow.index
+                            font.weight: root.tab === tabRow.index ? Font.Medium : Font.Normal
                             elide: Text.ElideRight
                         }
 
@@ -351,100 +602,148 @@ Window {
                 anchors.fill: parent
                 visible: root.tab === 0
 
-                SectionLabel {
-                    text: qsTr("Tema y colores")
+                PageHeader {
+                    title: qsTr("Apariencia")
+                    subtitle: qsTr("Tema, colores, tipografía y efectos de la ventana.")
                 }
 
-                ChoiceRow {
-                    label: qsTr("Tema")
-                    group: "themeMode"
-                    options: [
-                        { label: qsTr("Claro"), value: "light" },
-                        { label: qsTr("Oscuro"), value: "dark" },
-                        { label: qsTr("Sistema"), value: "system" }
-                    ]
-                }
+                Section {
+                    title: qsTr("Tema y colores")
+                    description: qsTr("Elige el esquema claro u oscuro y la paleta de la interfaz.")
 
-                ChoiceRow {
-                    label: qsTr("Paleta")
-                    group: "paletteId"
-                    options: Palette.choices
-                }
+                    ChoiceRow {
+                        label: qsTr("Tema")
+                        group: "themeMode"
+                        options: [
+                            { label: qsTr("Claro"), value: "light" },
+                            { label: qsTr("Oscuro"), value: "dark" },
+                            { label: qsTr("Sistema"), value: "system" }
+                        ]
+                    }
 
-                Row {
-                    spacing: 4
+                    ChoiceRow {
+                        label: qsTr("Paleta")
+                        group: "paletteId"
+                        options: Palette.choices
+                    }
 
-                    Repeater {
-                        model: [Theme.bg, Theme.surface, Theme.surfaceHover,
-                                Theme.fgMuted, Theme.fg, Theme.accent, Theme.danger]
+                    Row {
+                        spacing: 4
+
+                        Repeater {
+                            model: [Palette.bg, Palette.surface, Palette.surfaceHover,
+                                    Theme.fgMuted, Theme.fg, Theme.accent, Theme.danger]
+
+                            Rectangle {
+                                required property color modelData
+
+                                width: 24
+                                height: 18
+                                radius: 3
+                                color: modelData
+                                border.width: 1
+                                border.color: Theme.border
+                            }
+                        }
+                    }
+
+                    Row {
+                        spacing: 8
 
                         Rectangle {
-                            required property color modelData
+                            width: Math.max(96, paletteLabel.implicitWidth + 16)
+                            height: 26
+                            radius: Theme.radiusSmall
+                            color: openHover.hovered ? Theme.accent : Theme.surfaceActive
 
-                            width: 24
-                            height: 18
-                            radius: 3
-                            color: modelData
-                            border.width: 1
-                            border.color: Theme.border
+                            Text {
+                                id: paletteLabel
+                                anchors.centerIn: parent
+                                text: qsTr("Abrir carpeta de paletas")
+                                color: openHover.hovered ? Theme.textOnAccent : Theme.fg
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSize - 1
+                            }
+
+                            HoverHandler {
+                                id: openHover
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: App.openThemesFolder()
+                            }
                         }
-                    }
-                }
-
-                Row {
-                    spacing: 8
-
-                    Rectangle {
-                        width: Math.max(96, paletteLabel.implicitWidth + 16)
-                        height: 26
-                        radius: Theme.radiusSmall
-                        color: openHover.hovered ? Theme.accent : Theme.surfaceActive
 
                         Text {
-                            id: paletteLabel
-                            anchors.centerIn: parent
-                            text: qsTr("Abrir carpeta de paletas")
-                            color: openHover.hovered ? "#ffffff" : Theme.fg
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Palette.paletteName
+                            color: Theme.fgMuted
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSize - 1
-                        }
-
-                        HoverHandler {
-                            id: openHover
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: App.openThemesFolder()
+                            elide: Text.ElideRight
+                            width: 200
                         }
                     }
+                }
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: Palette.paletteName
-                        color: Theme.fgMuted
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSize - 1
-                        elide: Text.ElideRight
-                        width: 200
+                Section {
+                    title: qsTr("Tipografía")
+                    description: qsTr("Familia y tamaño del texto de la interfaz.")
+
+                    FieldLabel {
+                        text: qsTr("Familia")
+                    }
+
+                    TextField {
+                        id: fontInput
+
+                        onAccepted: function (value) { App.fontFamilySetting = value }
+                    }
+
+                    Hint {
+                        text: qsTr("Vacío usa la tipografía del sistema. Enter para aplicar.")
+                    }
+
+                    Divider {}
+
+                    StepperOption {
+                        label: qsTr("Tamaño del texto")
+                        group: "fontSizeSetting"
+                        from: 9
+                        to: 24
+                        suffix: " px"
+                    }
+
+                    Hint {
+                        text: qsTr("No depende de la densidad: la densidad solo cambia los espacios y las alturas.")
                     }
                 }
 
-                Separator {}
+                Section {
+                    title: qsTr("Cristal")
+                    description: qsTr("Fondo, menús y diálogos translúcidos.")
 
-                SectionLabel {
-                    text: qsTr("Tipografía")
-                }
+                    ToggleOption {
+                        label: qsTr("Fondo y menús translúcidos")
+                        group: "glass"
+                    }
 
-                TextField {
-                    id: fontInput
+                    ChoiceRow {
+                        visible: App.glass
+                        label: qsTr("Intensidad")
+                        group: "glassLevel"
+                        options: [
+                            { label: qsTr("Sutil"), value: "subtle" },
+                            { label: qsTr("Media"), value: "medium" },
+                            { label: qsTr("Intensa"), value: "strong" }
+                        ]
+                    }
 
-                    onAccepted: function (value) { App.fontFamilySetting = value }
-                }
-
-                Hint {
-                    text: qsTr("Familia tipográfica; vacío usa la del sistema. Enter para aplicar.")
+                    Hint {
+                        text: qsTr("Hace translúcida la ventana. El desenfoque del fondo lo aplica tu compositor (por ejemplo, el blur de Hyprland).")
+                    }
                 }
             }
 
@@ -454,70 +753,89 @@ Window {
                 anchors.fill: parent
                 visible: root.tab === 1
 
-                SectionLabel {
-                    text: qsTr("Vista de archivos")
+                PageHeader {
+                    title: qsTr("Vista")
+                    subtitle: qsTr("Cómo se muestran los archivos y qué paneles aparecen.")
                 }
 
-                ChoiceRow {
-                    label: qsTr("Vista")
-                    group: "viewMode"
-                    options: [
-                        { label: qsTr("Automático"), value: "auto" },
-                        { label: qsTr("Cuadrícula"), value: "grid" },
-                        { label: qsTr("Lista"), value: "list" }
-                    ]
+                Section {
+                    title: qsTr("Vista de archivos")
+                    description: qsTr("Disposición, espacios y tamaño de los elementos.")
+
+                    ChoiceRow {
+                        label: qsTr("Vista")
+                        group: "viewMode"
+                        options: [
+                            { label: qsTr("Automático"), value: "auto" },
+                            { label: qsTr("Cuadrícula"), value: "grid" },
+                            { label: qsTr("Lista"), value: "list" }
+                        ]
+                    }
+
+                    ChoiceRow {
+                        label: qsTr("Densidad")
+                        group: "density"
+                        options: [
+                            { label: qsTr("Compacto"), value: "compact" },
+                            { label: qsTr("Normal"), value: "normal" },
+                            { label: qsTr("Cómodo"), value: "comfortable" }
+                        ]
+                    }
+
+                    Hint {
+                        text: qsTr("La densidad ajusta los espacios y las alturas. El tamaño del texto se cambia en Apariencia.")
+                    }
+
+                    Divider {}
+
+                    ChoiceRow {
+                        label: qsTr("Estilo de cuadrícula")
+                        group: "gridStyle"
+                        options: [
+                            { label: qsTr("Tarjetas"), value: "cards" },
+                            { label: qsTr("Clásico"), value: "classic" }
+                        ]
+                    }
+
+                    ChoiceRow {
+                        label: qsTr("Tamaño de iconos")
+                        group: "iconSize"
+                        options: [
+                            { label: qsTr("Pequeños"), value: "small" },
+                            { label: qsTr("Normales"), value: "normal" },
+                            { label: qsTr("Grandes"), value: "large" },
+                            { label: qsTr("Muy grandes"), value: "huge" }
+                        ]
+                    }
                 }
 
-                ChoiceRow {
-                    label: qsTr("Densidad")
-                    group: "density"
-                    options: [
-                        { label: qsTr("Compacto"), value: "compact" },
-                        { label: qsTr("Normal"), value: "normal" },
-                        { label: qsTr("Cómodo"), value: "comfortable" }
-                    ]
+                Section {
+                    title: qsTr("Paneles")
+                    description: qsTr("Información adicional junto a los archivos.")
+
+                    ToggleOption {
+                        label: qsTr("Miniaturas")
+                        group: "thumbnails"
+                    }
+
+                    ToggleOption {
+                        label: qsTr("Panel de información")
+                        group: "infoPanel"
+                    }
                 }
 
-                ChoiceRow {
-                    label: qsTr("Tamaño de iconos")
-                    group: "iconSize"
-                    options: [
-                        { label: qsTr("Pequeños"), value: "small" },
-                        { label: qsTr("Normales"), value: "normal" },
-                        { label: qsTr("Grandes"), value: "large" },
-                        { label: qsTr("Muy grandes"), value: "huge" }
-                    ]
-                }
+                Section {
+                    title: qsTr("Rendimiento")
+                    description: qsTr("Ahorro de memoria a costa de más CPU al desplazar.")
 
-                Separator {}
+                    ToggleOption {
+                        label: qsTr("Modo ligero")
+                        group: "lightweight"
+                    }
 
-                SectionLabel {
-                    text: qsTr("Paneles")
-                }
-
-                ToggleOption {
-                    label: qsTr("Miniaturas")
-                    group: "thumbnails"
-                }
-
-                ToggleOption {
-                    label: qsTr("Panel de información")
-                    group: "infoPanel"
-                }
-
-                Separator {}
-
-                SectionLabel {
-                    text: qsTr("Rendimiento")
-                }
-
-                ToggleOption {
-                    label: qsTr("Modo ligero")
-                    group: "lightweight"
-                }
-
-                Hint {
-                    text: qsTr("Dibuja la interfaz por software para ahorrar memoria (unos 70 MB con controladores NVIDIA). Requiere reiniciar Ooze Files.")
+                    Hint {
+                        text: qsTr("Dibuja la interfaz por software para ahorrar memoria (unos 70 MB con controladores NVIDIA). Requiere reiniciar Ooze Files.")
+                    }
                 }
             }
 
@@ -527,136 +845,130 @@ Window {
                 anchors.fill: parent
                 visible: root.tab === 2
 
-                SectionLabel {
-                    text: qsTr("Idioma")
+                PageHeader {
+                    title: qsTr("Comportamiento")
+                    subtitle: qsTr("Idioma, pestañas, ventanas y herramientas externas.")
                 }
 
-                ChoiceRow {
-                    label: qsTr("Idioma de la interfaz")
-                    group: "language"
-                    options: [
-                        { label: qsTr("Sistema"), value: "system" },
-                        { label: "Español", value: "es" },
-                        { label: "English", value: "en" }
-                    ]
+                Section {
+                    title: qsTr("Idioma")
+
+                    ChoiceRow {
+                        label: qsTr("Idioma de la interfaz")
+                        group: "language"
+                        options: [
+                            { label: qsTr("Sistema"), value: "system" },
+                            { label: "Español", value: "es" },
+                            { label: "English", value: "en" }
+                        ]
+                    }
                 }
 
-                Separator {}
+                Section {
+                    title: qsTr("Archivos")
+                    description: qsTr("Qué se muestra y cómo se abren los elementos.")
 
-                SectionLabel {
-                    text: qsTr("Comportamiento")
+                    ToggleOption {
+                        label: qsTr("Mostrar ocultos")
+                        group: "showHidden"
+                    }
+
+                    ToggleOption {
+                        label: qsTr("Abrir con un clic")
+                        group: "singleClickOpen"
+                    }
                 }
 
-                ToggleOption {
-                    label: qsTr("Mostrar ocultos")
-                    group: "showHidden"
+                Section {
+                    title: qsTr("Pestañas")
+
+                    ToggleOption {
+                        label: qsTr("Restaurar sesión al iniciar")
+                        group: "restoreSession"
+                    }
+
+                    ToggleOption {
+                        label: qsTr("Mostrar siempre la barra")
+                        group: "alwaysShowTabBar"
+                    }
+
+                    Hint {
+                        text: qsTr("La sesión guarda hasta 16 pestañas. Las rutas que ya no existan se omiten al restaurar.")
+                    }
                 }
 
-                ToggleOption {
-                    label: qsTr("Abrir con un clic")
-                    group: "singleClickOpen"
+                Section {
+                    title: qsTr("Ventanas")
+
+                    ToggleOption {
+                        label: qsTr("Reutilizar la ventana abierta")
+                        group: "singleInstance"
+                    }
+
+                    Hint {
+                        text: qsTr("Si lo desactivas, cada lanzamiento abre una ventana nueva. También puedes usar Ctrl+N. Las ventanas adicionales no guardan cambios de configuración.")
+                    }
                 }
 
-                Separator {}
+                Section {
+                    title: qsTr("Terminal")
+                    description: qsTr("Programa que se usa para «Abrir terminal aquí».")
 
-                SectionLabel {
-                    text: qsTr("Pestañas")
+                    TextField {
+                        id: terminalInput
+
+                        onAccepted: function (value) { App.terminalCommand = value }
+                    }
+
+                    Hint {
+                        text: qsTr("Se aplica al confirmar con Enter")
+                    }
                 }
 
-                ToggleOption {
-                    label: qsTr("Restaurar sesión al iniciar")
-                    group: "restoreSession"
-                }
+                Section {
+                    title: qsTr("Dependencias opcionales")
+                    description: qsTr("Ooze Files funciona sin ellas, pero estas herramientas añaden miniaturas y vistas previas.")
 
-                ToggleOption {
-                    label: qsTr("Mostrar siempre la barra")
-                    group: "alwaysShowTabBar"
-                }
+                    Repeater {
+                        model: Tools.optional
 
-                Hint {
-                    text: qsTr("La sesión guarda hasta 16 pestañas. Las rutas que ya no existan se omiten al restaurar.")
-                }
+                        delegate: Row {
+                            id: dependencyRow
 
-                Separator {}
+                            required property var modelData
 
-                SectionLabel {
-                    text: qsTr("Ventanas")
-                }
+                            spacing: Theme.pad
 
-                ToggleOption {
-                    label: qsTr("Reutilizar la ventana abierta")
-                    group: "singleInstance"
-                }
+                            Text {
+                                width: 110
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: dependencyRow.modelData.label
+                                color: Theme.fg
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSize
+                            }
 
-                Hint {
-                    text: qsTr("Si lo desactivas, cada lanzamiento abre una ventana nueva. También puedes usar Ctrl+N. Las ventanas adicionales no guardan cambios de configuración.")
-                }
+                            Text {
+                                width: 200
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: dependencyRow.modelData.found
+                                    ? qsTr("Instalado")
+                                    : qsTr("Falta · instala %1").arg(dependencyRow.modelData.package)
+                                color: dependencyRow.modelData.found ? Theme.fgMuted : Theme.danger
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSize - 1
+                                elide: Text.ElideRight
+                            }
 
-                Separator {}
-
-                SectionLabel {
-                    text: qsTr("Terminal")
-                }
-
-                TextField {
-                    id: terminalInput
-
-                    onAccepted: function (value) { App.terminalCommand = value }
-                }
-
-                Hint {
-                    text: qsTr("Se aplica al confirmar con Enter")
-                }
-
-                Separator {}
-
-                SectionLabel {
-                    text: qsTr("Dependencias opcionales")
-                }
-
-                Hint {
-                    text: qsTr("Ooze Files funciona sin ellas, pero estas herramientas añaden miniaturas y vistas previas.")
-                }
-
-                Repeater {
-                    model: Tools.optional
-
-                    delegate: Row {
-                        id: dependencyRow
-
-                        required property var modelData
-
-                        spacing: Theme.pad
-
-                        Text {
-                            width: 110
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: dependencyRow.modelData.label
-                            color: Theme.fg
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSize
-                        }
-
-                        Text {
-                            width: 240
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: dependencyRow.modelData.found
-                                ? qsTr("Instalado")
-                                : qsTr("Falta · instala %1").arg(dependencyRow.modelData.package)
-                            color: dependencyRow.modelData.found ? Theme.fgMuted : Theme.danger
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSize - 1
-                            elide: Text.ElideRight
-                        }
-
-                        Text {
-                            width: parent.width - 350 - 2 * Theme.pad
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: dependencyRow.modelData.purpose
-                            color: Theme.fgMuted
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSize - 1
-                            elide: Text.ElideRight
+                            Text {
+                                width: Math.max(0, parent.width - 310 - 2 * Theme.pad)
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: dependencyRow.modelData.purpose
+                                color: Theme.fgMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSize - 1
+                                elide: Text.ElideRight
+                            }
                         }
                     }
                 }
@@ -668,89 +980,134 @@ Window {
                 anchors.fill: parent
                 visible: root.tab === 3
 
-                SectionLabel {
-                    text: qsTr("Aplicaciones predeterminadas")
+                PageHeader {
+                    title: qsTr("Aplicaciones")
+                    subtitle: qsTr("Qué aplicación abre cada tipo de archivo.")
                 }
 
-                Hint {
-                    text: qsTr("Elige qué aplicación abre cada tipo de archivo. La preferencia se guarda en tu mimeapps.list y la comparten el resto de aplicaciones.")
-                }
+                Section {
+                    title: qsTr("Aplicaciones predeterminadas")
+                    description: qsTr("La preferencia se guarda en tu mimeapps.list y la comparten el resto de aplicaciones.")
 
-                Repeater {
-                    model: root.appStates
+                    Repeater {
+                        model: root.appStates
 
-                    delegate: Row {
-                        id: appRow
+                        delegate: Row {
+                            id: appRow
 
-                        required property var modelData
+                            required property var modelData
 
-                        spacing: Theme.pad
-
-                        Text {
-                            width: 200
-                            height: Theme.rowHeight - 4
-                            verticalAlignment: Text.AlignVCenter
-                            text: appRow.modelData.label
-                            color: Theme.fg
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSize
-                            elide: Text.ElideRight
-                        }
-
-                        Rectangle {
-                            id: appButton
-
-                            readonly property bool usable: appRow.modelData.apps.length > 0
-
-                            width: 240
-                            height: Theme.rowHeight - 4
-                            radius: Theme.radiusSmall
-                            color: appHover.hovered && usable ? Theme.surfaceHover : Theme.surfaceActive
-                            opacity: usable ? 1 : 0.6
+                            spacing: Theme.pad
 
                             Text {
-                                anchors.left: parent.left
-                                anchors.leftMargin: 10
-                                anchors.right: arrow.left
-                                anchors.rightMargin: 6
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: appRow.modelData.appName.length > 0
-                                    ? appRow.modelData.appName
-                                    : (appButton.usable ? qsTr("Sin predeterminada")
-                                                        : qsTr("Sin aplicaciones"))
+                                width: 200
+                                height: Theme.rowHeight - 4
+                                verticalAlignment: Text.AlignVCenter
+                                text: appRow.modelData.label
                                 color: Theme.fg
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.fontSize
                                 elide: Text.ElideRight
                             }
 
-                            Text {
-                                id: arrow
+                            Rectangle {
+                                id: appButton
 
-                                anchors.right: parent.right
-                                anchors.rightMargin: 10
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "▾"
-                                color: Theme.fgMuted
-                                font.pixelSize: Theme.fontSize
-                            }
+                                readonly property bool usable: appRow.modelData.apps.length > 0
 
-                            HoverHandler {
-                                id: appHover
-                            }
+                                width: 240
+                                height: Theme.rowHeight - 4
+                                radius: Theme.radiusSmall
+                                color: appHover.hovered && usable ? Theme.surfaceHover : Theme.surfaceActive
+                                opacity: usable ? 1 : 0.6
 
-                            MouseArea {
-                                anchors.fill: parent
-                                enabled: appButton.usable
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.openChooser(appRow.modelData, appButton)
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 10
+                                    anchors.right: arrow.left
+                                    anchors.rightMargin: 6
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: appRow.modelData.appName.length > 0
+                                        ? appRow.modelData.appName
+                                        : (appButton.usable ? qsTr("Sin predeterminada")
+                                                            : qsTr("Sin aplicaciones"))
+                                    color: Theme.fg
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSize
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    id: arrow
+
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "▾"
+                                    color: Theme.fgMuted
+                                    font.pixelSize: Theme.fontSize
+                                }
+
+                                HoverHandler {
+                                    id: appHover
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: appButton.usable
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.openChooser(appRow.modelData, appButton)
+                                }
                             }
                         }
                     }
                 }
             }
 
+            PageView {
+                id: aboutPage
+
+                anchors.fill: parent
+                visible: root.tab === 4
+
+                PageHeader {
+                    title: qsTr("Acerca de")
+                    subtitle: qsTr("Información sobre esta aplicación.")
+                }
+
+                Section {
+                    title: qsTr("Ooze Files")
+                    description: qsTr("Administrador de archivos minimalista para Wayland.")
+
+                    InfoRow {
+                        label: qsTr("Versión")
+                        value: App.version
+                    }
+
+                    InfoRow {
+                        label: qsTr("Licencia")
+                        value: "GPL-3.0-or-later"
+                    }
+                }
+
+                Section {
+                    title: qsTr("Proyecto")
+                    description: qsTr("Código fuente, avisos de errores y sugerencias.")
+
+                    LinkRow {
+                        label: qsTr("Repositorio")
+                        url: App.homepage
+                    }
+
+                    LinkRow {
+                        label: qsTr("Errores y sugerencias")
+                        url: App.homepage + "/issues"
+                    }
+                }
+            }
+
             ScrollIndicator {
+                autoHide: true
                 flickable: root.currentFlick
                 anchors.right: parent.right
                 anchors.top: parent.top
@@ -787,7 +1144,7 @@ Window {
                 Text {
                     anchors.centerIn: parent
                     text: qsTr("Cerrar")
-                    color: closeHover.hovered ? "#ffffff" : Theme.fg
+                    color: closeHover.hovered ? Theme.textOnAccent : Theme.fg
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize
                 }

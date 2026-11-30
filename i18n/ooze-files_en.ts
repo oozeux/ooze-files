@@ -1198,6 +1198,29 @@
     </message>
 </context>
 <context>
+    <name>FileGridView</name>
+    <message>
+        <source>1 elemento</source>
+        <translation>1 item</translation>
+    </message>
+    <message>
+        <source>%1 elementos</source>
+        <translation>%1 items</translation>
+    </message>
+    <message>
+        <source>Abrir</source>
+        <translation>Open</translation>
+    </message>
+    <message>
+        <source>Abrir en pestaña nueva</source>
+        <translation>Open in new tab</translation>
+    </message>
+    <message>
+        <source>Más acciones</source>
+        <translation>More actions</translation>
+    </message>
+</context>
+<context>
     <name>FileListView</name>
     <message>
         <location filename="../qml/views/FileListView.qml" line="1"/>
@@ -1607,6 +1630,18 @@
         <location filename="../qml/Main.qml" line="657"/>
         <source>Esta carpeta está vacía</source>
         <translation>This folder is empty</translation>
+    </message>
+    <message>
+        <source>%1 elementos seleccionados</source>
+        <translation>%1 items selected</translation>
+    </message>
+    <message>
+        <source>1 elemento</source>
+        <translation>1 item</translation>
+    </message>
+    <message>
+        <source>%1 elementos</source>
+        <translation>%1 items</translation>
     </message>
 </context>
 <context>
@@ -2974,6 +3009,162 @@
         <location filename="../qml/pages/SettingsWindow.qml" line="789"/>
         <source>Cerrar</source>
         <translation>Close</translation>
+    </message>
+    <message>
+        <source>Cristal</source>
+        <translation>Glass</translation>
+    </message>
+    <message>
+        <source>Fondo y menús translúcidos</source>
+        <translation>Translucent background and menus</translation>
+    </message>
+    <message>
+        <source>Intensidad</source>
+        <translation>Intensity</translation>
+    </message>
+    <message>
+        <source>Sutil</source>
+        <translation>Subtle</translation>
+    </message>
+    <message>
+        <source>Media</source>
+        <translation>Medium</translation>
+    </message>
+    <message>
+        <source>Intensa</source>
+        <translation>Strong</translation>
+    </message>
+    <message>
+        <source>Hace translúcida la ventana. El desenfoque del fondo lo aplica tu compositor (por ejemplo, el blur de Hyprland).</source>
+        <translation>Makes the window translucent. Background blur is applied by your compositor (for example, Hyprland blur).</translation>
+    </message>
+    <message>
+        <source>Estilo de cuadrícula</source>
+        <translation>Grid style</translation>
+    </message>
+    <message>
+        <source>Tarjetas</source>
+        <translation>Cards</translation>
+    </message>
+    <message>
+        <source>Clásico</source>
+        <translation>Classic</translation>
+    </message>
+    <message>
+        <source>Acerca de</source>
+        <translation>About</translation>
+    </message>
+    <message>
+        <source>Administrador de archivos minimalista para Wayland.</source>
+        <translation>Minimalist file manager for Wayland.</translation>
+    </message>
+    <message>
+        <source>Ahorro de memoria a costa de más CPU al desplazar.</source>
+        <translation>Saves memory at the cost of more CPU when scrolling.</translation>
+    </message>
+    <message>
+        <source>Archivos</source>
+        <translation>Files</translation>
+    </message>
+    <message>
+        <source>Código fuente, avisos de errores y sugerencias.</source>
+        <translation>Source code, bug reports and suggestions.</translation>
+    </message>
+    <message>
+        <source>Cómo se muestran los archivos y qué paneles aparecen.</source>
+        <translation>How files are shown and which panels appear.</translation>
+    </message>
+    <message>
+        <source>Disposición, espacios y tamaño de los elementos.</source>
+        <translation>Layout, spacing and size of the items.</translation>
+    </message>
+    <message>
+        <source>Elige el esquema claro u oscuro y la paleta de la interfaz.</source>
+        <translation>Choose the light or dark scheme and the interface palette.</translation>
+    </message>
+    <message>
+        <source>Errores y sugerencias</source>
+        <translation>Bugs and suggestions</translation>
+    </message>
+    <message>
+        <source>Familia</source>
+        <translation>Family</translation>
+    </message>
+    <message>
+        <source>Familia y tamaño del texto de la interfaz.</source>
+        <translation>Family and size of the interface text.</translation>
+    </message>
+    <message>
+        <source>Fondo, menús y diálogos translúcidos.</source>
+        <translation>Translucent background, menus and dialogs.</translation>
+    </message>
+    <message>
+        <source>Idioma, pestañas, ventanas y herramientas externas.</source>
+        <translation>Language, tabs, windows and external tools.</translation>
+    </message>
+    <message>
+        <source>Información adicional junto a los archivos.</source>
+        <translation>Extra information next to the files.</translation>
+    </message>
+    <message>
+        <source>Información sobre esta aplicación.</source>
+        <translation>Information about this application.</translation>
+    </message>
+    <message>
+        <source>La densidad ajusta los espacios y las alturas. El tamaño del texto se cambia en Apariencia.</source>
+        <translation>Density adjusts spacing and heights. Text size is changed in Appearance.</translation>
+    </message>
+    <message>
+        <source>La preferencia se guarda en tu mimeapps.list y la comparten el resto de aplicaciones.</source>
+        <translation>The preference is saved in your mimeapps.list and shared with other applications.</translation>
+    </message>
+    <message>
+        <source>Licencia</source>
+        <translation>License</translation>
+    </message>
+    <message>
+        <source>No depende de la densidad: la densidad solo cambia los espacios y las alturas.</source>
+        <translation>Independent of density: density only changes spacing and heights.</translation>
+    </message>
+    <message>
+        <source>Ooze Files</source>
+        <translation>Ooze Files</translation>
+    </message>
+    <message>
+        <source>Programa que se usa para «Abrir terminal aquí».</source>
+        <translation>Program used for "Open terminal here".</translation>
+    </message>
+    <message>
+        <source>Proyecto</source>
+        <translation>Project</translation>
+    </message>
+    <message>
+        <source>Qué aplicación abre cada tipo de archivo.</source>
+        <translation>Which application opens each file type.</translation>
+    </message>
+    <message>
+        <source>Qué se muestra y cómo se abren los elementos.</source>
+        <translation>What is shown and how items are opened.</translation>
+    </message>
+    <message>
+        <source>Repositorio</source>
+        <translation>Repository</translation>
+    </message>
+    <message>
+        <source>Tamaño del texto</source>
+        <translation>Text size</translation>
+    </message>
+    <message>
+        <source>Tema, colores, tipografía y efectos de la ventana.</source>
+        <translation>Theme, colors, typography and window effects.</translation>
+    </message>
+    <message>
+        <source>Vacío usa la tipografía del sistema. Enter para aplicar.</source>
+        <translation>Empty uses the system font. Press Enter to apply.</translation>
+    </message>
+    <message>
+        <source>Versión</source>
+        <translation>Version</translation>
     </message>
 </context>
 <context>

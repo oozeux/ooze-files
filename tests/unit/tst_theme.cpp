@@ -4,6 +4,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QtMath>
 #include <QStandardPaths>
 #include <QTest>
 
@@ -16,6 +19,7 @@ private slots:
     void init();
     void builtinPalettesMatchUi();
     void loadsCustomPalette();
+    void bundledThemesLoadAndAreReadable();
     void partialThemeFallsBackPerToken();
     void derivesMissingShades();
     void rejectsInvalidFiles();
@@ -30,6 +34,8 @@ private slots:
     void systemAccentCompletesBuiltin();
 
 private:
+    static double luminance(const QColor &color);
+    static double contrast(const QColor &a, const QColor &b);
     static QString themesDir();
     static QString configDir();
     static QString dataDir();
@@ -112,6 +118,60 @@ void TestTheme::builtinPalettesMatchUi()
     QCOMPARE(store.surface(), QColor(QStringLiteral("#ffffff")));
     QCOMPARE(store.fg(), QColor(QStringLiteral("#1c1f24")));
     QVERIFY(qAbs(store.selectionBg().alphaF() - 0.12f) < 0.01f);
+}
+
+double TestTheme::luminance(const QColor &color)
+{
+    const auto channel = [](double value) {
+        return value <= 0.03928 ? value / 12.92 : qPow((value + 0.055) / 1.055, 2.4);
+    };
+
+    return 0.2126 * channel(color.redF()) + 0.7152 * channel(color.greenF())
+        + 0.0722 * channel(color.blueF());
+}
+
+double TestTheme::contrast(const QColor &a, const QColor &b)
+{
+    const double first = luminance(a);
+    const double second = luminance(b);
+    return (qMax(first, second) + 0.05) / (qMin(first, second) + 0.05);
+}
+
+void TestTheme::bundledThemesLoadAndAreReadable()
+{
+    const QDir source(QStringLiteral(OOZE_THEMES_DIR));
+    const QStringList files = source.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
+    QVERIFY2(files.size() >= 14, "faltan temas en themes/");
+
+    for (const QString &file : files) {
+        QVERIFY(QFile::copy(source.filePath(file), themesDir() + QLatin1Char('/') + file));
+
+        QFile handle(source.filePath(file));
+        QVERIFY(handle.open(QIODevice::ReadOnly));
+        const QJsonObject root = QJsonDocument::fromJson(handle.readAll()).object();
+        const QString id = QFileInfo(file).completeBaseName();
+        const QString name = root.value(QStringLiteral("name")).toString();
+        QVERIFY2(!name.isEmpty(), qPrintable(file));
+
+        for (const bool dark : {true, false}) {
+            const QJsonObject mode = root.value(dark ? QStringLiteral("dark")
+                                                     : QStringLiteral("light")).toObject();
+            QVERIFY2(!mode.isEmpty(), qPrintable(file));
+
+            ThemeStore store;
+            store.apply(id, dark);
+
+            const QByteArray label = (file + (dark ? QStringLiteral(" oscuro")
+                                                   : QStringLiteral(" claro"))).toUtf8();
+            QVERIFY2(store.lastError().isEmpty(), label.constData());
+            QCOMPARE(store.paletteName(), name);
+            QCOMPARE(store.bg(), QColor(mode.value(QStringLiteral("bg")).toString()));
+            QCOMPARE(store.accent(), QColor(mode.value(QStringLiteral("accent")).toString()));
+            QVERIFY2(contrast(store.fg(), store.bg()) >= 4.5, label.constData());
+            QVERIFY2(contrast(store.fgMuted(), store.bg()) >= 4.5, label.constData());
+            QVERIFY2(contrast(store.danger(), store.bg()) >= 4.5, label.constData());
+        }
+    }
 }
 
 void TestTheme::loadsCustomPalette()

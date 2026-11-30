@@ -65,10 +65,16 @@ class ApplicationController : public QObject
     Q_PROPERTY(QString paletteId READ paletteId WRITE setPaletteId NOTIFY paletteIdChanged)
     Q_PROPERTY(QString iconTheme READ iconTheme NOTIFY iconThemeChanged)
     Q_PROPERTY(double uiFontScale READ uiFontScale NOTIFY uiFontScaleChanged)
+    Q_PROPERTY(int fontSizeSetting READ fontSizeSetting WRITE setFontSizeSetting NOTIFY fontSizeSettingChanged)
+    Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(QString homepage READ homepage CONSTANT)
     Q_PROPERTY(bool systemDark READ systemDark NOTIFY systemDarkChanged)
     Q_PROPERTY(bool effectiveDark READ effectiveDark NOTIFY effectiveDarkChanged)
     Q_PROPERTY(int iconRevision READ iconRevision NOTIFY iconRevisionChanged)
     Q_PROPERTY(QString density READ density WRITE setDensity NOTIFY densityChanged)
+    Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY glassChanged)
+    Q_PROPERTY(QString glassLevel READ glassLevel WRITE setGlassLevel NOTIFY glassLevelChanged)
+    Q_PROPERTY(QString gridStyle READ gridStyle WRITE setGridStyle NOTIFY gridStyleChanged)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
     Q_PROPERTY(QString iconSize READ iconSize WRITE setIconSize NOTIFY iconSizeChanged)
     Q_PROPERTY(QString uiFontFamily READ uiFontFamily NOTIFY uiFontFamilyChanged)
@@ -139,10 +145,16 @@ public:
     [[nodiscard]] QString paletteId() const;
     [[nodiscard]] QString iconTheme() const;
     [[nodiscard]] double uiFontScale() const;
+    [[nodiscard]] int fontSizeSetting() const;
+    [[nodiscard]] QString version() const;
+    [[nodiscard]] QString homepage() const;
     [[nodiscard]] bool systemDark() const;
     [[nodiscard]] bool effectiveDark() const;
     [[nodiscard]] int iconRevision() const { return m_iconRevision; }
     [[nodiscard]] QString density() const;
+    [[nodiscard]] bool glass() const;
+    [[nodiscard]] QString glassLevel() const;
+    [[nodiscard]] QString gridStyle() const;
     [[nodiscard]] QString language() const;
     [[nodiscard]] QString iconSize() const;
     [[nodiscard]] QString uiFontFamily() const;
@@ -255,6 +267,10 @@ public slots:
     void setThemeMode(const QString &mode);
     void setPaletteId(const QString &id);
     void setDensity(const QString &density);
+    void setFontSizeSetting(int pixels);
+    void setGlass(bool enabled);
+    void setGlassLevel(const QString &level);
+    void setGridStyle(const QString &style);
     void setLanguage(const QString &language);
     void setIconSize(const QString &size);
     void setViewMode(const QString &mode);
@@ -293,11 +309,15 @@ signals:
     void paletteIdChanged();
     void iconThemeChanged();
     void uiFontScaleChanged();
+    void fontSizeSettingChanged();
     void uiFontFamilyChanged();
     void systemDarkChanged();
     void effectiveDarkChanged();
     void iconRevisionChanged();
     void densityChanged();
+    void glassChanged();
+    void glassLevelChanged();
+    void gridStyleChanged();
     void languageChanged();
     void iconSizeChanged();
     void viewModeChanged();

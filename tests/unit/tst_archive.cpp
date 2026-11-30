@@ -25,6 +25,11 @@ private slots:
     void zipRoundTrip();
     void tarGzipRoundTrip();
     void tarXzRoundTrip();
+    void singleFolderKeepsItsOwnName();
+    void renamedArchiveKeepsTheFolderName();
+    void extractionNeverReplacesExistingFolders();
+    void severalEntriesUseTheArchiveName();
+    void leavesNoStagingFolderBehind();
     void multipleItemsUseTheFolderName();
     void namesAreMadeUnique();
     void corruptArchiveLeavesNothingBehind();
@@ -204,9 +209,8 @@ void TestArchive::tarGzipRoundTrip()
         ops.extract(QUrl::fromLocalFile(dir.filePath(QStringLiteral("Mi carpeta.tar.gz"))));
     }, &created));
     QCOMPARE(created, QStringLiteral("Mi carpeta"));
-    QCOMPARE(read(dir.filePath(QStringLiteral("Mi carpeta/Mi carpeta/uno.txt"))), QByteArray("uno"));
-    QCOMPARE(read(dir.filePath(QStringLiteral("Mi carpeta/Mi carpeta/sub/dos.txt"))),
-             QByteArray("dos"));
+    QCOMPARE(read(dir.filePath(QStringLiteral("Mi carpeta/uno.txt"))), QByteArray("uno"));
+    QCOMPARE(read(dir.filePath(QStringLiteral("Mi carpeta/sub/dos.txt"))), QByteArray("dos"));
 }
 
 void TestArchive::tarXzRoundTrip()
@@ -230,6 +234,136 @@ void TestArchive::tarXzRoundTrip()
     QString extracted;
     QVERIFY(run(ops, [&] { ops.extract(QUrl::fromLocalFile(dir.filePath(created))); }, &extracted));
     QCOMPARE(read(dir.filePath(extracted + QStringLiteral("/-raro.txt"))), QByteArray("guion"));
+}
+
+void TestArchive::singleFolderKeepsItsOwnName()
+{
+    if (!has("tar") || !has("gzip"))
+        QSKIP("tar/gzip no están instalados");
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    write(dir.filePath(QStringLiteral("Proyecto/leeme.txt")), "hola");
+
+    FileOperations ops;
+    QString created;
+    QVERIFY(run(ops, [&] {
+        ops.compress({QUrl::fromLocalFile(dir.filePath(QStringLiteral("Proyecto")))},
+                     QStringLiteral("tar.gz"));
+    }, &created));
+
+    QVERIFY(QDir(dir.filePath(QStringLiteral("Proyecto"))).removeRecursively());
+    QVERIFY(run(ops, [&] { ops.extract(QUrl::fromLocalFile(dir.filePath(created))); }, &created));
+    QCOMPARE(created, QStringLiteral("Proyecto"));
+    QCOMPARE(read(dir.filePath(QStringLiteral("Proyecto/leeme.txt"))), QByteArray("hola"));
+    QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("Proyecto/Proyecto"))));
+}
+
+void TestArchive::renamedArchiveKeepsTheFolderName()
+{
+    if (!has("tar") || !has("gzip"))
+        QSKIP("tar/gzip no están instalados");
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    write(dir.filePath(QStringLiteral("Original/dato.txt")), "dato");
+
+    FileOperations ops;
+    QString created;
+    QVERIFY(run(ops, [&] {
+        ops.compress({QUrl::fromLocalFile(dir.filePath(QStringLiteral("Original")))},
+                     QStringLiteral("tar.gz"));
+    }, &created));
+
+    QVERIFY(QFile::rename(dir.filePath(created), dir.filePath(QStringLiteral("copia-renombrada.tar.gz"))));
+    QVERIFY(QDir(dir.filePath(QStringLiteral("Original"))).removeRecursively());
+
+    QVERIFY(run(ops, [&] {
+        ops.extract(QUrl::fromLocalFile(dir.filePath(QStringLiteral("copia-renombrada.tar.gz"))));
+    }, &created));
+    QCOMPARE(created, QStringLiteral("Original"));
+    QCOMPARE(read(dir.filePath(QStringLiteral("Original/dato.txt"))), QByteArray("dato"));
+    QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("copia-renombrada"))));
+}
+
+void TestArchive::extractionNeverReplacesExistingFolders()
+{
+    if (!has("tar") || !has("gzip"))
+        QSKIP("tar/gzip no están instalados");
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    write(dir.filePath(QStringLiteral("Datos/nuevo.txt")), "nuevo");
+
+    FileOperations ops;
+    QString created;
+    QVERIFY(run(ops, [&] {
+        ops.compress({QUrl::fromLocalFile(dir.filePath(QStringLiteral("Datos")))},
+                     QStringLiteral("tar.gz"));
+    }, &created));
+
+    write(dir.filePath(QStringLiteral("Datos/previo.txt")), "previo");
+
+    QString extracted;
+    QVERIFY(run(ops, [&] { ops.extract(QUrl::fromLocalFile(dir.filePath(created))); }, &extracted));
+    QCOMPARE(extracted, QStringLiteral("Datos (2)"));
+    QCOMPARE(read(dir.filePath(QStringLiteral("Datos/previo.txt"))), QByteArray("previo"));
+    QCOMPARE(read(dir.filePath(QStringLiteral("Datos (2)/nuevo.txt"))), QByteArray("nuevo"));
+}
+
+void TestArchive::severalEntriesUseTheArchiveName()
+{
+    if (!has("tar") || !has("gzip"))
+        QSKIP("tar/gzip no están instalados");
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    write(dir.filePath(QStringLiteral("Origen/a.txt")), "a");
+    write(dir.filePath(QStringLiteral("Origen/b.txt")), "b");
+
+    FileOperations ops;
+    QString created;
+    QVERIFY(run(ops, [&] {
+        ops.compress({QUrl::fromLocalFile(dir.filePath(QStringLiteral("Origen/a.txt"))),
+                      QUrl::fromLocalFile(dir.filePath(QStringLiteral("Origen/b.txt")))},
+                     QStringLiteral("tar.gz"));
+    }, &created));
+    QCOMPARE(created, QStringLiteral("Origen.tar.gz"));
+
+    QVERIFY(QDir(dir.filePath(QStringLiteral("Origen"))).removeRecursively());
+
+    QVERIFY(QFile::rename(dir.filePath(created), dir.filePath(QStringLiteral("lote.tar.gz"))));
+    QString extracted;
+    QVERIFY(run(ops, [&] {
+        ops.extract(QUrl::fromLocalFile(dir.filePath(QStringLiteral("lote.tar.gz"))));
+    }, &extracted));
+    QCOMPARE(extracted, QStringLiteral("lote"));
+    QCOMPARE(read(dir.filePath(QStringLiteral("lote/a.txt"))), QByteArray("a"));
+    QCOMPARE(read(dir.filePath(QStringLiteral("lote/b.txt"))), QByteArray("b"));
+}
+
+void TestArchive::leavesNoStagingFolderBehind()
+{
+    if (!has("tar") || !has("gzip"))
+        QSKIP("tar/gzip no están instalados");
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    write(dir.filePath(QStringLiteral("Limpio/x.txt")), "x");
+
+    FileOperations ops;
+    QString created;
+    QVERIFY(run(ops, [&] {
+        ops.compress({QUrl::fromLocalFile(dir.filePath(QStringLiteral("Limpio")))},
+                     QStringLiteral("tar.gz"));
+    }, &created));
+    QVERIFY(QDir(dir.filePath(QStringLiteral("Limpio"))).removeRecursively());
+    QVERIFY(run(ops, [&] { ops.extract(QUrl::fromLocalFile(dir.filePath(created))); }, &created));
+
+    const QStringList entries = QDir(dir.path()).entryList(
+        QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden);
+    for (const QString &entry : entries)
+        QVERIFY2(!entry.startsWith(QStringLiteral(".ooze-tmp-")), qPrintable(entry));
 }
 
 void TestArchive::multipleItemsUseTheFolderName()

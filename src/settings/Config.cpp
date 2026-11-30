@@ -27,6 +27,9 @@ const QStringList kDensities = {QStringLiteral("compact"), QStringLiteral("norma
                                 QStringLiteral("comfortable")};
 const QStringList kIconSizes = {QStringLiteral("small"), QStringLiteral("normal"),
                                 QStringLiteral("large"), QStringLiteral("huge")};
+const QStringList kGlassLevels = {QStringLiteral("subtle"), QStringLiteral("medium"),
+                                  QStringLiteral("strong")};
+const QStringList kGridStyles = {QStringLiteral("cards"), QStringLiteral("classic")};
 const QStringList kViewModes = {QStringLiteral("auto"), QStringLiteral("grid"),
                                 QStringLiteral("list")};
 
@@ -110,12 +113,16 @@ bool Config::save()
     ui.insert(QStringLiteral("palette"), m_paletteId);
     ui.insert(QStringLiteral("iconTheme"), m_iconTheme);
     ui.insert(QStringLiteral("fontScale"), m_fontScale);
+    ui.insert(QStringLiteral("fontSize"), m_fontSize);
     ui.insert(QStringLiteral("fontFamily"), m_fontFamily);
     ui.insert(QStringLiteral("iconSize"), m_iconSize);
     ui.insert(QStringLiteral("thumbnails"), m_thumbnails);
     ui.insert(QStringLiteral("infoPanel"), m_infoPanel);
     ui.insert(QStringLiteral("lightweight"), m_lightweight);
     ui.insert(QStringLiteral("density"), m_density);
+    ui.insert(QStringLiteral("glass"), m_glass);
+    ui.insert(QStringLiteral("glassLevel"), m_glassLevel);
+    ui.insert(QStringLiteral("gridStyle"), m_gridStyle);
     ui.insert(QStringLiteral("language"), m_language);
     ui.insert(QStringLiteral("viewMode"), m_viewMode);
     ui.insert(QStringLiteral("tabBarAlways"), m_alwaysShowTabBar);
@@ -192,6 +199,10 @@ void Config::applyJson(const QVariantMap &map)
     if (fontScale >= 0.75 && fontScale <= 2.0)
         m_fontScale = fontScale;
 
+    const int fontSize = ui.value(QStringLiteral("fontSize"), 13).toInt();
+    if (fontSize >= 9 && fontSize <= 24)
+        m_fontSize = fontSize;
+
     const QString fontFamily = ui.value(QStringLiteral("fontFamily")).toString().trimmed();
     if (isValidFontFamily(fontFamily))
         m_fontFamily = fontFamily;
@@ -212,6 +223,17 @@ void Config::applyJson(const QVariantMap &map)
     const QString density = ui.value(QStringLiteral("density")).toString();
     if (kDensities.contains(density))
         m_density = density;
+
+    if (ui.contains(QStringLiteral("glass")))
+        m_glass = ui.value(QStringLiteral("glass")).toBool();
+
+    const QString glassLevel = ui.value(QStringLiteral("glassLevel")).toString();
+    if (kGlassLevels.contains(glassLevel))
+        m_glassLevel = glassLevel;
+
+    const QString gridStyle = ui.value(QStringLiteral("gridStyle")).toString();
+    if (kGridStyles.contains(gridStyle))
+        m_gridStyle = gridStyle;
 
     const QString language = ui.value(QStringLiteral("language")).toString();
     if (kLanguages.contains(language))
@@ -352,6 +374,16 @@ void Config::setFontScale(double scale)
     scheduleSave();
 }
 
+void Config::setFontSize(int pixels)
+{
+    const int clamped = qBound(9, pixels, 24);
+    if (m_fontSize == clamped)
+        return;
+    m_fontSize = clamped;
+    emit fontSizeChanged();
+    scheduleSave();
+}
+
 void Config::setFontFamily(const QString &family)
 {
     const QString trimmed = family.trimmed();
@@ -377,6 +409,33 @@ void Config::setDensity(const QString &density)
         return;
     m_density = density;
     emit densityChanged();
+    scheduleSave();
+}
+
+void Config::setGlass(bool enabled)
+{
+    if (m_glass == enabled)
+        return;
+    m_glass = enabled;
+    emit glassChanged();
+    scheduleSave();
+}
+
+void Config::setGlassLevel(const QString &level)
+{
+    if (!kGlassLevels.contains(level) || m_glassLevel == level)
+        return;
+    m_glassLevel = level;
+    emit glassLevelChanged();
+    scheduleSave();
+}
+
+void Config::setGridStyle(const QString &style)
+{
+    if (!kGridStyles.contains(style) || m_gridStyle == style)
+        return;
+    m_gridStyle = style;
+    emit gridStyleChanged();
     scheduleSave();
 }
 

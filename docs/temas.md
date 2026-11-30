@@ -385,3 +385,62 @@ URL, de modo que también sigue al tema.
 - `qml/pages/SettingsPage.qml`: selector y vista previa de paleta,
   tipografía y carpeta de paletas.
 - `tests/unit/tst_theme.cpp`: pruebas del cargador de temas y del acento.
+
+## Temas incluidos (`themes/`)
+
+El repositorio trae 14 temas listos para usar en `themes/*.json`, con el formato de
+arriba. Las tres primeras columnas salen de la paleta original de cada tema; las
+muestras de Neon Punk, Pastel Dream, Retro Terminal, Scarlett, Void Minimal y Manga
+se tomaron de la imagen de referencia.
+
+| Id | Nombre | Modos | Notas |
+|---|---|---|---|
+| `nord` | Nord | oscuro y claro | claro: Snow Storm |
+| `dracula` | Dracula | oscuro y claro | claro: Alucard |
+| `gruvbox` | Gruvbox | oscuro y claro | |
+| `gruvbox-material` | Gruvbox Material | oscuro y claro | |
+| `catppuccin` | Catppuccin | oscuro y claro | Mocha y Latte |
+| `solarized` | Solarized | oscuro y claro | |
+| `tokyo-night` | Tokyo Night | oscuro y claro | claro: Day |
+| `rose-pine` | Rosé Pine | oscuro y claro | claro: Dawn |
+| `neon-punk` | Neon Punk | uno | esquinas de 6 px |
+| `pastel-dream` | Pastel Dream | uno | esquinas de 14 px |
+| `retro-terminal` | Retro Terminal | uno | esquinas de 2 px |
+| `scarlett` | Scarlett | uno | |
+| `void-minimal` | Void Minimal | uno | acento blanco |
+| `manga` | Manga | uno | tema claro, bordes de 2 px |
+
+Los temas de «un modo» llevan la misma paleta en `light` y en `dark`: se ven igual
+con cualquier valor de `ui.theme`, que es lo esperable de un tema como Retro
+Terminal. Manga es la excepción natural: es claro, y en modo oscuro del sistema
+también se muestra claro.
+
+### Instalación
+
+```sh
+./install-themes.sh                # copia todos a ~/.config/ooze-files/themes
+./install-themes.sh nord dracula   # solo algunos
+./install-themes.sh --list         # ids y nombres
+./install-themes.sh --link         # enlaces en vez de copias (para editarlos aquí)
+./install-themes.sh --remove nord  # quitar uno
+./install.sh --themes              # los instala junto con la aplicación
+```
+
+Respeta `XDG_CONFIG_HOME`, y `--dest RUTA` cambia la carpeta. Después se elige el tema
+en Ajustes → Apariencia → Paleta; la lista se relee al abrir la ventana.
+
+### Criterios de color
+
+- `bg`, `surface` y `border` son las tres capas de la paleta original; `surfaceAlt`,
+  `surfaceHover`, `surfaceActive` y la selección se derivan con las reglas de la
+  sección «Formato», así que ningún tema puede dejar el resaltado invisible.
+- `fgMuted` se ajusta para llegar a un contraste mínimo de 4,5 con `bg`, y `danger`
+  también (se aclara u oscurece lo justo). `fg` supera 4,5 en todos los temas.
+- El acento no se toca. Si un acento deja poco contraste con el texto, el color de
+  texto sobre él lo decide `Theme.textOnAccent` (negro o blanco, el que tenga más
+  contraste), por eso Void Minimal, con acento blanco, usa texto oscuro en las
+  píldoras y Manga, con acento negro, usa texto blanco.
+- La prueba `bundledThemesLoadAndAreReadable` carga cada archivo con `ThemeStore` en
+  los dos modos y comprueba que no hay errores, que el nombre y los colores base
+  coinciden y que se cumplen esos contrastes.
+

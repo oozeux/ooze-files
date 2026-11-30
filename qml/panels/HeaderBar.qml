@@ -165,7 +165,7 @@ Rectangle {
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize
                 selectionColor: Theme.accent
-                selectedTextColor: "#ffffff"
+                selectedTextColor: Theme.textOnAccent
 
                 onAccepted: {
                     var target = text

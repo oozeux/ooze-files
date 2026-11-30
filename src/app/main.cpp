@@ -111,6 +111,7 @@ int main(int argc, char *argv[])
         qputenv("QT_QUICK_BACKEND", "software");
     }
 
+    QQuickWindow::setDefaultAlphaBuffer(true);
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName(QStringLiteral("ooze-files"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Ooze Files"));

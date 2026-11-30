@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "name": "Dracula",
+  "light": {
+    "bg": "#f6f1de",
+    "surface": "#fffbeb",
+    "border": "#d9d3bb",
+    "fg": "#1f1f1f",
+    "fgMuted": "#6c664b",
+    "accent": "#644ac9",
+    "danger": "#c23929"
+  },
+  "dark": {
+    "bg": "#282a36",
+    "surface": "#343746",
+    "border": "#44475a",
+    "fg": "#f8f8f2",
+    "fgMuted": "#afb0b0",
+    "accent": "#bd93f9",
+    "danger": "#ff5555"
+  }
+}

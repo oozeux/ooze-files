@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "Neon Punk",
+  "light": {
+    "bg": "#050209",
+    "surface": "#120a1f",
+    "border": "#1e1233",
+    "fg": "#f5efff",
+    "fgMuted": "#a287c4",
+    "accent": "#ff007f",
+    "danger": "#ff6e40"
+  },
+  "dark": {
+    "bg": "#050209",
+    "surface": "#120a1f",
+    "border": "#1e1233",
+    "fg": "#f5efff",
+    "fgMuted": "#a287c4",
+    "accent": "#ff007f",
+    "danger": "#ff6e40"
+  },
+  "metrics": {
+    "radius": 6,
+    "radiusSmall": 3
+  }
+}

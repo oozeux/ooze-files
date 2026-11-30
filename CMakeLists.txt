@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(ooze-files
-    VERSION 0.1.46
+    VERSION 0.1.50
     DESCRIPTION "Administrador de archivos minimalista para Wayland"
-    HOMEPAGE_URL "https://example.invalid/ooze-files"
+    HOMEPAGE_URL "https://github.com/oozeux/ooze-files"
     LANGUAGES CXX
 )
 
@@ -30,6 +30,8 @@ foreach(reserved_feature ARCHIVES REMOTE UDISKS XDG_THUMBNAILERS)
             "OOZE_FILES_WITH_${reserved_feature} corresponde a una fase no implementada todavía")
     endif()
 endforeach()
+
+include(GNUInstallDirs)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick DBus Svg LinguistTools)
 find_package(PkgConfig REQUIRED)
@@ -97,7 +99,9 @@ qt_add_library(ooze_core STATIC
 
 target_include_directories(ooze_core PUBLIC src)
 target_link_libraries(ooze_core PUBLIC Qt6::Core Qt6::Gui Qt6::DBus Qt6::Svg PkgConfig::GIO)
-target_compile_definitions(ooze_core PUBLIC OOZE_FILES_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(ooze_core PUBLIC
+    OOZE_FILES_VERSION="${PROJECT_VERSION}"
+    OOZE_FILES_HOMEPAGE="${PROJECT_HOMEPAGE_URL}")
 
 qt_add_executable(ooze-files
     src/app/main.cpp
@@ -143,6 +147,7 @@ qt_add_qml_module(ooze-files
         qml/components/FileIcon.qml
         qml/components/IconButton.qml
         qml/components/ScrollIndicator.qml
+        qml/components/SmoothScroll.qml
         qml/components/SearchField.qml
         qml/components/MenuPanel.qml
         qml/components/PopupMenu.qml

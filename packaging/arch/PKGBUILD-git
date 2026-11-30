@@ -1,0 +1,49 @@
+# Maintainer: Ooze
+pkgname=ooze-files-git
+pkgver=0.1.50.r0.0000000
+pkgrel=1
+pkgdesc='Administrador de archivos minimalista para Wayland (Qt 6/QML), version de git'
+arch=('x86_64' 'aarch64')
+url='https://github.com/oozeux/ooze-files'
+license=('GPL-3.0-or-later')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland' 'glib2' 'hicolor-icon-theme')
+makedepends=('git' 'cmake' 'ninja' 'qt6-tools')
+optdepends=('ffmpeg: posteres y miniaturas de video'
+            'poppler: primera pagina de los PDF (pdftoppm)'
+            'squashfs-tools: iconos incrustados en AppImage'
+            'zip: comprimir y extraer .zip'
+            'unzip: extraer .zip'
+            '7zip: comprimir y extraer .7z'
+            'unrar: extraer .rar'
+            'libarchive: bsdtar como alternativa a tar')
+provides=('ooze-files')
+conflicts=('ooze-files')
+source=("$pkgname::git+https://github.com/oozeux/ooze-files.git")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "$pkgname"
+    local version
+    version="$(grep -m1 -oP '^\s+VERSION \K[0-9.]+' CMakeLists.txt)"
+    printf '%s.r%s.%s' "$version" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+    local tests=OFF
+    [ "${OOZE_CHECK:-0}" = 1 ] && tests=ON
+
+    cmake -S "$pkgname" -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=None \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DOOZE_FILES_BUILD_TESTS="$tests"
+    cmake --build build
+}
+
+check() {
+    [ "${OOZE_CHECK:-0}" = 1 ] || return 0
+    QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+}

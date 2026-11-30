@@ -261,10 +261,12 @@ Rectangle {
                 anchors.fill: parent
                 anchors.leftMargin: Theme.pad * 0.5
                 anchors.rightMargin: Theme.pad * 0.5
-                radius: Theme.radiusSmall
-                color: deviceDrop.containsDrag || deviceRow.isCurrent
+                radius: Math.min(height / 2, Theme.radius + 6)
+                color: deviceDrop.containsDrag
                     ? Theme.selectionBg
-                    : (deviceHover.hovered ? Theme.surfaceHover : "transparent")
+                    : (deviceRow.isCurrent
+                        ? Theme.accent
+                        : (deviceHover.hovered ? Theme.surfaceHover : "transparent"))
             }
 
             FileIcon {
@@ -273,6 +275,8 @@ Rectangle {
                 anchors.leftMargin: Theme.pad + 4
                 anchors.verticalCenter: parent.verticalCenter
                 icon: deviceRow.modelData.icon
+                tint: deviceRow.isCurrent ? Theme.textOnAccent : Theme.accent
+                tintStrength: deviceRow.isCurrent ? 95 : 50
                 size: Theme.iconSize
                 opacity: deviceRow.mounted ? 1 : Theme.inactiveOpacity
             }
@@ -285,7 +289,8 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 text: deviceRow.modelData.name
                 font.italic: !deviceRow.mounted
-                color: deviceRow.mounted ? Theme.fg : Theme.fgMuted
+                color: deviceRow.isCurrent ? Theme.textOnAccent
+                    : (deviceRow.mounted ? Theme.fg : Theme.fgMuted)
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize
                 elide: Text.ElideRight
@@ -393,11 +398,11 @@ Rectangle {
                 anchors.fill: parent
                 anchors.leftMargin: Theme.pad * 0.5
                 anchors.rightMargin: Theme.pad * 0.5
-                radius: Theme.radiusSmall
+                radius: Math.min(height / 2, Theme.radius + 6)
                 color: placeDrop.containsDrag
                     ? Theme.selectionBg
                     : (placeRow.isCurrent
-                        ? Theme.selectionBg
+                        ? Theme.accent
                         : (placeHover.hovered ? Theme.surfaceHover : "transparent"))
             }
 
@@ -407,6 +412,8 @@ Rectangle {
                 anchors.leftMargin: Theme.pad + 4
                 anchors.verticalCenter: parent.verticalCenter
                 icon: placeRow.modelData.icon
+                tint: placeRow.isCurrent ? Theme.textOnAccent : Theme.accent
+                tintStrength: placeRow.isCurrent ? 95 : 50
                 size: Theme.iconSize
             }
 
@@ -417,9 +424,10 @@ Rectangle {
                 anchors.rightMargin: Theme.pad
                 anchors.verticalCenter: parent.verticalCenter
                 text: placeRow.modelData.name
-                color: Theme.fg
+                color: placeRow.isCurrent ? Theme.textOnAccent : Theme.fg
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize
+                font.weight: placeRow.isCurrent ? Font.Medium : Font.Normal
                 elide: Text.ElideRight
             }
 

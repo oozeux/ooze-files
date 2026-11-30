@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "name": "Gruvbox",
+  "light": {
+    "bg": "#f2e5bc",
+    "surface": "#fbf1c7",
+    "border": "#d5c4a1",
+    "fg": "#3c3836",
+    "fgMuted": "#6c6659",
+    "accent": "#b57614",
+    "danger": "#9d0006"
+  },
+  "dark": {
+    "bg": "#282828",
+    "surface": "#3c3836",
+    "border": "#504945",
+    "fg": "#ebdbb2",
+    "fgMuted": "#a89984",
+    "accent": "#d79921",
+    "danger": "#f95841"
+  }
+}

@@ -28,8 +28,12 @@ Estructura completa:
         "palette": "builtin",
         "iconTheme": "",
         "fontScale": 1.0,
+        "fontSize": 13,
         "fontFamily": "",
         "density": "normal",
+        "glass": false,
+        "glassLevel": "medium",
+        "gridStyle": "cards",
         "language": "system",
         "iconSize": "normal",
         "thumbnails": true,
@@ -107,11 +111,23 @@ Nombre de un tema de iconos instalado (por ejemplo `Papirus-Dark`). Vacío
 significa detección automática: tema de plataforma de Qt, `qt6ct`, `kdeglobals`,
 GTK y, por último, Papirus/breeze/Adwaita. Un nombre desconocido se ignora.
 
+### `ui.fontSize`
+
+Tamaño del texto de la interfaz en píxeles. Rango `9`–`24`; por omisión `13`. Es
+independiente de la densidad: `ui.density` solo cambia espacios y alturas. Se cambia
+en Ajustes → Apariencia → Tipografía. Los valores fuera de rango en el archivo se
+ignoran y queda el valor por omisión.
+
+Hasta 0.1.49 el tamaño dependía de la densidad (12 en compacto, 13 en normal y 14
+en cómodo); ahora es 13 en las tres. Quien quiera el tamaño anterior puede fijarlo
+aquí.
+
 ### `ui.fontScale`
 
-Multiplicador de la tipografía y de las alturas de fila, cabecera, barra de
-estado y barra lateral. Rango `0.75`–`2.0`; por omisión `1.0`. La cuadrícula
-mantiene el tamaño de celda.
+Multiplicador global de la tipografía y de las alturas de fila, cabecera, barra de
+estado y barra lateral. Rango `0.75`–`2.0`; por omisión `1.0`. No tiene control en
+la interfaz. La cuadrícula mantiene el tamaño de celda. El tamaño final del texto es
+`ui.fontSize × ui.fontScale`.
 
 ### `ui.fontFamily`
 
@@ -139,6 +155,32 @@ Se aplica al momento, sin reiniciar. Ver [idiomas](i18n.md).
 | `comfortable` | 40 px | 14 px | 14 px |
 
 Afecta a cabecera, barra lateral, barra de estado y vistas.
+
+### `ui.glass` y `ui.glassLevel`
+
+Estilo cristal: con `glass` en `true` el fondo de la ventana y de los paneles se
+vuelve translúcido y los menús emergentes también. Por defecto `false`.
+
+| `glassLevel` | Opacidad del fondo | Opacidad de menús |
+| --- | --- | --- |
+| `subtle` | 92 % | 100 % |
+| `medium` (por defecto) | 78 % | 90 % |
+| `strong` | 62 % | 74 % |
+
+Ooze Files solo hace translúcida la ventana; el desenfoque de lo que hay detrás lo
+aplica el compositor (en Hyprland, `decoration:blur` y una regla de ventana para
+`ooze-files`). Sin compositor con transparencia el efecto no se ve. Un valor de
+`glassLevel` desconocido vuelve a `medium`. Detalles en
+[identidad-visual.md](identidad-visual.md).
+
+### `ui.gridStyle`
+
+| Valor | Efecto |
+| --- | --- |
+| `cards` (por defecto) | cada elemento es una tarjeta con vista previa arriba y nombre y datos a la izquierda |
+| `classic` | icono centrado con el nombre debajo |
+
+Un valor desconocido vuelve a `cards`.
 
 ### `ui.viewMode`
 
@@ -180,8 +222,10 @@ iconos del tema.
 reducir la memoria a costa de más CPU al desplazar. En un equipo con NVIDIA el
 proceso baja de ~190 MB a ~125 MB de RSS en reposo. Se lee antes de crear
 `QGuiApplication`, así que **requiere reiniciar**; la variable de entorno
-`OOZE_FILES_LIGHTWEIGHT=1` fuerza el modo sin tocar el archivo. Ver
-[performance.md](performance.md).
+`OOZE_FILES_LIGHTWEIGHT=1` fuerza el modo sin tocar el archivo (y gana sobre el
+interruptor). Una ventana independiente (`--new-window` con otra instancia ya
+abierta) no guarda cambios de configuración, así que el ajuste debe cambiarse en la
+ventana principal. Ver [performance.md](performance.md).
 
 ### `places`
 

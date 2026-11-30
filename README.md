@@ -1,4 +1,4 @@
-# Ooze Files 0.1.46
+# Ooze Files 0.1.50
 
 Administrador de archivos minimalista para Wayland, escrito en C++20 y Qt 6/QML.
 Pensado como gestor de archivos diario: rápido, sin dependencias de escritorio y
@@ -92,6 +92,22 @@ Configuración → Comportamiento):
 - `ffmpeg` y `ffprobe`: pósteres y miniaturas de vídeo;
 - `poppler-utils` (`pdftoppm`): primera página de los PDF;
 - `squashfs-tools` (`unsquashfs`): iconos incrustados en AppImage.
+
+## Instalación
+
+Resumen; el detalle está en [docs/instalacion.md](docs/instalacion.md).
+
+```sh
+git clone https://github.com/oozeux/ooze-files.git && cd ooze-files
+./install.sh --deps                      # Arch, Debian, Fedora, openSUSE
+cd packaging/arch && makepkg -si         # Arch, como paquete de pacman
+nix run github:oozeux/ooze-files         # NixOS y Nix, con el flake
+nix profile install .#default
+```
+
+`install.sh` instala en `~/.local` por defecto y no ejecuta las pruebas salvo con
+`--check`. Los temas de colores de `themes/` se instalan con `./install-themes.sh` (o
+`./install.sh --themes`) y se eligen en Ajustes → Apariencia → Paleta.
 
 ## Compilación
 
@@ -231,7 +247,7 @@ cada cambio. Todas las claves, valores válidos y ejemplos están en
 - [Acciones y paleta de comandos](docs/actions.md): tabla única de acciones,
   menú principal y búsqueda con `Ctrl+K`.
 - [Configuración](docs/configuration.md): archivo JSON, CLI y opciones de CMake.
-- [Temas y ajustes de Qt 6](docs/temas.md): qué se hereda del escritorio, qué no
+- [Temas y ajustes de Qt 6](docs/temas.md): qué se hereda del escritorio, qué no y los 14 temas de `themes/`
   y plan de temas externos.
 - [Menús emergentes](docs/menus.md): tamaño, posición, scroll y submenús.
 - [Vista previa, Abrir con y miniaturas](docs/preview.md).
@@ -245,6 +261,7 @@ cada cambio. Todas las claves, valores válidos y ejemplos están en
 - [Dispositivos y lugares propios](docs/devices.md).
 - [Ventana de configuración](docs/settings-window.md).
 - [Scripts](docs/scripts.md): `build.sh`, `run.sh` e `install-desktop.sh`.
+- [Instalación](docs/instalacion.md): Arch, NixOS (flake) y otras distribuciones.
 - [Integración con el escritorio](docs/desktop-integration.md): lanzador, gestor de carpetas por defecto y `xdg-open`.
 - [Idiomas](docs/i18n.md): español e inglés.
 - [Rendimiento](docs/performance.md): presupuestos y decisiones de coste.

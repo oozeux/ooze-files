@@ -43,6 +43,12 @@ dibuja con un «›» y no ejecuta nada por sí misma:
 
 Las entradas de submenú de «Abrir con» llevan `appId` en lugar de `id`.
 
+## Cabecera
+
+`MenuPanel` acepta `header: { icon, title, subtitle }`. Solo el menú contextual la
+usa (propiedad `contextHeader` de `Main.qml`). Detalles y estilo en
+[identidad-visual.md](identidad-visual.md).
+
 ## Estructura de `MenuPanel.qml`
 
 ```

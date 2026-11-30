@@ -58,7 +58,7 @@ fi
 
 for tool in cmake ninja; do
     command -v "$tool" >/dev/null 2>&1 || {
-        echo "falta '$tool'; instala las dependencias o usa: nix-shell nix/devshell.nix" >&2
+        echo "falta '$tool'; ejecuta ./install.sh --deps o usa: nix-shell nix/devshell.nix" >&2
         exit 1
     }
 done
@@ -69,6 +69,16 @@ dir="build/$mode"
 
 if [ "$clean" = 1 ]; then
     rm -rf -- "$dir"
+fi
+
+# cache obsoleta
+cache="$dir/CMakeCache.txt"
+if [ -f "$cache" ]; then
+    cached_src="$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$cache")"
+    if [ "$cached_src" != "$(pwd -P)" ]; then
+        echo "la cache de $dir viene de otra ruta ($cached_src); se borra" >&2
+        rm -rf -- "$dir"
+    fi
 fi
 
 cmake --preset "$preset" -DOOZE_FILES_BUILD_TESTS="$build_tests"

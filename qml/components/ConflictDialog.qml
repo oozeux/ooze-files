@@ -61,7 +61,7 @@ Item {
         width: Math.min(480, root.width - 4 * Theme.pad)
         height: content.implicitHeight + 2 * Theme.pad
         radius: Theme.radius
-        color: Theme.surface
+        color: Theme.popup
         border.width: Theme.borderWidth
         border.color: Theme.border
 
@@ -170,7 +170,7 @@ Item {
                         anchors.centerIn: parent
                         visible: root.applyToAll
                         text: "✓"
-                        color: "#ffffff"
+                        color: Theme.textOnAccent
                         font.pixelSize: Theme.fontSize - 2
                     }
 
@@ -230,7 +230,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: button.modelData.label
-                            color: hover.hovered && button.modelData.primary ? "#ffffff" : Theme.fg
+                            color: hover.hovered && button.modelData.primary ? Theme.textOnAccent : Theme.fg
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSize
                         }

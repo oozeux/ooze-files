@@ -1,5 +1,154 @@
 # Novedades por versión
 
+## 0.1.50
+
+Reúne el trabajo de 0.1.49, cuyas compilaciones no se publicaron (ver más abajo), y
+corrige la instalación en Arch Linux.
+
+### Instalación y empaquetado
+
+- Nuevo `install.sh`: compila e instala en `~/.local` (o en `/usr/local` con
+  `--system`) con un solo comando. Con `--deps` instala las dependencias en Arch,
+  Debian y derivadas, Fedora y openSUSE; `--print-deps` las lista sin instalar.
+- La instalación ya no depende de las pruebas: se compila con las pruebas
+  desactivadas y solo se ejecutan con `--check` (y detienen la instalación solo
+  con `--strict`).
+- `packaging/arch/PKGBUILD`: paquete de pacman que compila el árbol del repositorio
+  (`makepkg -si`); las pruebas se activan con `OOZE_CHECK=1`.
+- `packaging/arch/PKGBUILD-git`: paquete `ooze-files-git` que clona y compila `main`
+  desde GitHub (`makepkg -p PKGBUILD-git -si`).
+- La dirección del proyecto (`https://github.com/oozeux/ooze-files`) sustituye al
+  marcador en `CMakeLists.txt`, el paquete de Nix y los `PKGBUILD`.
+- El flake de Nix añade `apps.default` (`nix run`), `packages.ooze-files` y
+  `overlays.default`.
+- `CMakeLists.txt` incluye `GNUInstallDirs` de forma explícita para que las rutas de
+  instalación sean las estándar en cualquier distribución.
+- `install.sh` escribe la ruta absoluta del binario en el lanzador cuando se instala
+  fuera de `/usr`, y se puede desinstalar con `--uninstall`.
+- `build.sh` apunta a `install.sh --deps` cuando faltan herramientas.
+
+### Correcciones
+
+- `Theme.onAccent` devolvía siempre negro: QML interpreta un nombre que empieza por
+  `on` y una mayúscula como manejador de señal, y la propiedad nunca se evaluaba.
+  Se renombró a `Theme.textOnAccent`; afectaba al texto de la barra lateral y de la
+  ventana de ajustes sobre el acento.
+- El interruptor «Modo ligero» (y el campo del terminal) no se actualizaba en la
+  interfaz: el controlador no reenviaba `lightweightChanged` ni
+  `terminalCommandChanged` desde la configuración, así que el valor se guardaba pero
+  el interruptor seguía apagado y un segundo clic lo desactivaba otra vez.
+- Prueba nueva que comprueba que los ajustes de la ventana de configuración avisan a
+  la interfaz al cambiar.
+
+### Temas
+
+- 14 temas de colores en `themes/`: Nord, Dracula, Gruvbox, Gruvbox Material,
+  Catppuccin, Solarized, Tokyo Night, Rosé Pine, Neon Punk, Pastel Dream, Retro
+  Terminal, Scarlett, Void Minimal y Manga. Los ocho primeros traen modo oscuro y
+  claro con las variantes oficiales de cada paleta.
+- `install-themes.sh` copia, enlaza, lista o quita los temas, y `install.sh --themes`
+  los instala junto con la aplicación.
+- El texto sobre el acento (`Theme.textOnAccent`) se elige por contraste real, no por
+  brillo, y los textos que seguían en blanco fijo sobre el acento lo usan también.
+
+### Ventana de configuración
+
+- Rediseñada con una jerarquía clara: título y subtítulo de página, secciones con
+  su propio título y descripción, y las filas dentro de una tarjeta. Márgenes
+  laterales y verticales más amplios y más espacio entre secciones.
+- La pestaña activa de la barra izquierda es una píldora de acento, como en la barra
+  lateral del gestor.
+- Nuevo ajuste «Tamaño del texto» (`ui.fontSize`, 9–24 px) independiente de la
+  densidad: la densidad solo cambia espacios y alturas. Antes el texto era 12, 13 o
+  14 px según la densidad; ahora es 13 en las tres.
+- Nueva categoría «Acerca de» con la versión, la licencia y el enlace al repositorio
+  (`https://github.com/oozeux/ooze-files`).
+- La versión sale del final del menú principal y pasa a «Acerca de». La versión y la
+  dirección del proyecto se leen de `CMakeLists.txt`.
+
+### Características nuevas
+
+- Color de carpetas más sutil: sin fondos teñidos; el color va como un tinte suave
+  del icono y un punto junto al nombre, con tonos cercanos al acento activo.
+- Tinte de iconos en `IconProvider` (`tint` y `ts`), compatible con el modo ligero.
+- Menú contextual con iconos de acción en color de acento.
+- Barra lateral con el elemento actual en píldora de acento.
+
+### Pruebas y documentación
+
+- Prueba `bundledThemesLoadAndAreReadable`: carga cada tema incluido en los dos modos
+  y comprueba nombre, colores base y contraste.
+- Pruebas de `ui.fontSize` (valor por omisión, límites y persistencia), de que la
+  densidad no cambia el tamaño del texto y de los datos de «Acerca de».
+- `docs/settings-window.md` describe la estructura de las páginas, el tamaño del texto
+  y «Acerca de»; `docs/configuration.md` documenta `ui.fontSize`.
+- Nuevo `docs/instalacion.md` y sección de instalación en el README.
+- `docs/identidad-visual.md`: secciones de tinte de iconos, menú y barra lateral.
+
+## 0.1.49
+
+Compilaciones no publicadas: las pruebas fallaron en Arch Linux y la versión se
+descartó. Sus cambios llegan en 0.1.50.
+
+### Características nuevas
+
+- Carpetas más grandes en la cuadrícula (1,25 × el tamaño de icono) con un punto de
+  color de acento por categoría o nombre, y el número de elementos al señalarlas.
+- Selección destacada con borde y halo de acento, y acciones rápidas (abrir, abrir
+  en pestaña nueva, más) en la carpeta seleccionada.
+- Menú contextual con cabecera (icono, nombre y metadatos), resaltado de acento y
+  fundido de entrada.
+- Estilo de tarjetas para la cuadrícula (vista previa arriba, nombre y datos a la
+  izquierda), con opción `ui.gridStyle` para volver al estilo clásico.
+- Estilo cristal: fondo, menús y diálogos translúcidos (`ui.glass`), con tres
+  intensidades (`ui.glassLevel`) y ajustes en Apariencia. El desenfoque lo aplica el
+  compositor.
+- La ventana se crea siempre con canal alfa; con el cristal apagado todo sigue
+  opaco.
+- Todos los colores salen de `Theme.accent`, así que siguen la paleta de OozeShell y
+  Matugen.
+
+### Pruebas y documentación
+
+- Prueba de configuración para `glass`, `glassLevel` y `gridStyle`.
+- Nuevo `docs/identidad-visual.md`; `docs/menus.md` y `docs/configuration.md`
+  actualizados.
+
+## 0.1.48
+
+### Correcciones
+
+- Desplazamiento con la rueda del ratón más fluido en la cuadrícula y la lista
+  (`SmoothScroll`): cada giro anima el movimiento hacia un destino acumulado y se
+  detiene si la vista empieza a moverse por otra causa. El touchpad se sigue
+  moviendo directo.
+- La barra de scroll se oculta sola cuando no se usa y muestra un carril y el color
+  de acento al acercar el puntero; el pulgar tiene un tamaño mínimo de 36 px.
+
+### Pruebas y documentación
+
+- `docs/identidad-visual.md` describe el scroll (la sección crece en 0.1.49).
+
+## 0.1.47
+
+### Correcciones
+
+- «Extraer aquí» conserva el nombre de la carpeta original cuando el archivo
+  contiene una sola carpeta en la raíz, aunque el `.zip` o `.tar` se haya
+  renombrado. Con varios elementos o un solo archivo se mantiene la carpeta
+  con el nombre del comprimido.
+- La extracción se hace en una carpeta temporal oculta y solo se mueve al
+  destino final al terminar; si falla no queda nada en la carpeta actual.
+- `build.sh` borra el directorio de compilación cuando su `CMakeCache.txt` viene de
+  otra ruta (por ejemplo, tras mover o copiar la carpeta del proyecto).
+
+### Pruebas y documentación
+
+- Actualizada la prueba `tarGzipRoundTrip` y añadidas pruebas de extracción:
+  carpeta única, archivo renombrado, sin pisar carpetas existentes, varios
+  elementos y sin temporales sobrantes.
+- `docs/archives.md` describe la extracción por carpeta temporal.
+
 ## 0.1.46
 
 ### Características nuevas

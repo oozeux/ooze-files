@@ -9,9 +9,21 @@
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
-      packages = forAllSystems (pkgs: {
-        default = pkgs.callPackage ./nix/package.nix { poppler_utils = pkgs.poppler-utils; };
+      packages = forAllSystems (pkgs: rec {
+        ooze-files = pkgs.callPackage ./nix/package.nix { poppler_utils = pkgs.poppler-utils; };
+        default = ooze-files;
       });
+
+      apps = forAllSystems (pkgs: {
+        default = {
+          type = "app";
+          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/ooze-files";
+        };
+      });
+
+      overlays.default = final: prev: {
+        ooze-files = final.callPackage ./nix/package.nix { poppler_utils = final.poppler-utils; };
+      };
 
       devShells = forAllSystems (pkgs: {
         default = pkgs.callPackage ./nix/devshell.nix { };

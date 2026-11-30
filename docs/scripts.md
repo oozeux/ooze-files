@@ -104,3 +104,8 @@ encontrar Ooze Files desde el launcher. No necesita permisos de administrador.
 ./build.sh -d -t
 ./run.sh -d
 ```
+
+## Instalación
+
+`install.sh` es el script para instalar en el sistema o en `~/.local`; se documenta en
+[instalacion.md](instalacion.md). `build.sh` y `run.sh` quedan para desarrollo.

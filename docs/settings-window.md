@@ -12,13 +12,50 @@ principal o desde la paleta; `Esc` o «Cerrar» la cierran.
 
 | Pestaña | Contenido |
 |---|---|
-| Apariencia | tema, paleta (con muestras y carpeta de paletas), tipografía |
-| Vista | vista, densidad, tamaño de iconos, miniaturas, panel de información |
-| Comportamiento | mostrar ocultos, abrir con un clic, terminal |
+| Apariencia | tema y paleta (con muestras y carpeta de paletas), tipografía (familia y tamaño del texto) y cristal |
+| Vista | vista, densidad, estilo de cuadrícula, tamaño de iconos, miniaturas, panel de información y modo ligero |
+| Comportamiento | idioma, mostrar ocultos, abrir con un clic, pestañas, ventanas, terminal y dependencias opcionales |
 | Aplicaciones | aplicación predeterminada por tipo de archivo |
+| Acerca de | versión, licencia y enlaces del proyecto |
 
 Los cambios se aplican al momento y se guardan con el retardo habitual de la
 configuración; no hay botones de aceptar o aplicar.
+
+## Estructura de cada página
+
+Todas las páginas siguen la misma jerarquía, definida por componentes en línea al
+principio del archivo:
+
+| Componente | Función |
+|---|---|
+| `PageHeader` | título de la página (grande) y una línea de subtítulo |
+| `Section` | grupo con título, descripción opcional y una tarjeta que contiene las filas |
+| `Hint` | nota de ayuda dentro de una tarjeta, en gris y más pequeña |
+| `Divider` | línea fina para separar subgrupos dentro de una misma tarjeta |
+| `PageView` | área desplazable con márgenes laterales de `2,8 × Theme.pad` y espacio entre secciones de `2,2 × Theme.pad` |
+
+Las filas reutilizan `ChoiceRow` (opciones excluyentes), `ToggleOption`
+(interruptor), `StepperOption` (valor numérico con `−` y `+`), `TextField`,
+`InfoRow` (etiqueta y valor) y `LinkRow` (enlace que se abre en el navegador). Las
+etiquetas ocupan una columna fija para que los controles queden alineados.
+
+La barra izquierda marca la pestaña activa con una píldora de acento y el texto en
+`Theme.textOnAccent`, igual que la barra lateral del gestor. La barra de scroll se
+oculta sola.
+
+## Tamaño del texto
+
+«Tamaño del texto» (Apariencia → Tipografía) cambia `ui.fontSize`, un valor en
+píxeles entre 9 y 24 que no depende de la densidad: la densidad solo modifica los
+espacios y las alturas (`pad`, `rowHeight`, `headerHeight`…). `Theme.fontSize` es
+`ui.fontSize` multiplicado por `ui.fontScale`.
+
+## Acerca de
+
+Muestra `App.version` (la versión con la que se compiló, tomada de
+`CMakeLists.txt`) y `App.homepage` (`HOMEPAGE_URL` del proyecto), de modo que el
+número de versión y la dirección del repositorio se definen en un único sitio. La
+versión ya no aparece al final del menú principal.
 
 ## Aplicaciones predeterminadas
 

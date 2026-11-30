@@ -23,6 +23,8 @@ private slots:
     void readsAndValidatesFontFamily();
     void readsAndValidatesIconSize();
     void thumbnailsDefaultOnAndPersist();
+    void glassAndGridStyleDefaultsAndPersist();
+    void fontSizeDefaultsPersistsAndClamps();
     void customPlacesAreValidatedAndPersisted();
     void placesOrderIsValidatedAndPersisted();
     void sessionDefaultsAndPersists();
@@ -190,6 +192,70 @@ void TestConfig::thumbnailsDefaultOnAndPersist()
     Config enabled;
     QVERIFY(enabled.load());
     QCOMPARE(enabled.thumbnails(), true);
+}
+
+void TestConfig::fontSizeDefaultsPersistsAndClamps()
+{
+    QFile::remove(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
+                  + QStringLiteral("/ooze-files/config.json"));
+
+    Config defaults;
+    QVERIFY(defaults.load());
+    QCOMPARE(defaults.fontSize(), 13);
+
+    defaults.setFontSize(16);
+    defaults.setFontSize(500);
+    QCOMPARE(defaults.fontSize(), 24);
+    defaults.setFontSize(-3);
+    QCOMPARE(defaults.fontSize(), 9);
+    defaults.setFontSize(15);
+    QVERIFY(defaults.save());
+
+    Config reader;
+    QVERIFY(reader.load());
+    QCOMPARE(reader.fontSize(), 15);
+
+    writeConfig(QByteArrayLiteral("{ \"ui\": { \"fontSize\": 99 } }"));
+
+    Config invalid;
+    QVERIFY(invalid.load());
+    QCOMPARE(invalid.fontSize(), 13);
+}
+
+void TestConfig::glassAndGridStyleDefaultsAndPersist()
+{
+    QFile::remove(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
+                  + QStringLiteral("/ooze-files/config.json"));
+
+    Config defaults;
+    QVERIFY(defaults.load());
+    QCOMPARE(defaults.glass(), false);
+    QCOMPARE(defaults.glassLevel(), QStringLiteral("medium"));
+    QCOMPARE(defaults.gridStyle(), QStringLiteral("cards"));
+
+    defaults.setGlass(true);
+    defaults.setGlassLevel(QStringLiteral("strong"));
+    defaults.setGridStyle(QStringLiteral("classic"));
+    defaults.setGlassLevel(QStringLiteral("cristal"));
+    defaults.setGridStyle(QStringLiteral("mosaico"));
+    QCOMPARE(defaults.glassLevel(), QStringLiteral("strong"));
+    QCOMPARE(defaults.gridStyle(), QStringLiteral("classic"));
+    QVERIFY(defaults.save());
+
+    Config reader;
+    QVERIFY(reader.load());
+    QCOMPARE(reader.glass(), true);
+    QCOMPARE(reader.glassLevel(), QStringLiteral("strong"));
+    QCOMPARE(reader.gridStyle(), QStringLiteral("classic"));
+
+    writeConfig(QByteArrayLiteral(
+        "{ \"ui\": { \"glass\": true, \"glassLevel\": \"x\", \"gridStyle\": \"y\" } }"));
+
+    Config invalid;
+    QVERIFY(invalid.load());
+    QCOMPARE(invalid.glass(), true);
+    QCOMPARE(invalid.glassLevel(), QStringLiteral("medium"));
+    QCOMPARE(invalid.gridStyle(), QStringLiteral("cards"));
 }
 
 void TestConfig::customPlacesAreValidatedAndPersisted()

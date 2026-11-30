@@ -696,17 +696,7 @@ void ActionRegistry::rebuild()
         return entries;
     };
 
-    QVariantList menu = build(menuLayout());
-
-    QVariantMap separator;
-    separator.insert(QStringLiteral("separator"), true);
-    menu.append(separator);
-
-    QVariantMap about;
-    about.insert(QStringLiteral("label"),
-                 QStringLiteral("Ooze Files ") + QCoreApplication::applicationVersion());
-    about.insert(QStringLiteral("enabled"), false);
-    menu.append(about);
+    const QVariantList menu = build(menuLayout());
 
     if (menu == m_mainMenu && commands == m_commands)
         return;

@@ -27,6 +27,28 @@ const QHash<QString, QStringList> &aliases()
         {QStringLiteral("drive-harddisk"),
          {QStringLiteral("drive-harddisk"), QStringLiteral("drive-harddisk-symbolic"),
           QStringLiteral("drive-removable-media")}},
+        {QStringLiteral("edit-rename"),
+         {QStringLiteral("edit-rename"), QStringLiteral("document-edit"), QStringLiteral("accessories-text-editor")}},
+        {QStringLiteral("document-open-with"),
+         {QStringLiteral("document-open-with"), QStringLiteral("document-open"), QStringLiteral("folder-open")}},
+        {QStringLiteral("document-preview"),
+         {QStringLiteral("document-preview"), QStringLiteral("view-preview"), QStringLiteral("zoom-in"), QStringLiteral("image-x-generic")}},
+        {QStringLiteral("archive-insert"),
+         {QStringLiteral("archive-insert"), QStringLiteral("package-x-generic"), QStringLiteral("application-x-archive")}},
+        {QStringLiteral("archive-extract"),
+         {QStringLiteral("archive-extract"), QStringLiteral("package-x-generic"), QStringLiteral("application-x-archive")}},
+        {QStringLiteral("tab-new"),
+         {QStringLiteral("tab-new"), QStringLiteral("window-new"), QStringLiteral("document-new")}},
+        {QStringLiteral("bookmark-new"),
+         {QStringLiteral("bookmark-new"), QStringLiteral("starred"), QStringLiteral("list-add")}},
+        {QStringLiteral("edit-select-all"),
+         {QStringLiteral("edit-select-all"), QStringLiteral("select"), QStringLiteral("object-select")}},
+        {QStringLiteral("view-refresh"),
+         {QStringLiteral("view-refresh"), QStringLiteral("reload"), QStringLiteral("go-jump")}},
+        {QStringLiteral("preferences-system"),
+         {QStringLiteral("preferences-system"), QStringLiteral("configure"), QStringLiteral("settings")}},
+        {QStringLiteral("edit-find"),
+         {QStringLiteral("edit-find"), QStringLiteral("system-search"), QStringLiteral("search")}},
         {QStringLiteral("open-menu-symbolic"),
          {QStringLiteral("open-menu-symbolic"), QStringLiteral("open-menu"),
           QStringLiteral("application-menu")}},
@@ -82,6 +104,8 @@ QPixmap IconProvider::requestPixmap(const QString &id, QSize *size, const QSize 
 {
     QString name = id;
     bool linkEmblem = false;
+    QColor tint;
+    int tintStrength = 0;
 
     const qsizetype query = name.indexOf(QLatin1Char('?'));
     if (query >= 0) {
@@ -89,6 +113,10 @@ QPixmap IconProvider::requestPixmap(const QString &id, QSize *size, const QSize 
         for (const QString &param : params) {
             if (param == QLatin1String("emblem=link"))
                 linkEmblem = true;
+            else if (param.startsWith(QLatin1String("tint=")))
+                tint = QColor(QStringLiteral("#%1").arg(param.mid(5)));
+            else if (param.startsWith(QLatin1String("ts=")))
+                tintStrength = qBound(0, param.mid(3).toInt(), 100);
         }
         name.truncate(query);
     }
@@ -100,17 +128,22 @@ QPixmap IconProvider::requestPixmap(const QString &id, QSize *size, const QSize 
         ? requestedSize.width()
         : 20;
 
-    const QPixmap result = pixmap(name, pixels, linkEmblem);
+    const QPixmap result = pixmap(name, pixels, linkEmblem, tint, tintStrength);
     if (size)
         *size = result.size();
 
     return result;
 }
 
-QPixmap IconProvider::pixmap(const QString &name, int pixels, bool linkEmblem)
+QPixmap IconProvider::pixmap(const QString &name, int pixels, bool linkEmblem,
+                             const QColor &tint, int tintStrength)
 {
-    const QString key = name + QLatin1Char('|') + QString::number(pixels)
-        + (linkEmblem ? QLatin1String("|link") : QString());
+    const bool tinted = tint.isValid() && tintStrength > 0;
+    QString key = name + QLatin1Char('|') + QString::number(pixels);
+    if (linkEmblem)
+        key += QLatin1String("|link");
+    if (tinted)
+        key += QStringLiteral("|%1|%2").arg(tint.name(QColor::HexArgb)).arg(tintStrength);
 
     const auto cached = m_cache.constFind(key);
     if (cached != m_cache.constEnd())
@@ -121,6 +154,9 @@ QPixmap IconProvider::pixmap(const QString &name, int pixels, bool linkEmblem)
 
     if (result.isNull())
         result = fallbackPixmap(pixels);
+
+    if (tinted)
+        result = withTint(result, tint, tintStrength);
 
     if (linkEmblem)
         result = withLinkEmblem(result);
@@ -190,6 +226,27 @@ QPixmap IconProvider::fallbackLinkEmblem(int pixels) const
     painter.end();
 
     return pixmap;
+}
+
+QPixmap IconProvider::withTint(const QPixmap &base, const QColor &tint, int strength) const
+{
+    if (base.isNull())
+        return base;
+
+    QPixmap result(base.size());
+    result.setDevicePixelRatio(base.devicePixelRatio());
+    result.fill(Qt::transparent);
+
+    QPainter painter(&result);
+    painter.drawPixmap(0, 0, base);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+
+    QColor overlay = tint;
+    overlay.setAlpha(qBound(0, strength, 100) * 255 / 100);
+    painter.fillRect(result.rect(), overlay);
+    painter.end();
+
+    return result;
 }
 
 QPixmap IconProvider::withLinkEmblem(const QPixmap &base) const

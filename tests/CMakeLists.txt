@@ -24,6 +24,7 @@ add_test(NAME watcher COMMAND tst_watcher)
 
 qt_add_executable(tst_theme unit/tst_theme.cpp)
 target_link_libraries(tst_theme PRIVATE ooze_core Qt6::Test)
+target_compile_definitions(tst_theme PRIVATE OOZE_THEMES_DIR="${CMAKE_SOURCE_DIR}/themes")
 add_test(NAME theme COMMAND tst_theme)
 
 qt_add_executable(tst_preview unit/tst_preview.cpp)

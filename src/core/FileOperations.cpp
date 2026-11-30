@@ -1739,28 +1739,33 @@ private:
         }
 
         const QByteArray directory = parentPath(archivePath);
-        const QByteArray destinationName = freeName(
-            directory, Archive::baseNameWithoutSuffix(fileName), QString());
-        const QByteArray destination = PathUtils::childBytes(directory, destinationName);
+        const QByteArray staging = temporaryPath(directory);
 
-        if (::mkdir(destination.constData(), 0755) != 0) {
-            finish(false, errorFor(destination, errno));
+        if (::mkdir(staging.constData(), 0755) != 0) {
+            finish(false, errorFor(staging, errno));
             return;
         }
 
         QString error;
         const Archive::Command command = Archive::extractCommand(
-            QString::fromUtf8(archivePath), QString::fromUtf8(destination), &error);
+            QString::fromUtf8(archivePath), QString::fromUtf8(staging), &error);
         if (!command.isValid()) {
-            OperationContext cleanup;
-            removeEntry(destination, cleanup);
+            discardEntry(staging);
             finish(false, error);
             return;
         }
 
         if (!execute(command, &error)) {
-            OperationContext cleanup;
-            removeEntry(destination, cleanup);
+            discardEntry(staging);
+            finish(false, QCoreApplication::translate("Ooze", "No se pudo extraer: %1").arg(error));
+            return;
+        }
+
+        QByteArray destinationName;
+        const QByteArray destination = placeExtracted(
+            staging, directory, Archive::baseNameWithoutSuffix(fileName), &destinationName, &error);
+        if (destination.isEmpty()) {
+            discardEntry(staging);
             finish(false, QCoreApplication::translate("Ooze", "No se pudo extraer: %1").arg(error));
             return;
         }
@@ -1768,6 +1773,67 @@ private:
         note(JournalEntry::Created, QCoreApplication::translate("Ooze", "Extraer"), destination);
         finish(true, QCoreApplication::translate("Ooze", "Extraído en %1").arg(QString::fromUtf8(destinationName)),
                QString::fromUtf8(destinationName), true);
+    }
+
+    static bool singleTopLevelDirectory(const QByteArray &staging, QByteArray *name)
+    {
+        DIR *dir = ::opendir(staging.constData());
+        if (!dir)
+            return false;
+
+        QByteArray only;
+        int count = 0;
+        while (struct dirent *entry = ::readdir(dir)) {
+            const QByteArray entryName(entry->d_name);
+            if (entryName == "." || entryName == "..")
+                continue;
+            only = entryName;
+            if (++count > 1)
+                break;
+        }
+        ::closedir(dir);
+
+        if (count != 1 || !roundTrips(only))
+            return false;
+
+        struct stat st {};
+        if (::lstat(PathUtils::childBytes(staging, only).constData(), &st) != 0
+            || !S_ISDIR(st.st_mode))
+            return false;
+
+        *name = only;
+        return true;
+    }
+
+    static QByteArray placeExtracted(const QByteArray &staging, const QByteArray &directory,
+                                     const QString &archiveBase, QByteArray *placedName,
+                                     QString *error)
+    {
+        QByteArray inner;
+        if (singleTopLevelDirectory(staging, &inner)) {
+            QByteArray name = inner;
+            if (pathExists(PathUtils::childBytes(directory, name)))
+                name = freeName(directory, QString::fromUtf8(inner), QString());
+
+            const QByteArray target = PathUtils::childBytes(directory, name);
+            int code = 0;
+            if (renameNoReplace(PathUtils::childBytes(staging, inner), target, &code)) {
+                ::rmdir(staging.constData());
+                *placedName = name;
+                return target;
+            }
+        }
+
+        const QByteArray name = freeName(directory, archiveBase, QString());
+        const QByteArray target = PathUtils::childBytes(directory, name);
+        int code = 0;
+        if (!renameNoReplace(staging, target, &code)) {
+            *error = errorFor(target, code);
+            return {};
+        }
+
+        *placedName = name;
+        return target;
     }
 
     QVector<QUrl> m_sources;

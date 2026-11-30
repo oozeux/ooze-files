@@ -4,6 +4,7 @@
 #include "theme/ThemeStore.h"
 
 #include <QAbstractItemModel>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -65,6 +66,9 @@ private slots:
     void cutClipboardSurvivesUnrelatedOperations();
     void clipboardMarkReflectsCopyAndCut();
     void selectedRowsFollowsOrder();
+    void settingTogglesNotifyTheInterface();
+    void fontSizeIsIndependentOfDensity();
+    void aboutInformationIsExposed();
 
 private:
     void createFile(const QString &path, const QByteArray &content = QByteArrayLiteral("x"));
@@ -239,6 +243,77 @@ void TestController::dropRejectsRemoteUrls()
     QCOMPARE(controller.statusMessage(), QStringLiteral("Solo se admiten archivos locales"));
 }
 
+void TestController::settingTogglesNotifyTheInterface()
+{
+    Config config;
+    QVERIFY(config.load());
+    ApplicationController controller(&config);
+
+    QSignalSpy lightweight(&controller, &ApplicationController::lightweightChanged);
+    controller.setLightweight(true);
+    QCOMPARE(lightweight.count(), 1);
+    QVERIFY(controller.lightweight());
+    controller.setLightweight(false);
+    QCOMPARE(lightweight.count(), 2);
+    QVERIFY(!controller.lightweight());
+
+    QSignalSpy glass(&controller, &ApplicationController::glassChanged);
+    controller.setGlass(true);
+    QCOMPARE(glass.count(), 1);
+    QVERIFY(controller.glass());
+    controller.setGlass(false);
+
+    QSignalSpy glassLevel(&controller, &ApplicationController::glassLevelChanged);
+    controller.setGlassLevel(QStringLiteral("strong"));
+    QCOMPARE(glassLevel.count(), 1);
+    QCOMPARE(controller.glassLevel(), QStringLiteral("strong"));
+
+    QSignalSpy gridStyle(&controller, &ApplicationController::gridStyleChanged);
+    controller.setGridStyle(QStringLiteral("classic"));
+    QCOMPARE(gridStyle.count(), 1);
+    QCOMPARE(controller.gridStyle(), QStringLiteral("classic"));
+
+    QSignalSpy terminal(&controller, &ApplicationController::terminalCommandChanged);
+    controller.setTerminalCommand(QStringLiteral("foot"));
+    QCOMPARE(terminal.count(), 1);
+    QCOMPARE(controller.terminalCommand(), QStringLiteral("foot"));
+}
+
+void TestController::fontSizeIsIndependentOfDensity()
+{
+    Config config;
+    QVERIFY(config.load());
+    ApplicationController controller(&config);
+
+    QSignalSpy spy(&controller, &ApplicationController::fontSizeSettingChanged);
+    controller.setFontSizeSetting(16);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(controller.fontSizeSetting(), 16);
+
+    controller.setDensity(QStringLiteral("compact"));
+    QCOMPARE(controller.fontSizeSetting(), 16);
+    controller.setDensity(QStringLiteral("comfortable"));
+    QCOMPARE(controller.fontSizeSetting(), 16);
+
+    controller.setFontSizeSetting(100);
+    QCOMPARE(controller.fontSizeSetting(), 24);
+    controller.setFontSizeSetting(1);
+    QCOMPARE(controller.fontSizeSetting(), 9);
+
+    controller.setFontSizeSetting(13);
+    controller.setDensity(QStringLiteral("normal"));
+}
+
+void TestController::aboutInformationIsExposed()
+{
+    Config config;
+    QVERIFY(config.load());
+    ApplicationController controller(&config);
+
+    QCOMPARE(controller.version(), QCoreApplication::applicationVersion());
+    QVERIFY(controller.homepage().startsWith(QStringLiteral("https://github.com/oozeux/")));
+}
+
 void TestController::paletteSwitchesWithConfig()
 {
     Config config;
@@ -300,9 +375,11 @@ void TestController::actionsExposeCommandsAndMenu()
                 .startsWith(QStringLiteral("Deshacer")));
     QVERIFY(!actionById(actions.commands(), QStringLiteral("selection.preview")).isEmpty());
     QVERIFY(!actionById(actions.commands(), QStringLiteral("icons.large")).isEmpty());
-    QCOMPARE(menu.constLast().toMap().value(QStringLiteral("enabled")).toBool(), false);
-    QVERIFY(menu.constLast().toMap().value(QStringLiteral("label")).toString()
-                .startsWith(QStringLiteral("Ooze Files")));
+    QVERIFY(!menu.constLast().toMap().value(QStringLiteral("separator")).toBool());
+    for (const QVariant &entry : menu) {
+        QVERIFY(!entry.toMap().value(QStringLiteral("label")).toString()
+                     .startsWith(QStringLiteral("Ooze Files")));
+    }
 }
 
 void TestController::customPlacesCanBeAddedAndRemoved()

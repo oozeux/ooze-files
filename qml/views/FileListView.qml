@@ -265,10 +265,21 @@ Item {
                 color: (rowDrop.containsDrag && rowItem.isDir)
                     ? Theme.selectionBg
                     : (rowItem.selected
-                        ? Theme.selectionBg
+                        ? Theme.accentSoft
                         : (list.currentIndex === rowItem.index
                             ? Theme.surfaceActive
                             : (rowHover.hovered ? Theme.surfaceHover : "transparent")))
+            }
+
+            Rectangle {
+                visible: rowItem.selected
+                anchors.left: parent.left
+                anchors.leftMargin: 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: 3
+                height: parent.height * 0.6
+                radius: 1.5
+                color: Theme.accent
             }
 
             FileIcon {
@@ -479,11 +490,18 @@ Item {
         }
     }
 
+    SmoothScroll {
+        anchors.fill: list
+        flickable: list
+        step: Theme.listRowHeight * 2.5
+    }
+
     ScrollIndicator {
         anchors.top: columnHeader.bottom
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: 2
         flickable: list
+        autoHide: true
     }
 }

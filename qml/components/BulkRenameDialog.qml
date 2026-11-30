@@ -220,7 +220,7 @@ Item {
             id: chipText
             anchors.centerIn: parent
             text: chip.label
-            color: root.mode === chip.value ? "#ffffff" : Theme.fg
+            color: root.mode === chip.value ? Theme.textOnAccent : Theme.fg
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize - 1
         }
@@ -270,7 +270,7 @@ Item {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize
             selectionColor: Theme.accent
-            selectedTextColor: "#ffffff"
+            selectedTextColor: Theme.textOnAccent
             verticalAlignment: TextInput.AlignVCenter
             selectByMouse: true
             activeFocusOnTab: true
@@ -316,7 +316,7 @@ Item {
                 anchors.centerIn: parent
                 visible: check.checked
                 text: "✓"
-                color: "#ffffff"
+                color: Theme.textOnAccent
                 font.pixelSize: 11
             }
         }
@@ -360,7 +360,7 @@ Item {
         width: Math.min(820, root.width - 4 * Theme.pad)
         height: Math.min(660, root.height - 4 * Theme.pad)
         radius: Theme.radius
-        color: Theme.surface
+        color: Theme.popup
         border.width: Theme.borderWidth
         border.color: Theme.border
         clip: true
@@ -747,7 +747,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: qsTr("Renombrar")
-                    color: root.canApply ? "#ffffff" : Theme.fgMuted
+                    color: root.canApply ? Theme.textOnAccent : Theme.fgMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize
                 }

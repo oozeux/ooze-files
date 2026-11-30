@@ -150,6 +150,39 @@ Window {
         return items
     }
 
+    readonly property var contextHeader: {
+        if (root.openMenu !== "context" || root.contextRow < 0 || App.inTrash)
+            return null
+
+        if (App.selectionCount > 1) {
+            return {
+                icon: "folder",
+                title: qsTr("%1 elementos seleccionados").arg(App.selectionCount),
+                subtitle: ""
+            }
+        }
+
+        var info = App.previewRow(root.contextRow)
+        if (!info || info.name === undefined)
+            return null
+
+        var isDirectory = info.kind === "directory"
+        var subtitle = ""
+        if (isDirectory && info.itemCountText !== undefined)
+            subtitle = info.itemCountText === "1" ? qsTr("1 elemento")
+                                                  : qsTr("%1 elementos").arg(info.itemCountText)
+        else if (info.mimeDescription)
+            subtitle = info.sizeText ? info.mimeDescription + " • " + info.sizeText
+                                     : info.mimeDescription
+
+        return {
+            icon: isDirectory ? "folder"
+                              : (info.mime ? String(info.mime).replace("/", "-") : "text-x-generic"),
+            title: info.name,
+            subtitle: subtitle
+        }
+    }
+
     property var backgroundMenuItems: App.inTrash ? root.trashBackgroundItems : root.defaultBackgroundMenuItems
 
     property var defaultBackgroundMenuItems: [
@@ -790,6 +823,7 @@ Window {
         x: Math.max(edgeMargin, Math.min(root.width - width - edgeMargin, root.contextX))
         y: Math.max(edgeMargin, Math.min(root.height - height - edgeMargin, root.contextY))
         visible: root.openMenu === "context"
+        header: root.contextHeader
         items: root.contextRow >= 0 ? root.contextMenuItems : root.backgroundMenuItems
         onTriggeredItem: function (item) { root.handleMenuItem(item) }
         onClosed: root.openMenu = ""

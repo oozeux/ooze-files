@@ -197,7 +197,7 @@ Item {
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize
                     selectionColor: Theme.accent
-                    selectedTextColor: "#ffffff"
+                    selectedTextColor: Theme.textOnAccent
                     verticalAlignment: TextInput.AlignVCenter
                     selectByMouse: true
 
@@ -251,7 +251,7 @@ Item {
                             id: chipLabel
                             anchors.centerIn: parent
                             text: chip.modelData.label
-                            color: root.type === chip.modelData.id ? "#ffffff" : Theme.fg
+                            color: root.type === chip.modelData.id ? Theme.textOnAccent : Theme.fg
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSize - 1
                         }

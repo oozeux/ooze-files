@@ -50,14 +50,26 @@ nombre; cualquier cambio ahí afecta a vista previa y tarea a la vez.
 «Extraer aquí» aparece con un único archivo `.zip`, `.tar`, `.tar.gz`, `.tgz`,
 `.tar.xz`, `.txz`, `.tar.zst`, `.tzst`, `.tar.bz2`, `.tbz2`, `.7z` o `.rar`.
 
-- Siempre se extrae en una carpeta nueva con el nombre del archivo sin su
-  extensión (con sufijo numérico si ya existe). Así nunca se mezcla el contenido
-  con el de la carpeta actual ni se pisan archivos.
+- Siempre se extrae primero en una carpeta temporal oculta (`.ooze-tmp-…`) junto
+  al archivo, nunca directamente en la carpeta actual. Así no se mezcla el
+  contenido ni se pisan archivos.
+- Al terminar, el nombre de la carpeta final depende del contenido (lo decide
+  `ArchiveTask::placeExtracted`):
+
+| Contenido del archivo | Resultado |
+|---|---|
+| Una sola carpeta en la raíz | Esa carpeta se mueve junto al archivo con su nombre original, aunque el `.zip` o `.tar` se haya renombrado |
+| Varios elementos, o un solo archivo | Carpeta nueva con el nombre del archivo sin su extensión |
+
+- Si ya existe una carpeta con ese nombre se usa `nombre (2)`, `nombre (3)`… Un
+  enlace simbólico en la raíz cuenta como archivo, no como carpeta.
+- El movimiento final usa `renameat2` con `RENAME_NOREPLACE` (`renameNoReplace`),
+  así que nunca reemplaza una carpeta existente aunque aparezca entre medias.
 - Herramientas: `tar` para los tar; `unzip`, `bsdtar` o `7z` para zip; `7z` o
   `bsdtar` para 7z; `unrar`, `7z` o `bsdtar` para rar.
 - Las rutas peligrosas (`..`, absolutas) las rechazan las propias herramientas
   por defecto; además se extrae siempre en una carpeta recién creada.
-- Si falla, se elimina la carpeta creada.
+- Si falla, se elimina la carpeta temporal y no queda nada en la carpeta actual.
 
 ## Límites
 

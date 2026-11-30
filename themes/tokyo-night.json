@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "name": "Tokyo Night",
+  "light": {
+    "bg": "#e1e2e7",
+    "surface": "#ebecf1",
+    "border": "#c4c8da",
+    "fg": "#343b58",
+    "fgMuted": "#5f647b",
+    "accent": "#2e7de9",
+    "danger": "#b13060"
+  },
+  "dark": {
+    "bg": "#1a1b26",
+    "surface": "#24283b",
+    "border": "#2f3549",
+    "fg": "#c0caf5",
+    "fgMuted": "#868dad",
+    "accent": "#7aa2f7",
+    "danger": "#f7768e"
+  }
+}

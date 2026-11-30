@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "Pastel Dream",
+  "light": {
+    "bg": "#2e2a3d",
+    "surface": "#3b354d",
+    "border": "#463f5a",
+    "fg": "#f6f1ff",
+    "fgMuted": "#c4bed9",
+    "accent": "#ffb3c6",
+    "danger": "#ff7b9c"
+  },
+  "dark": {
+    "bg": "#2e2a3d",
+    "surface": "#3b354d",
+    "border": "#463f5a",
+    "fg": "#f6f1ff",
+    "fgMuted": "#c4bed9",
+    "accent": "#ffb3c6",
+    "danger": "#ff7b9c"
+  },
+  "metrics": {
+    "radius": 14,
+    "radiusSmall": 8
+  }
+}

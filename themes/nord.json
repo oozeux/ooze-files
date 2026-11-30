@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "name": "Nord",
+  "light": {
+    "bg": "#e5e9f0",
+    "surface": "#eceff4",
+    "border": "#d0d7e3",
+    "fg": "#2e3440",
+    "fgMuted": "#5b667a",
+    "accent": "#5e81ac",
+    "danger": "#94535d"
+  },
+  "dark": {
+    "bg": "#2e3440",
+    "surface": "#3b4252",
+    "border": "#434c5e",
+    "fg": "#eceff4",
+    "fgMuted": "#aaaeb5",
+    "accent": "#88c0d0",
+    "danger": "#cc8c93"
+  }
+}
