@@ -91,17 +91,26 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
         details.insert(QStringLiteral("targetModifiedText"), dateText(info.value(QStringLiteral("targetModified")).toLongLong()));
         emit conflictRequested(details);
     });
+    const auto setOperationPercent = [this](int percent) {
+        if (m_operationPercent == percent)
+            return;
+        m_operationPercent = percent;
+        emit operationPercentChanged();
+    };
     connect(m_operations, &FileOperations::operationStarted, this,
-            [this](const QString &description) {
+            [this, setOperationPercent](const QString &description) {
+                setOperationPercent(-1);
                 if (m_operationTab.isNull())
                     m_operationTab = m_activeTab;
                 setStatus(description);
             });
     connect(m_operations, &FileOperations::operationProgress, this,
             [this](const QString &description) { setStatus(description); });
+    connect(m_operations, &FileOperations::operationPercent, this, setOperationPercent);
     connect(m_operations, &FileOperations::operationFinished, this,
-            [this](int action, bool success, const QString &message,
-                   const QString &createdName, bool createdIsDirectory) {
+            [this, setOperationPercent](int action, bool success, const QString &message,
+                                        const QString &createdName, bool createdIsDirectory) {
+                setOperationPercent(-1);
                 setStatus(message);
 
                 QPointer<TabController> origin = m_operationTab;

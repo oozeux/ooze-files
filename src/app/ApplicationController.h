@@ -46,6 +46,7 @@ class ApplicationController : public QObject
     Q_PROPERTY(QString freeSpaceText READ freeSpaceText NOTIFY currentUrlChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
+    Q_PROPERTY(int operationPercent READ operationPercent NOTIFY operationPercentChanged)
     Q_PROPERTY(QString pendingSelection READ pendingSelection NOTIFY pendingSelectionChanged)
     Q_PROPERTY(int selectionCount READ selectionCount NOTIFY selectionChanged)
     Q_PROPERTY(int selectionRevision READ selectionRevision NOTIFY selectionChanged)
@@ -126,6 +127,7 @@ public:
     [[nodiscard]] QString freeSpaceText() const;
     [[nodiscard]] bool loading() const;
     [[nodiscard]] QString statusMessage() const;
+    [[nodiscard]] int operationPercent() const { return m_operationPercent; }
     [[nodiscard]] QString pendingSelection() const;
     [[nodiscard]] int selectionCount() const;
     [[nodiscard]] int selectionRevision() const;
@@ -308,6 +310,7 @@ signals:
     void selectRowRequested(int row);
     void loadingChanged();
     void statusMessageChanged();
+    void operationPercentChanged();
     void pendingSelectionChanged();
     void themeModeChanged();
     void paletteIdChanged();
@@ -405,5 +408,6 @@ private:
     bool m_clipboardCut = false;
     bool m_publishingClipboard = false;
     bool m_pendingCutPaste = false;
+    int m_operationPercent = -1;
     QPointer<TabController> m_operationTab;
 };

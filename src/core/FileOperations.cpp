@@ -26,6 +26,7 @@
 
 #include <QSet>
 
+#include <algorithm>
 #include <atomic>
 
 #include <cerrno>
@@ -135,6 +136,7 @@ QString countText(int count, const QString &singular, const QString &plural)
 struct OperationContext
 {
     std::function<void(const QString &)> progress;
+    std::function<void(qint64)> bytes;
     QString error;
 };
 
@@ -161,7 +163,10 @@ bool copyFile(const QByteArray &source, const QByteArray &target, const struct s
 
     if (st.st_size > 0) {
         cloned = ::ioctl(output, FICLONE, input) == 0;
-        if (!cloned) {
+        if (cloned) {
+            if (context.bytes)
+                context.bytes(qint64(st.st_size));
+        } else {
             (void)::ftruncate(output, 0);
             (void)::lseek(input, 0, SEEK_SET);
         }
@@ -199,6 +204,8 @@ bool copyFile(const QByteArray &source, const QByteArray &target, const struct s
 
             if (!ok)
                 break;
+            if (context.bytes)
+                context.bytes(qint64(readBytes));
         }
     }
 
@@ -286,6 +293,31 @@ bool copyEntry(const QByteArray &source, const QByteArray &target, OperationCont
     }
 
     return copyFile(source, target, st, context);
+}
+
+qint64 treeSize(const QByteArray &path)
+{
+    struct stat st {};
+    if (::lstat(path.constData(), &st) != 0)
+        return 0;
+    if (S_ISREG(st.st_mode))
+        return qint64(st.st_size);
+    if (!S_ISDIR(st.st_mode))
+        return 0;
+
+    DIR *dir = ::opendir(path.constData());
+    if (!dir)
+        return 0;
+
+    qint64 total = 0;
+    while (struct dirent *entry = ::readdir(dir)) {
+        const QByteArray name(entry->d_name);
+        if (name == "." || name == "..")
+            continue;
+        total += treeSize(PathUtils::childBytes(path, name));
+    }
+    ::closedir(dir);
+    return total;
 }
 
 bool removeEntry(const QByteArray &path, OperationContext &context)
@@ -508,6 +540,22 @@ protected:
         emit m_owner->operationProgress(description);
     }
 
+    void percent(qint64 done, qint64 total)
+    {
+        if (total <= 0)
+            return;
+        if (!m_percentTimer.isValid()) {
+            m_percentTimer.start();
+            return;
+        }
+        const int value = int(std::clamp<qint64>(done * 100 / total, 0, 99));
+        if (value == m_lastPercent || m_percentTimer.elapsed() < 60)
+            return;
+        m_percentTimer.restart();
+        m_lastPercent = value;
+        emit m_owner->operationPercent(value);
+    }
+
     void note(JournalEntry::Kind kind, const QString &label, const QByteArray &first,
               const QByteArray &second = {})
     {
@@ -537,6 +585,8 @@ protected:
     FileOperations *m_owner = nullptr;
     int m_action = FileOperations::Copy;
     QElapsedTimer m_timer;
+    QElapsedTimer m_percentTimer;
+    int m_lastPercent = -1;
     JournalEntry m_journal;
 };
 
@@ -579,10 +629,32 @@ public:
                               name));
         };
 
+        QVector<qint64> cumulative;
+        cumulative.reserve(m_sources.size());
+        m_totalBytes = 0;
+        m_doneBytes = 0;
+        for (const QUrl &url : m_sources) {
+            if (url.isLocalFile()) {
+                const QByteArray path = PathUtils::toLocalBytes(PathUtils::normalized(url));
+                struct stat probe {};
+                const bool sameDevice = ::lstat(path.constData(), &probe) == 0
+                    && probe.st_dev == destinationStat.st_dev;
+                if (!(m_move && sameDevice))
+                    m_totalBytes += treeSize(path);
+            }
+            cumulative.append(m_totalBytes);
+        }
+        m_context.bytes = [this](qint64 count) {
+            m_doneBytes += count;
+            percent(m_doneBytes, m_totalBytes);
+        };
+
         int done = 0;
         int skipped = 0;
+        int index = -1;
 
         for (const QUrl &url : m_sources) {
+            ++index;
             if (!url.isLocalFile()) {
                 finish(false, QCoreApplication::translate("Ooze", "Solo se admiten archivos locales"));
                 return;
@@ -603,6 +675,7 @@ public:
 
             if (m_move && parentPath(source) == destination) {
                 ++skipped;
+                m_doneBytes = qMax(m_doneBytes, cumulative.at(index));
                 continue;
             }
 
@@ -638,6 +711,8 @@ public:
             }
 
             ++done;
+            m_doneBytes = qMax(m_doneBytes, cumulative.at(index));
+            percent(m_doneBytes, m_totalBytes);
         }
 
         QString message = countText(done, m_move ? QCoreApplication::translate("Ooze", "elemento movido")
@@ -911,6 +986,8 @@ protected:
     OperationContext m_context;
     int m_remembered[4];
     int m_replaceDepth = 0;
+    qint64 m_totalBytes = 0;
+    qint64 m_doneBytes = 0;
 };
 
 class RestoreTask : public TransferTask

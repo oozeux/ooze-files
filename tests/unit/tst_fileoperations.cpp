@@ -53,6 +53,7 @@ private slots:
     void createsDirectoryAndFile();
     void copiesFilesAndDirectories();
     void movesFiles();
+    void reportsTransferPercent();
     void renamesAndRejectsInvalidTargets();
     void renamesBatchWithChainsAndCycles();
     void removesRecursively();
@@ -204,6 +205,38 @@ void TestFileOperations::movesFiles()
     QVERIFY(!skipped.isEmpty());
     QVERIFY(skipped.at(1).toBool());
     QVERIFY(QFile::exists(second + QStringLiteral("/mover.txt")));
+}
+
+void TestFileOperations::reportsTransferPercent()
+{
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+
+    const QString sourceDirectory = temp.filePath(QStringLiteral("origen"));
+    const QString destinationDirectory = temp.filePath(QStringLiteral("destino"));
+    QVERIFY(QDir(temp.path()).mkdir(QStringLiteral("origen")));
+    QVERIFY(QDir(temp.path()).mkdir(QStringLiteral("destino")));
+    const QByteArray payload(32 * 1024 * 1024, 'x');
+    writeFile(sourceDirectory + QStringLiteral("/grande.bin"), payload);
+
+    FileOperations operations;
+    QSignalSpy percentSpy(&operations, &FileOperations::operationPercent);
+    QSignalSpy spy(&operations, &FileOperations::operationFinished);
+
+    operations.copy({QUrl::fromLocalFile(sourceDirectory + QStringLiteral("/grande.bin"))},
+                    QUrl::fromLocalFile(destinationDirectory));
+    const QList<QVariant> result = finish(spy);
+    QVERIFY(!result.isEmpty());
+    QVERIFY(result.at(1).toBool());
+    QCOMPARE(readFile(destinationDirectory + QStringLiteral("/grande.bin")).size(), payload.size());
+
+    int previous = -1;
+    for (const QList<QVariant> &emission : std::as_const(percentSpy)) {
+        const int value = emission.at(0).toInt();
+        QVERIFY(value >= 0 && value <= 99);
+        QVERIFY(value >= previous);
+        previous = value;
+    }
 }
 
 void TestFileOperations::renamesAndRejectsInvalidTargets()

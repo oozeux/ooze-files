@@ -259,6 +259,7 @@ cada cambio. Todas las claves, valores válidos y ejemplos están en
 - [Renombrado en lote](docs/bulk-rename.md).
 - [Plan: pruebas de Abrir con](docs/plan-tst-openwith.md).
 - [Deshacer y rehacer](docs/undo.md).
+- [Progreso de copiar y mover](docs/progreso.md): cálculo del porcentaje y su visualizador.
 - [Recientes](docs/recents.md): origen de datos y qué significa «reciente».
 - [Papelera](docs/trash.md): integración con la papelera de freedesktop.
 - [Comprimir y extraer](docs/archives.md).

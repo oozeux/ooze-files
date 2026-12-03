@@ -82,6 +82,59 @@ Rectangle {
             }
         }
 
+        Item {
+            id: transfer
+
+            readonly property bool active: App.operationPercent >= 0
+
+            visible: active
+            implicitWidth: transferRow.implicitWidth
+            implicitHeight: transferRow.implicitHeight
+
+            Row {
+                id: transferRow
+
+                spacing: 8
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 120
+                    height: 4
+                    radius: height / 2
+                    color: Theme.trackColor
+
+                    Rectangle {
+                        height: parent.height
+                        radius: parent.radius
+                        width: parent.width * Math.max(0, App.operationPercent) / 100
+                        color: Theme.accent
+
+                        Behavior on width {
+                            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                        }
+                    }
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: percentMetrics.width
+                    horizontalAlignment: Text.AlignRight
+                    text: App.operationPercent + "%"
+                    color: Theme.fg
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize - 1
+
+                    TextMetrics {
+                        id: percentMetrics
+
+                        text: "100%"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize - 1
+                    }
+                }
+            }
+        }
+
         Text {
             text: App.freeSpaceText
             color: Theme.fgMuted

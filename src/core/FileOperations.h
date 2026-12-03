@@ -83,6 +83,7 @@ public:
 signals:
     void operationStarted(const QString &description);
     void operationProgress(const QString &description);
+    void operationPercent(int percent);
     void operationFinished(int action, bool success, const QString &message,
                            const QString &createdName, bool createdIsDirectory);
     void errorOccurred(const QString &message);
