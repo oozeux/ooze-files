@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QSet>
 #include <QUrl>
 
 namespace {
@@ -31,6 +32,11 @@ private slots:
     void setDefaultWritesTheUserPreference();
     void setDefaultCoversEveryTypeOfTheCategory();
     void setDefaultRejectsUnknownInput();
+    void catalogDescribesApplications();
+    void catalogSeparatesRecommendedFromOthers();
+    void catalogRejectsEmptyMime();
+    void setDefaultForMimeOnlyChangesThatType();
+    void setDefaultForMimeRejectsUnknownInput();
     void launchRunsTheApplication();
 
 private:
@@ -222,6 +228,78 @@ void TestOpenWith::setDefaultRejectsUnknownInput()
 
     QVERIFY(category(OpenWith::defaultAppStates(), QStringLiteral("text"))
                 .value(QStringLiteral("appId")).toString() == QStringLiteral("editor-b.desktop"));
+}
+
+void TestOpenWith::catalogDescribesApplications()
+{
+    const QVariantList catalog = OpenWith::catalog(QStringLiteral("text/plain"));
+    const int index = appIndexById(catalog, QStringLiteral("editor-a.desktop"));
+    QVERIFY(index >= 0);
+
+    const QVariantMap entry = catalog.at(index).toMap();
+    QCOMPARE(entry.value(QStringLiteral("name")).toString(), QStringLiteral("Editor A"));
+    QCOMPARE(entry.value(QStringLiteral("desktopId")).toString(), QStringLiteral("editor-a"));
+    QVERIFY(entry.contains(QStringLiteral("icon")));
+    QVERIFY(entry.contains(QStringLiteral("comment")));
+    QVERIFY(entry.contains(QStringLiteral("genericName")));
+    QVERIFY(entry.value(QStringLiteral("groups")).canConvert<QStringList>());
+    QVERIFY(entry.value(QStringLiteral("search")).toString().contains(QStringLiteral("editor a")));
+    QVERIFY(entry.value(QStringLiteral("search")).toString().contains(QStringLiteral("editor-a")));
+}
+
+void TestOpenWith::catalogSeparatesRecommendedFromOthers()
+{
+    const QVariantList catalog = OpenWith::catalog(QStringLiteral("image/png"));
+
+    const int visor = appIndexById(catalog, QStringLiteral("visor.desktop"));
+    const int editor = appIndexById(catalog, QStringLiteral("editor-a.desktop"));
+    QVERIFY(visor >= 0);
+    QVERIFY(editor >= 0);
+    QVERIFY(catalog.at(visor).toMap().value(QStringLiteral("recommended")).toBool());
+    QVERIFY(!catalog.at(editor).toMap().value(QStringLiteral("recommended")).toBool());
+    QVERIFY(visor < editor);
+
+    QSet<QString> ids;
+    for (const QVariant &value : catalog) {
+        const QString id = value.toMap().value(QStringLiteral("id")).toString();
+        QVERIFY2(!ids.contains(id), qPrintable(id));
+        ids.insert(id);
+    }
+}
+
+void TestOpenWith::catalogRejectsEmptyMime()
+{
+    QVERIFY(OpenWith::catalog(QString()).isEmpty());
+}
+
+void TestOpenWith::setDefaultForMimeOnlyChangesThatType()
+{
+    QString error;
+    QVERIFY2(OpenWith::setDefaultForMime(QStringLiteral("text/markdown"),
+                                         QStringLiteral("editor-a.desktop"), &error),
+             qPrintable(error));
+
+    const QByteArray list = mimeApps();
+    QVERIFY2(list.contains("text/markdown=editor-a.desktop"), list.constData());
+    QVERIFY2(list.contains("text/plain=editor-b.desktop"), list.constData());
+
+    const QVariantList catalog = OpenWith::catalog(QStringLiteral("text/markdown"));
+    QVERIFY(!catalog.isEmpty());
+    QCOMPARE(catalog.first().toMap().value(QStringLiteral("id")).toString(),
+             QStringLiteral("editor-a.desktop"));
+    QVERIFY(catalog.first().toMap().value(QStringLiteral("isDefault")).toBool());
+}
+
+void TestOpenWith::setDefaultForMimeRejectsUnknownInput()
+{
+    QString error;
+    QVERIFY(!OpenWith::setDefaultForMime(QStringLiteral("text/plain"),
+                                         QStringLiteral("no-existe.desktop"), &error));
+    QVERIFY(!error.isEmpty());
+
+    error.clear();
+    QVERIFY(!OpenWith::setDefaultForMime(QString(), QStringLiteral("editor-a.desktop"), &error));
+    QVERIFY(!error.isEmpty());
 }
 
 void TestOpenWith::launchRunsTheApplication()

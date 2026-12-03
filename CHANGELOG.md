@@ -1,5 +1,43 @@
 # Novedades por versión
 
+## 0.1.52
+
+### Selector de aplicaciones de «Abrir con»
+
+- «Abrir con» deja de volcar todas las aplicaciones del sistema en un submenú. El
+  menú contextual muestra hasta cinco recomendadas y «Otra aplicación…».
+- Nuevo diálogo `OpenWithDialog`: búsqueda inmediata por nombre, palabras clave y
+  ejecutable; chips de categoría; secciones «Recomendadas», «Usadas
+  recientemente» y «Todas las aplicaciones»; panel de detalle con icono y
+  descripción; navegación completa con teclado.
+- «Usar siempre para este tipo» fija la aplicación elegida como predeterminada de
+  ese tipo MIME (`Ctrl+Intro` en el teclado).
+- Nueva acción `selection.openWith` en la paleta de comandos.
+- Nueva clave `behavior.recentApps` en `config.json` (máximo 8 entradas).
+- El menú contextual ya no consulta la lista completa de aplicaciones al abrirse.
+- Nueva dependencia de compilación: `gio-unix-2.0` (parte de glib).
+- Pruebas nuevas en `tst_openwith` y `tst_config`.
+- «Abrir con» detecta Wine: lista también las aplicaciones con `NoDisplay=true` que
+  declaran explícitamente el tipo MIME del archivo (p. ej. `wine.desktop` y
+  `protontricks-launch.desktop` para `.exe`), de modo que un `.exe` se puede abrir
+  con Wine desde el menú contextual o el selector sin buscarlo a mano.
+- Las aplicaciones `NoDisplay` solo aparecen como recomendadas del tipo exacto; no
+  se añaden a «Todas las aplicaciones» ni a las de reserva.
+
+## 0.1.51
+
+### Pegar capturas de pantalla
+
+- `Ctrl+V` (y «Pegar» en menús y paleta) con una imagen en el portapapeles, por
+  ejemplo una captura, abre un diálogo para nombrarla y la guarda en la carpeta
+  actual. Si el nombre no lleva extensión de imagen (`png`, `jpg`, `jpeg`, `webp`,
+  `bmp`) se añade `.png`.
+- El nombre propuesto es «Captura» con la fecha y la hora, y evita colisiones.
+- Si el portapapeles trae archivos además de la imagen, se pegan los archivos como
+  hasta ahora.
+- La imagen guardada se puede deshacer (`Ctrl+Z`) como cualquier archivo creado.
+- Pruebas nuevas en `tst_controller` y traducción al inglés.
+
 ## 0.1.50
 
 Reúne el trabajo de 0.1.49, cuyas compilaciones no se publicaron (ver más abajo), y

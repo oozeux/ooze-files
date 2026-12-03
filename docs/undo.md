@@ -9,7 +9,7 @@ Documenta `src/core/UndoStack.{h,cpp}` y el diario de `FileOperations`.
 | Mover, pegar tras cortar, arrastrar para mover | `Moved` | devuelve cada elemento a su sitio | lo mueve otra vez |
 | Renombrar | `Moved` | recupera el nombre anterior | aplica el nuevo |
 | Mover a la papelera | `Trashed` | restaura desde la papelera | la vuelve a enviar |
-| Copiar, crear carpeta o archivo, enlazar, comprimir, extraer | `Created` | envía lo creado a la papelera | lo restaura de la papelera |
+| Copiar, crear carpeta o archivo, pegar imagen, enlazar, comprimir, extraer | `Created` | envía lo creado a la papelera | lo restaura de la papelera |
 
 Lo creado se deshace enviándolo a la papelera, no borrándolo: si el archivo ya
 tenía contenido o la carpeta ya tenía elementos, no se pierde nada, y rehacer

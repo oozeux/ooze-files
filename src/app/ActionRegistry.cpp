@@ -324,6 +324,13 @@ QVector<ActionDefinition> buildDefinitions()
          [](const ApplicationController &controller) { return controller.itemCount() > 0; },
          {}, {}, true},
 
+        {QStringLiteral("selection.openWith"), QCoreApplication::translate("ActionRegistry", "Abrir con…"),
+         {}, QCoreApplication::translate("ActionRegistry", "Selección"),
+         QCoreApplication::translate("ActionRegistry", "aplicación programa elegir predeterminada"),
+         [](const ApplicationController &controller) {
+             return controller.selectionCount() == 1 && !controller.inVirtualLocation();
+         }, {}, {}, true},
+
         {QStringLiteral("selection.bulkRename"), QCoreApplication::translate("ActionRegistry", "Renombrar en lote…"),
          QStringLiteral("Shift+F2"), QCoreApplication::translate("ActionRegistry", "Selección"),
          QCoreApplication::translate("ActionRegistry", "masivo lote varios prefijo sufijo numeración reemplazar"),

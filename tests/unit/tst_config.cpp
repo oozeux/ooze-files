@@ -27,6 +27,7 @@ private slots:
     void fontSizeDefaultsPersistsAndClamps();
     void customPlacesAreValidatedAndPersisted();
     void placesOrderIsValidatedAndPersisted();
+    void recentAppsAreOrderedBoundedAndPersisted();
     void sessionDefaultsAndPersists();
     void sessionValidatesTabsAndLimit();
 
@@ -315,6 +316,42 @@ void TestConfig::customPlacesAreValidatedAndPersisted()
     QVERIFY(limited.load());
     QCOMPARE(limited.customPlaces().size(), Config::kMaxCustomPlaces);
     QVERIFY(!limited.addPlace(QStringLiteral("/otro-mas")));
+}
+
+void TestConfig::recentAppsAreOrderedBoundedAndPersisted()
+{
+    Config config;
+    QVERIFY(config.load());
+    QVERIFY(config.recentApps().isEmpty());
+
+    config.noteRecentApp(QStringLiteral("a.desktop"));
+    config.noteRecentApp(QStringLiteral("b.desktop"));
+    config.noteRecentApp(QStringLiteral("a.desktop"));
+    QCOMPARE(config.recentApps(), (QStringList{QStringLiteral("a.desktop"), QStringLiteral("b.desktop")}));
+
+    config.noteRecentApp(QString());
+    config.noteRecentApp(QStringLiteral("sin-extension"));
+    QCOMPARE(config.recentApps().size(), 2);
+
+    for (int i = 0; i < Config::kMaxRecentApps + 4; ++i)
+        config.noteRecentApp(QStringLiteral("app%1.desktop").arg(i));
+    QCOMPARE(config.recentApps().size(), Config::kMaxRecentApps);
+    QCOMPARE(config.recentApps().first(),
+             QStringLiteral("app%1.desktop").arg(Config::kMaxRecentApps + 3));
+
+    QVERIFY(config.save());
+
+    Config reader;
+    QVERIFY(reader.load());
+    QCOMPARE(reader.recentApps(), config.recentApps());
+
+    writeConfig(QByteArrayLiteral(
+        "{\"version\":1,\"behavior\":{\"recentApps\":"
+        "[\"x.desktop\",\"x.desktop\",\"mala\",42,\"y.desktop\"]}}"));
+    Config sanitized;
+    QVERIFY(sanitized.load());
+    QCOMPARE(sanitized.recentApps(),
+             (QStringList{QStringLiteral("x.desktop"), QStringLiteral("y.desktop")}));
 }
 
 void TestConfig::readsAndValidatesFontFamily()

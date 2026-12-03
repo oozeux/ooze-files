@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(ooze-files
-    VERSION 0.1.50
+    VERSION 0.1.52
     DESCRIPTION "Administrador de archivos minimalista para Wayland"
     HOMEPAGE_URL "https://github.com/oozeux/ooze-files"
     LANGUAGES CXX
@@ -35,7 +35,7 @@ include(GNUInstallDirs)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick DBus Svg LinguistTools)
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
+pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0 gio-unix-2.0)
 qt_standard_project_setup(REQUIRES 6.5)
 
 if(Qt6_VERSION VERSION_GREATER_EQUAL 6.8)
@@ -162,6 +162,7 @@ qt_add_qml_module(ooze-files
         qml/components/ConflictDialog.qml
         qml/components/ConfirmDialog.qml
         qml/components/CommandPalette.qml
+        qml/components/OpenWithDialog.qml
         qml/components/MarqueeSelection.qml
         qml/panels/HeaderBar.qml
         qml/panels/TabBar.qml

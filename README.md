@@ -1,4 +1,4 @@
-# Ooze Files 0.1.50
+# Ooze Files 0.1.52
 
 Administrador de archivos minimalista para Wayland, escrito en C++20 y Qt 6/QML.
 Pensado como gestor de archivos diario: rápido, sin dependencias de escritorio y
@@ -37,8 +37,10 @@ archivos y los backends remotos están en fases posteriores (ver
   `(+N)` en selecciones múltiples), menú al soltar (mover, copiar o enlazar),
   destinos en carpetas y lugares, y exportación de la selección como
   `text/uri-list` a otros programas.
-- «Abrir con» en el menú contextual: lista las aplicaciones registradas para el
-  tipo del archivo (GIO), con la predeterminada primero.
+- «Abrir con» en el menú contextual: atajo a las aplicaciones registradas para
+  el tipo del archivo (GIO), con la predeterminada primero, y «Otra aplicación…»,
+  que abre un selector con búsqueda, filtros por categoría, aplicaciones usadas
+  recientemente, panel de detalle y la opción «Usar siempre» para ese tipo.
 - Vista previa rápida con `Espacio`: imágenes, texto, Markdown renderizado,
   póster de vídeo, primera página de PDF y carpetas, con panel de propiedades
   (tamaño, dimensiones, fechas, permisos, propietario) y navegación con las
@@ -60,6 +62,8 @@ archivos y los backends remotos están en fases posteriores (ver
   borde de acento y lo cortado se atenúa hasta pegarlo. El portapapeles es
   interoperable con Nautilus y Dolphin y sobrevive a otras operaciones como
   borrar o mover por arrastre.
+- Pegar capturas: `Ctrl+V` con una imagen en el portapapeles pide un nombre y la
+  guarda en la carpeta actual (PNG por defecto; también `jpg`, `webp` y `bmp`).
 - Papelera de freedesktop (ver, restaurar, vaciar) y vista de Recientes.
 - Diálogo de conflictos al copiar o mover (sobrescribir, otro nombre, combinar
   carpetas) con «Aplicar a todos».
@@ -189,7 +193,7 @@ sesión anterior (configurable en Ajustes → Comportamiento → Pestañas).
 | `F11` | Panel de información |
 | `Ctrl+Z` / `Ctrl+Shift+Z` (`Ctrl+Y`) | Deshacer / rehacer |
 | `Ctrl+A` | Seleccionar todo |
-| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copiar / cortar / pegar |
+| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copiar / cortar / pegar (archivos o una imagen del portapapeles) |
 | `Ctrl+Q` | Salir |
 | `Shift+F4` | Abrir una terminal en la carpeta actual |
 | `F2` | Renombrar la selección |
@@ -260,9 +264,11 @@ cada cambio. Todas las claves, valores válidos y ejemplos están en
 - [Comprimir y extraer](docs/archives.md).
 - [Dispositivos y lugares propios](docs/devices.md).
 - [Ventana de configuración](docs/settings-window.md).
-- [Scripts](docs/scripts.md): `build.sh`, `run.sh` e `install-desktop.sh`.
+- [Scripts](docs/scripts.md): `build.sh`, `run.sh`, `install.sh`, `install-themes.sh` e `install-desktop.sh`.
 - [Instalación](docs/instalacion.md): Arch, NixOS (flake) y otras distribuciones.
 - [Integración con el escritorio](docs/desktop-integration.md): lanzador, gestor de carpetas por defecto y `xdg-open`.
+- [Identidad visual](docs/identidad-visual.md): tokens, tipografía y escala de la interfaz.
+- [Plan: pestañas](docs/plan-tabs.md).
 - [Idiomas](docs/i18n.md): español e inglés.
 - [Rendimiento](docs/performance.md): presupuestos y decisiones de coste.
 - [Seguridad](docs/security.md): modelo de amenazas y límites.

@@ -5,6 +5,16 @@
     <name>ActionRegistry</name>
     <message>
         <location filename="../src/app/ActionRegistry.cpp" line="1"/>
+        <source>Abrir con…</source>
+        <translation>Open with…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ActionRegistry.cpp" line="1"/>
+        <source>aplicación programa elegir predeterminada</source>
+        <translation>application program choose default</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ActionRegistry.cpp" line="1"/>
         <source>Restaurar de la papelera</source>
         <translation>Restore from trash</translation>
     </message>
@@ -1313,6 +1323,11 @@
     <name>Main</name>
     <message>
         <location filename="../qml/Main.qml" line="1"/>
+        <source>Otra aplicación…</source>
+        <translation>Other application…</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
         <source>Restaurar</source>
         <translation>Restore</translation>
     </message>
@@ -1642,6 +1657,16 @@
     <message>
         <source>%1 elementos</source>
         <translation>%1 items</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Guardar captura</source>
+        <translation>Save screenshot</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Guardar</source>
+        <translation>Save</translation>
     </message>
 </context>
 <context>
@@ -2547,6 +2572,139 @@
         <location filename="../src/vfs/VfsTypes.h" line="111"/>
         <source>No es un directorio</source>
         <translation>Not a directory</translation>
+    </message>
+    <message>
+        <location filename="../src/core/FileOperations.cpp" line="1"/>
+        <source>Guardando imagen…</source>
+        <translation>Saving image…</translation>
+    </message>
+    <message>
+        <location filename="../src/core/FileOperations.cpp" line="1"/>
+        <source>La imagen del portapapeles no es válida</source>
+        <translation>The clipboard image is not valid</translation>
+    </message>
+    <message>
+        <location filename="../src/core/FileOperations.cpp" line="1"/>
+        <source>No se pudo guardar la imagen</source>
+        <translation>Could not save the image</translation>
+    </message>
+    <message>
+        <location filename="../src/core/FileOperations.cpp" line="1"/>
+        <source>Pegar imagen</source>
+        <translation>Paste image</translation>
+    </message>
+    <message>
+        <location filename="../src/core/FileOperations.cpp" line="1"/>
+        <source>Imagen «%1» guardada</source>
+        <translation>Image “%1” saved</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ApplicationController.cpp" line="1"/>
+        <source>El portapapeles ya no contiene una imagen</source>
+        <translation>The clipboard no longer contains an image</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ApplicationController.cpp" line="1"/>
+        <source>Captura %1</source>
+        <translation>Screenshot %1</translation>
+    </message>
+</context>
+<context>
+    <name>OpenWithDialog</name>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Abrir con</source>
+        <translation>Open with</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Internet</source>
+        <translation>Internet</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Oficina</source>
+        <translation>Office</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Multimedia</source>
+        <translation>Multimedia</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Gráficos</source>
+        <translation>Graphics</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Desarrollo</source>
+        <translation>Development</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Juegos</source>
+        <translation>Games</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Utilidades</source>
+        <translation>Utilities</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Todas</source>
+        <translation>All</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Recomendadas para este archivo</source>
+        <translation>Recommended for this file</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Usadas recientemente</source>
+        <translation>Recently used</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Todas las aplicaciones</source>
+        <translation>All applications</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Buscar una aplicación…</source>
+        <translation>Search for an application…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>predeterminada</source>
+        <translation>default</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Sin coincidencias</source>
+        <translation>No matches</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Usar siempre para «%1»</source>
+        <translation>Always use for “%1”</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Usar siempre esta aplicación</source>
+        <translation>Always use this application</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Cancelar</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OpenWithDialog.qml" line="1"/>
+        <source>Abrir</source>
+        <translation>Open</translation>
     </message>
 </context>
 <context>

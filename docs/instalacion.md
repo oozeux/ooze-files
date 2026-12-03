@@ -46,7 +46,7 @@ makepkg -p PKGBUILD-git -si    # clona y compila main desde GitHub (ooze-files-g
 
 `PKGBUILD` no descarga nada y sirve para probar cambios locales. `PKGBUILD-git`
 funciona también copiado a una carpeta vacía y genera la versión con el número de
-`CMakeLists.txt` más el commit (`0.1.50.rN.hash`); declara `provides` y `conflicts`
+`CMakeLists.txt` más el commit (`0.1.52.rN.hash`); declara `provides` y `conflicts`
 con `ooze-files`, de modo que no se instalan los dos a la vez.
 
 Las pruebas no se ejecutan por defecto; para correrlas durante el empaquetado:

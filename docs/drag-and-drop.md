@@ -200,6 +200,22 @@ copiado y viceversa, con la semántica de mover para «cortar». Solo el pegado 
 renombrar) no lo afectan. Si el portapapeles pasa a contener otra cosa (por
 ejemplo texto), «Pegar» se desactiva.
 
+### Pegar una imagen
+
+Si el portapapeles no trae archivos pero sí una imagen (una captura, por ejemplo),
+`ApplicationController::paste()` emite `imagePasteRequested(nombreSugerido)` y
+`Main.qml` abre `PromptDialog` en modo `image`. Al aceptar, `App.pasteImage(nombre)`
+relee la imagen del portapapeles y `FileOperations::saveImage` la codifica en el
+pool de hilos. Detalles:
+
+- Con archivos e imagen a la vez, gana el pegado de archivos.
+- El nombre sugerido es «Captura» más fecha y hora, sin extensión, y evita
+  colisiones. Si el nombre escrito no termina en `png`, `jpg`, `jpeg`, `webp` o
+  `bmp`, se añade `.png`.
+- No sobrescribe: si el nombre existe, la operación falla con el aviso habitual.
+- Se registra como `Created`, así que `Ctrl+Z` la envía a la papelera.
+- Solo en carpetas locales; en vistas virtuales (Recientes, Papelera) no aplica.
+
 Los elementos del portapapeles se marcan en las vistas de cuadrícula y lista
 mediante `App.clipboardMark(url)`: `1` copiado (borde de acento), `2` cortado
 (contenido atenuado, `Theme.cutOpacity`) y `0` sin marca.

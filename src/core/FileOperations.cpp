@@ -11,6 +11,8 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
+#include <QImageWriter>
 #include <QList>
 #include <QMetaMethod>
 #include <QProcess>
@@ -1524,6 +1526,92 @@ private:
     bool m_directoryEntry = true;
 };
 
+QString imageFileName(const QString &name, QByteArray *format)
+{
+    static const QStringList known = {QStringLiteral("png"), QStringLiteral("jpg"),
+                                      QStringLiteral("jpeg"), QStringLiteral("webp"),
+                                      QStringLiteral("bmp")};
+    const QString suffix = QFileInfo(name).suffix().toLower();
+    if (known.contains(suffix) && QImageWriter::supportedImageFormats().contains(suffix.toLatin1())) {
+        *format = suffix.toLatin1();
+        return name;
+    }
+    *format = QByteArrayLiteral("png");
+    return name + QStringLiteral(".png");
+}
+
+class SaveImageTask : public OperationTask
+{
+public:
+    SaveImageTask(FileOperations *owner, QUrl directory, QString name, QImage image)
+        : OperationTask(owner, FileOperations::CreateFile)
+        , m_directory(std::move(directory))
+        , m_name(std::move(name))
+        , m_image(std::move(image))
+    {
+    }
+
+    void run() override
+    {
+        start(QCoreApplication::translate("Ooze", "Guardando imagen…"));
+
+        QString nameError;
+        if (!validName(m_name, &nameError)) {
+            finish(false, nameError);
+            return;
+        }
+
+        if (m_image.isNull()) {
+            finish(false, QCoreApplication::translate("Ooze", "La imagen del portapapeles no es válida"));
+            return;
+        }
+
+        if (!m_directory.isLocalFile()) {
+            finish(false, QCoreApplication::translate("Ooze", "Solo se admiten carpetas locales"));
+            return;
+        }
+
+        QByteArray format;
+        const QString fileName = imageFileName(m_name, &format);
+        if (!validName(fileName, &nameError)) {
+            finish(false, nameError);
+            return;
+        }
+
+        const QByteArray directory = PathUtils::toLocalBytes(
+            PathUtils::normalized(m_directory));
+        const QByteArray target = PathUtils::childBytes(directory, fileName.toUtf8());
+
+        if (pathExists(target)) {
+            finish(false, QCoreApplication::translate("Ooze", "Ya existe un elemento con ese nombre"));
+            return;
+        }
+
+        QFile file(QFile::decodeName(target));
+        if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+            finish(false, errorFor(target, errno));
+            return;
+        }
+
+        const bool saved = m_image.save(&file, format.constData());
+        file.close();
+        if (!saved) {
+            QFile::remove(file.fileName());
+            finish(false, QCoreApplication::translate("Ooze", "No se pudo guardar la imagen"));
+            return;
+        }
+
+        note(JournalEntry::Created, QCoreApplication::translate("Ooze", "Pegar imagen"), target);
+        finish(true, QCoreApplication::translate("Ooze", "Imagen «%1» guardada").arg(fileName),
+               fileName, false);
+    }
+
+private:
+    QUrl m_directory;
+    QString m_name;
+    QImage m_image;
+};
+
 struct ArchiveSources
 {
     QByteArray directory;
@@ -2055,6 +2143,11 @@ void FileOperations::createDirectory(const QUrl &directory, const QString &name)
 void FileOperations::createFile(const QUrl &directory, const QString &name)
 {
     m_pool.start(new CreateTask(this, directory, name, false));
+}
+
+void FileOperations::saveImage(const QUrl &directory, const QString &name, const QImage &image)
+{
+    m_pool.start(new SaveImageTask(this, directory, name, image));
 }
 
 void FileOperations::compress(const QVector<QUrl> &sources, const QString &formatId,

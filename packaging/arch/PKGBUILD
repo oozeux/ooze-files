@@ -1,6 +1,6 @@
 # Maintainer: Ooze
 pkgname=ooze-files
-pkgver=0.1.50
+pkgver=0.1.52
 pkgrel=1
 pkgdesc='Administrador de archivos minimalista para Wayland (Qt 6/QML)'
 arch=('x86_64' 'aarch64')

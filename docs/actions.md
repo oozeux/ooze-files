@@ -37,6 +37,7 @@ El registro se expone a QML como singleton `Actions`
 | `view.infoPanel` | panel lateral de información (`F11`) |
 | `icons.small` … `icons.huge` | tamaño de iconos |
 | `selection.preview` | vista previa y propiedades (`Espacio`) |
+| `selection.openWith` | selector de aplicaciones «Abrir con…» para el elemento seleccionado |
 | `selection.bulkRename` | renombrado en lote con vista previa (`Mayús+F2`) |
 | `nav.searchRecursive` | búsqueda recursiva con filtros (`Ctrl+Mayús+F`) |
 

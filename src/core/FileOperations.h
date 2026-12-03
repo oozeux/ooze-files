@@ -2,6 +2,7 @@
 
 #include "core/UndoStack.h"
 
+#include <QImage>
 #include <QMutex>
 #include <QObject>
 #include <QStringList>
@@ -57,6 +58,7 @@ public:
     void renameBatch(const QVector<QUrl> &sources, const QStringList &newNames);
     void createDirectory(const QUrl &directory, const QString &name);
     void createFile(const QUrl &directory, const QString &name);
+    void saveImage(const QUrl &directory, const QString &name, const QImage &image);
     void compress(const QVector<QUrl> &sources, const QString &formatId,
                   const QString &baseName = QString());
     void extract(const QUrl &archive);

@@ -99,6 +99,9 @@ public:
     [[nodiscard]] QVariantList customPlaces() const { return m_customPlaces; }
     bool addPlace(const QString &path, const QString &name = {});
     void removePlace(const QString &path);
+    static constexpr int kMaxRecentApps = 8;
+    [[nodiscard]] QStringList recentApps() const { return m_recentApps; }
+    void noteRecentApp(const QString &appId);
     static constexpr int kMaxPlacesOrder = 160;
     [[nodiscard]] QStringList placesOrder() const { return m_placesOrder; }
     void setPlacesOrder(const QStringList &order);
@@ -193,6 +196,7 @@ private:
     bool m_lightweight = false;
     QVariantList m_customPlaces;
     QStringList m_placesOrder;
+    QStringList m_recentApps;
     QString m_terminalCommand;
     QString m_lastPath;
     bool m_restoreSession = true;

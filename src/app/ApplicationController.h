@@ -215,6 +215,8 @@ public slots:
     void renameSelection(const QString &newName);
     void createFolder(const QString &name);
     void createFile(const QString &name);
+    Q_INVOKABLE void pasteImage(const QString &name);
+    Q_INVOKABLE QString suggestedImageName() const;
 
     Q_INVOKABLE QVariantList compressFormats();
     Q_INVOKABLE bool isArchiveRow(int row) const;
@@ -248,7 +250,9 @@ public slots:
     Q_INVOKABLE void redo();
     Q_INVOKABLE QVariantList openWithApps(int row) const;
     Q_INVOKABLE QVariantList openWithOtherApps(int row) const;
+    Q_INVOKABLE QVariantMap openWithCatalog(int row) const;
     Q_INVOKABLE void openRowWith(int row, const QString &appId);
+    Q_INVOKABLE void openRowWithApp(int row, const QString &appId, bool remember);
     Q_INVOKABLE QVariantMap previewRow(int row) const;
     Q_INVOKABLE QVariantMap previewRowWithSize(int row) const;
     Q_INVOKABLE QVariantList selectedEntries() const;
@@ -335,6 +339,7 @@ signals:
     void terminalCommandChanged();
     void selectionChanged();
     void clipboardChanged();
+    void imagePasteRequested(const QString &suggestedName);
     void restoreSessionChanged();
     void singleInstanceChanged();
     void alwaysShowTabBarChanged();

@@ -139,6 +139,7 @@ bool Config::save()
     behavior.insert(QStringLiteral("terminal"), m_terminalCommand);
     behavior.insert(QStringLiteral("lastPath"), m_lastPath);
     behavior.insert(QStringLiteral("singleInstance"), m_singleInstance);
+    behavior.insert(QStringLiteral("recentApps"), m_recentApps);
     root.insert(QStringLiteral("behavior"), behavior);
     root.insert(QStringLiteral("places"), m_customPlaces);
     root.insert(QStringLiteral("placesOrder"), m_placesOrder);
@@ -304,6 +305,18 @@ void Config::applyJson(const QVariantMap &map)
     m_lastPath = behavior.value(QStringLiteral("lastPath")).toString();
     if (behavior.contains(QStringLiteral("singleInstance")))
         m_singleInstance = behavior.value(QStringLiteral("singleInstance")).toBool();
+
+    m_recentApps.clear();
+    const QVariantList recentApps = behavior.value(QStringLiteral("recentApps")).toList();
+    for (const QVariant &value : recentApps) {
+        const QString appId = value.toString();
+        if (m_recentApps.size() >= kMaxRecentApps)
+            break;
+        if (!appId.endsWith(QLatin1String(".desktop")) || appId.size() > 200
+            || m_recentApps.contains(appId))
+            continue;
+        m_recentApps.append(appId);
+    }
 
     if (session.contains(QStringLiteral("restore")))
         m_restoreSession = session.value(QStringLiteral("restore")).toBool();
@@ -507,6 +520,21 @@ bool Config::addPlace(const QString &path, const QString &name)
     emit customPlacesChanged();
     scheduleSave();
     return true;
+}
+
+void Config::noteRecentApp(const QString &appId)
+{
+    if (!appId.endsWith(QLatin1String(".desktop")) || appId.size() > 200)
+        return;
+
+    if (!m_recentApps.isEmpty() && m_recentApps.first() == appId)
+        return;
+
+    m_recentApps.removeAll(appId);
+    m_recentApps.prepend(appId);
+    while (m_recentApps.size() > kMaxRecentApps)
+        m_recentApps.removeLast();
+    scheduleSave();
 }
 
 void Config::removePlace(const QString &path)

@@ -1,9 +1,13 @@
 #include <gio/gio.h>
+#include <gio/gdesktopappinfo.h>
 
 #include "core/OpenWith.h"
 
+#include "core/FileIcons.h"
+
 #include <QMimeDatabase>
 #include <QMimeType>
+#include <QHash>
 #include <QSet>
 #include <QStringList>
 #include <QVector>
@@ -86,12 +90,22 @@ QString defaultIdFor(const QByteArray &type)
     return id;
 }
 
-void appendApps(GList *apps, QSet<QString> &seen, QList<QVariantMap> &out)
+bool isListable(GAppInfo *info, bool allowNoDisplay)
+{
+    if (g_app_info_should_show(info))
+        return true;
+    if (!allowNoDisplay || !G_IS_DESKTOP_APP_INFO(info))
+        return false;
+    GDesktopAppInfo *desktop = G_DESKTOP_APP_INFO(info);
+    return g_desktop_app_info_get_nodisplay(desktop) && g_desktop_app_info_get_show_in(desktop, nullptr);
+}
+
+void appendApps(GList *apps, QSet<QString> &seen, QList<QVariantMap> &out, bool allowNoDisplay = false)
 {
     for (GList *node = apps; node; node = node->next) {
         GAppInfo *info = G_APP_INFO(node->data);
         const char *id = g_app_info_get_id(info);
-        if (!id || !g_app_info_should_show(info))
+        if (!id || !isListable(info, allowNoDisplay))
             continue;
 
         const QString appId = QString::fromUtf8(id);
@@ -104,6 +118,120 @@ void appendApps(GList *apps, QSet<QString> &seen, QList<QVariantMap> &out)
         entry.insert(QStringLiteral("name"), QString::fromUtf8(g_app_info_get_display_name(info)));
         out.append(entry);
     }
+}
+
+
+QString iconSpecFor(GAppInfo *info)
+{
+    GIcon *icon = g_app_info_get_icon(info);
+    if (!icon)
+        return {};
+
+    if (G_IS_THEMED_ICON(icon)) {
+        const gchar *const *names = g_themed_icon_get_names(G_THEMED_ICON(icon));
+        return names && names[0] ? QString::fromUtf8(names[0]) : QString();
+    }
+
+    if (G_IS_FILE_ICON(icon)) {
+        GFile *file = g_file_icon_get_file(G_FILE_ICON(icon));
+        char *path = file ? g_file_get_path(file) : nullptr;
+        const QString spec = path ? FileIcons::absoluteSpec(QString::fromUtf8(path)) : QString();
+        g_free(path);
+        return spec;
+    }
+
+    return {};
+}
+
+QStringList groupsFor(const QString &categories)
+{
+    struct Group
+    {
+        const char *id;
+        QStringList tags;
+    };
+
+    static const QVector<Group> groups = {
+        {"games", {QStringLiteral("Game")}},
+        {"development", {QStringLiteral("Development"), QStringLiteral("IDE"),
+                         QStringLiteral("Debugger"), QStringLiteral("WebDevelopment")}},
+        {"office", {QStringLiteral("Office"), QStringLiteral("WordProcessor"),
+                    QStringLiteral("Spreadsheet"), QStringLiteral("Presentation"),
+                    QStringLiteral("Calendar"), QStringLiteral("Email")}},
+        {"graphics", {QStringLiteral("Graphics"), QStringLiteral("2DGraphics"),
+                      QStringLiteral("3DGraphics"), QStringLiteral("RasterGraphics"),
+                      QStringLiteral("VectorGraphics"), QStringLiteral("Photography")}},
+        {"media", {QStringLiteral("AudioVideo"), QStringLiteral("Audio"),
+                   QStringLiteral("Video"), QStringLiteral("Player"),
+                   QStringLiteral("Recorder"), QStringLiteral("Music")}},
+        {"internet", {QStringLiteral("Network"), QStringLiteral("WebBrowser"),
+                      QStringLiteral("Chat"), QStringLiteral("InstantMessaging"),
+                      QStringLiteral("FileTransfer"), QStringLiteral("P2P")}},
+        {"utilities", {QStringLiteral("Utility"), QStringLiteral("TextEditor"),
+                       QStringLiteral("Archiving"), QStringLiteral("System"),
+                       QStringLiteral("Settings"), QStringLiteral("TerminalEmulator"),
+                       QStringLiteral("FileManager"), QStringLiteral("Viewer")}},
+    };
+
+    const QStringList tags = categories.split(QLatin1Char(';'), Qt::SkipEmptyParts);
+    QStringList result;
+    for (const Group &group : groups) {
+        for (const QString &tag : group.tags) {
+            if (tags.contains(tag)) {
+                result.append(QString::fromLatin1(group.id));
+                break;
+            }
+        }
+    }
+    return result;
+}
+
+QVariantMap describeApp(GAppInfo *info)
+{
+    const QString appId = QString::fromUtf8(g_app_info_get_id(info));
+
+    QString genericName;
+    QString categories;
+    QStringList keywords;
+    if (G_IS_DESKTOP_APP_INFO(info)) {
+        GDesktopAppInfo *desktop = G_DESKTOP_APP_INFO(info);
+        if (const char *generic = g_desktop_app_info_get_generic_name(desktop))
+            genericName = QString::fromUtf8(generic);
+        if (const char *raw = g_desktop_app_info_get_categories(desktop))
+            categories = QString::fromUtf8(raw);
+        if (const char *const *words = g_desktop_app_info_get_keywords(desktop)) {
+            for (int i = 0; words[i]; ++i)
+                keywords.append(QString::fromUtf8(words[i]));
+        }
+    }
+
+    QString comment;
+    if (const char *description = g_app_info_get_description(info))
+        comment = QString::fromUtf8(description);
+
+    QString executable;
+    if (const char *raw = g_app_info_get_executable(info))
+        executable = QString::fromUtf8(raw).section(QLatin1Char('/'), -1);
+
+    QString desktopId = appId;
+    if (desktopId.endsWith(QLatin1String(".desktop")))
+        desktopId.chop(8);
+
+    const QString name = QString::fromUtf8(g_app_info_get_display_name(info));
+
+    QVariantMap entry;
+    entry.insert(QStringLiteral("id"), appId);
+    entry.insert(QStringLiteral("desktopId"), desktopId);
+    entry.insert(QStringLiteral("name"), name);
+    entry.insert(QStringLiteral("genericName"), genericName);
+    entry.insert(QStringLiteral("comment"), comment);
+    entry.insert(QStringLiteral("icon"), iconSpecFor(info));
+    entry.insert(QStringLiteral("groups"), groupsFor(categories));
+    entry.insert(QStringLiteral("search"),
+                 (name + QLatin1Char(' ') + genericName + QLatin1Char(' ') + keywords.join(QLatin1Char(' '))
+                  + QLatin1Char(' ') + executable + QLatin1Char(' ') + desktopId)
+                     .toLower());
+    return entry;
 }
 
 GAppInfo *findApp(const AppList &all, const QString &appId)
@@ -234,7 +362,7 @@ QVariantList OpenWith::appsForMime(const QString &mime)
     for (const QString &candidate : mimeChain(mime)) {
         const QByteArray type = candidate.toUtf8();
         const AppList exact(g_app_info_get_all_for_type(type.constData()));
-        appendApps(exact.get(), seen, entries);
+        appendApps(exact.get(), seen, entries, true);
         const AppList fallback(g_app_info_get_fallback_for_type(type.constData()));
         appendApps(fallback.get(), seen, entries);
     }
@@ -250,6 +378,72 @@ QVariantList OpenWith::appsForMime(const QString &mime)
     }
 
     return result;
+}
+
+QVariantList OpenWith::catalog(const QString &mime)
+{
+    if (mime.isEmpty())
+        return {};
+
+    const AppList all(g_app_info_get_all());
+    QHash<QString, GAppInfo *> index;
+    for (GList *node = all.get(); node; node = node->next) {
+        GAppInfo *info = G_APP_INFO(node->data);
+        if (const char *id = g_app_info_get_id(info))
+            index.insert(QString::fromUtf8(id), info);
+    }
+
+    QVariantList result;
+    QSet<QString> placed;
+
+    const auto add = [&](const QVariantList &source, bool recommended) {
+        for (const QVariant &value : source) {
+            const QVariantMap base = value.toMap();
+            const QString id = base.value(QStringLiteral("id")).toString();
+            GAppInfo *info = index.value(id, nullptr);
+            if (!info || placed.contains(id))
+                continue;
+            placed.insert(id);
+
+            QVariantMap entry = describeApp(info);
+            entry.insert(QStringLiteral("isDefault"), base.value(QStringLiteral("isDefault")).toBool());
+            entry.insert(QStringLiteral("recommended"), recommended);
+            result.append(entry);
+        }
+    };
+
+    add(appsForMime(mime), true);
+    add(otherApps(mime), false);
+    return result;
+}
+
+bool OpenWith::setDefaultForMime(const QString &mime, const QString &appId, QString *error)
+{
+    const auto fail = [error](const QString &message) {
+        if (error)
+            *error = message;
+        return false;
+    };
+
+    if (mime.isEmpty() || appId.isEmpty())
+        return fail(QCoreApplication::translate("Ooze", "No se pudo guardar la preferencia"));
+
+    const AppList all(g_app_info_get_all());
+    GAppInfo *target = findApp(all, appId);
+    if (!target)
+        return fail(QCoreApplication::translate("Ooze", "La aplicación ya no está disponible"));
+
+    const QByteArray type = mime.toUtf8();
+    GError *gerror = nullptr;
+    if (!g_app_info_set_as_default_for_type(target, type.constData(), &gerror)) {
+        const QString message = gerror ? QString::fromUtf8(gerror->message)
+                                       : QCoreApplication::translate("Ooze", "No se pudo guardar la preferencia");
+        if (gerror)
+            g_error_free(gerror);
+        return fail(message);
+    }
+
+    return true;
 }
 
 QVariantList OpenWith::otherApps(const QString &mime)

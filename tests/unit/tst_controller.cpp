@@ -4,10 +4,13 @@
 #include "theme/ThemeStore.h"
 
 #include <QAbstractItemModel>
+#include <QClipboard>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
+#include <QImage>
 #include <QSet>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -66,6 +69,8 @@ private slots:
     void cutClipboardSurvivesUnrelatedOperations();
     void clipboardMarkReflectsCopyAndCut();
     void selectedRowsFollowsOrder();
+    void pasteImageRequestsNameAndSaves();
+    void pasteImageKeepsExtensionAndRejectsDuplicates();
     void settingTogglesNotifyTheInterface();
     void fontSizeIsIndependentOfDensity();
     void aboutInformationIsExposed();
@@ -747,6 +752,59 @@ void TestController::clipboardMarkReflectsCopyAndCut()
     controller.cutSelection();
     QCOMPARE(controller.clipboardMark(a), 2);
     QCOMPARE(controller.clipboardMark(b), 0);
+}
+
+void TestController::pasteImageRequestsNameAndSaves()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    createFile(dir.filePath(QStringLiteral("a.txt")));
+
+    Config config;
+    QVERIFY(config.load());
+    ApplicationController controller(&config);
+    startInDirectory(controller, dir.path());
+
+    QImage image(8, 6, QImage::Format_ARGB32);
+    image.fill(Qt::red);
+    QGuiApplication::clipboard()->setImage(image);
+    QTRY_VERIFY_WITH_TIMEOUT(controller.canPaste(), 2000);
+
+    QSignalSpy spy(&controller, &ApplicationController::imagePasteRequested);
+    controller.paste();
+    QCOMPARE(spy.count(), 1);
+    QVERIFY(!spy.at(0).at(0).toString().isEmpty());
+
+    controller.pasteImage(QStringLiteral("captura"));
+    const QString path = dir.filePath(QStringLiteral("captura.png"));
+    QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(path), 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(!controller.loading(), 5000);
+
+    const QImage saved(path);
+    QCOMPARE(saved.size(), image.size());
+}
+
+void TestController::pasteImageKeepsExtensionAndRejectsDuplicates()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    createFile(dir.filePath(QStringLiteral("a.txt")));
+
+    Config config;
+    QVERIFY(config.load());
+    ApplicationController controller(&config);
+    startInDirectory(controller, dir.path());
+
+    QImage image(4, 4, QImage::Format_ARGB32);
+    image.fill(Qt::blue);
+    QGuiApplication::clipboard()->setImage(image);
+
+    controller.pasteImage(QStringLiteral("foto.jpg"));
+    QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(dir.filePath(QStringLiteral("foto.jpg"))), 5000);
+
+    QSignalSpy errors(&controller, &ApplicationController::errorOccurred);
+    controller.pasteImage(QStringLiteral("foto.jpg"));
+    QTRY_VERIFY_WITH_TIMEOUT(errors.count() >= 1, 5000);
 }
 
 QTEST_MAIN(TestController)

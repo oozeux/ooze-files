@@ -1,6 +1,6 @@
 # Maintainer: Ooze
 pkgname=ooze-files-git
-pkgver=0.1.50.r0.0000000
+pkgver=0.1.52.r0.0000000
 pkgrel=1
 pkgdesc='Administrador de archivos minimalista para Wayland (Qt 6/QML), version de git'
 arch=('x86_64' 'aarch64')

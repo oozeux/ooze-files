@@ -17,6 +17,7 @@ qml/                    interfaz declarativa (Qt Quick puro)
   components/InfoPanel.qml       panel lateral de información (F11)
   components/PropertiesDialog.qml diálogo de propiedades (Alt+Intro)
   components/DetailsList.qml     lista de propiedades compartida
+  components/PromptDialog.qml    diálogo de texto (renombrar, crear, nombrar capturas)
   pages/SettingsWindow.qml       ventana flotante de configuración con pestañas
 
 src/app/                puente entre Qt y QML
@@ -32,6 +33,7 @@ src/app/                puente entre Qt y QML
   ThumbnailProvider     image://thumbnails/<url> (vídeo, caché XDG)
   PdfPreviewProvider    image://previews/<url> (primera página, pdftoppm)
   IconTheme             resolución del tema de iconos
+  I18n                  idioma de la interfaz (ver docs/i18n.md)
   Logging               patrón y filtros de registro
 
 src/core/               lógica sin QML
@@ -56,7 +58,7 @@ src/core/               lógica sin QML
   CancelToken           cancelación cooperativa
 
 src/vfs/                contrato y backends
-  VfsBackend, VfsRegistry, LocalVfs, VfsTypes
+  VfsBackend, VfsRegistry, LocalVfs, RecentVfs, TrashVfs, VfsTypes
 
 src/settings/Config     configuración JSON
 

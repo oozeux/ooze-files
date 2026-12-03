@@ -51,7 +51,8 @@ Estructura completa:
     "behavior": {
         "terminal": "",
         "singleInstance": true,
-        "lastPath": ""
+        "lastPath": "",
+        "recentApps": []
     },
     "session": {
         "restore": true,
@@ -302,6 +303,13 @@ actual y el proceso se lanza sin shell intermedio.
 
 Última carpeta visitada, como URL (`file:///...`). Se actualiza al navegar y se
 usa al arrancar sin argumentos.
+
+### `behavior.recentApps`
+
+Identificadores `.desktop` de las últimas aplicaciones lanzadas desde «Abrir
+con», la más reciente primero (máximo 8, sin repetidos). Alimenta la sección
+«Usadas recientemente» del selector de aplicaciones. Los valores que no acaban
+en `.desktop` se descartan al cargar.
 
 ### `ui.tabBarAlways`
 

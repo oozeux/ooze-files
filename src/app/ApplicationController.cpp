@@ -28,6 +28,7 @@
 #include <QFileInfo>
 #include <QDateTime>
 #include <QFont>
+#include <QImage>
 #include <QGuiApplication>
 #include <QLocale>
 #include <QMimeData>
@@ -864,6 +865,8 @@ bool ApplicationController::canPaste() const
         return true;
 
     const QMimeData *mime = QGuiApplication::clipboard()->mimeData();
+    if (mime && mime->hasImage())
+        return true;
     if (!mime || !mime->hasUrls())
         return false;
 
@@ -1395,6 +1398,11 @@ void ApplicationController::paste()
     const bool cut = m_clipboardCut && !sources.isEmpty();
 
     if (sources.isEmpty()) {
+        const QMimeData *mime = QGuiApplication::clipboard()->mimeData();
+        if (mime && mime->hasImage()) {
+            emit imagePasteRequested(suggestedImageName());
+            return;
+        }
         setStatus(QCoreApplication::translate("Ooze", "El portapapeles no contiene archivos locales"));
         return;
     }
@@ -1480,6 +1488,40 @@ void ApplicationController::createFile(const QString &name)
     const QString target = name.isEmpty() ? suggestedFileName() : name;
     m_operations->createFile(m_activeTab->currentUrl(), target);
     setStatus(QCoreApplication::translate("Ooze", "Creando archivo…"));
+}
+
+void ApplicationController::pasteImage(const QString &name)
+{
+    if (!m_activeTab || !m_activeTab->currentUrl().isLocalFile()) {
+        setStatus(QCoreApplication::translate("Ooze", "No se puede pegar en esta ubicación"));
+        return;
+    }
+
+    const QMimeData *mime = QGuiApplication::clipboard()->mimeData();
+    const QImage image = (mime && mime->hasImage()) ? qvariant_cast<QImage>(mime->imageData())
+                                                    : QImage();
+    if (image.isNull()) {
+        setStatus(QCoreApplication::translate("Ooze", "El portapapeles ya no contiene una imagen"));
+        return;
+    }
+
+    const QString target = name.trimmed().isEmpty() ? suggestedImageName() : name.trimmed();
+    m_operations->saveImage(m_activeTab->currentUrl(), target, image);
+    setStatus(QCoreApplication::translate("Ooze", "Guardando imagen…"));
+}
+
+QString ApplicationController::suggestedImageName() const
+{
+    if (!m_activeTab)
+        return {};
+
+    const QString suffix = QStringLiteral(".png");
+    const QString base = QCoreApplication::translate("Ooze", "Captura %1")
+                             .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH-mm-ss")));
+    QString name = FileOperations::suggestedName(m_activeTab->currentUrl(), base + suffix, false);
+    if (name.endsWith(suffix))
+        name.chop(suffix.size());
+    return name;
 }
 
 bool ApplicationController::addPlace(const QString &url)
@@ -1793,7 +1835,37 @@ QString ApplicationController::openWithMime(int row) const
     return mimeForIndex(index);
 }
 
+QVariantMap ApplicationController::openWithCatalog(int row) const
+{
+    const QString mime = openWithMime(row);
+    if (mime.isEmpty() || !m_activeTab)
+        return {};
+
+    const QModelIndex index = m_activeTab->proxy()->index(row, 0);
+    const QStringList recent = m_config->recentApps();
+
+    QVariantList apps = OpenWith::catalog(mime);
+    for (QVariant &value : apps) {
+        QVariantMap app = value.toMap();
+        app.insert(QStringLiteral("recentRank"), recent.indexOf(app.value(QStringLiteral("id")).toString()));
+        value = app;
+    }
+
+    QVariantMap result;
+    result.insert(QStringLiteral("row"), row);
+    result.insert(QStringLiteral("name"), index.data(FileListModel::NameRole).toString());
+    result.insert(QStringLiteral("mime"), mime);
+    result.insert(QStringLiteral("mimeName"), QMimeDatabase().mimeTypeForName(mime).comment());
+    result.insert(QStringLiteral("apps"), apps);
+    return result;
+}
+
 void ApplicationController::openRowWith(int row, const QString &appId)
+{
+    openRowWithApp(row, appId, false);
+}
+
+void ApplicationController::openRowWithApp(int row, const QString &appId, bool remember)
 {
     if (!m_activeTab)
         return;
@@ -1804,8 +1876,23 @@ void ApplicationController::openRowWith(int row, const QString &appId)
 
     const QUrl url(index.data(FileListModel::UrlRole).toString());
     QString error;
-    if (!OpenWith::launch(appId, mimeForIndex(index), {url}, &error))
+    if (!OpenWith::launch(appId, mimeForIndex(index), {url}, &error)) {
         setStatus(error);
+        return;
+    }
+
+    m_config->noteRecentApp(appId);
+
+    if (!remember)
+        return;
+
+    const QString mime = openWithMime(row);
+    if (!OpenWith::setDefaultForMime(mime, appId, &error)) {
+        setStatus(error);
+        return;
+    }
+
+    setStatus(tr("Aplicación predeterminada actualizada"));
 }
 
 QVariantMap ApplicationController::previewRow(int row) const

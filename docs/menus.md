@@ -41,7 +41,8 @@ dibuja con un «›» y no ejecuta nada por sí misma:
 - `parentMenu` enlaza cada submenú con su padre; `windowX`/`windowY` dan su
   posición en coordenadas de ventana para aplicar los mismos límites.
 
-Las entradas de submenú de «Abrir con» llevan `appId` en lugar de `id`.
+Las entradas de submenú de «Abrir con» llevan `appId` en lugar de `id`; la
+entrada «Otra aplicación…» usa el `id` `openWithDialog`.
 
 ## Cabecera
 
@@ -129,6 +130,10 @@ Orden de las entradas (las marcadas con * solo aparecen si procede):
 6. Propiedades
 
 «Abrir con» solo se calcula con un único elemento local seleccionado (archivo o carpeta).
+El submenú muestra como máximo cinco aplicaciones recomendadas para el tipo
+(la predeterminada primera) y la entrada «Otra aplicación…», que abre
+`OpenWithDialog`. El resto de aplicaciones del sistema ya no se vuelca en el
+menú: solo se consulta al abrir el diálogo.
 «Comprimir» lista únicamente los formatos cuya herramienta está instalada.
 «Extraer aquí» aparece con un único archivo comprimido, y «Añadir a Lugares»
 con una única carpeta. El menú del fondo ofrece «Añadir esta carpeta a

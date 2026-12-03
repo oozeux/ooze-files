@@ -35,7 +35,7 @@ Window {
 
     readonly property bool tabShortcutGuard: !root.textInputFocused && !header.pathEditing
         && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible
-        && !searchOverlay.visible && !bulkRename.visible && !commandPalette.visible
+        && !searchOverlay.visible && !bulkRename.visible && !commandPalette.visible && !openWithDialog.visible
         && root.openMenu === ""
 
     property var tabMenuItems: {
@@ -249,6 +249,9 @@ Window {
             break
         case "properties":
             root.openProperties(root.contextRow)
+            break
+        case "openWithDialog":
+            root.openOpenWith(root.contextRow)
             break
         case "open":
             if (root.contextRow >= 0)
@@ -464,7 +467,8 @@ Window {
 
         var apps = App.openWithApps(row)
         var entries = []
-        for (var i = 0; i < apps.length; ++i) {
+        var limit = Math.min(apps.length, 5)
+        for (var i = 0; i < limit; ++i) {
             entries.push({
                 appId: apps[i].id,
                 label: apps[i].name,
@@ -472,16 +476,18 @@ Window {
             })
         }
 
-        var others = App.openWithOtherApps(row)
-        if (others.length > 0) {
-            var otherEntries = []
-            for (var j = 0; j < others.length; ++j)
-                otherEntries.push({ appId: others[j].id, label: others[j].name })
-            if (entries.length > 0)
-                entries.push({ separator: true })
-            entries.push({ label: qsTr("Otras aplicaciones"), submenu: otherEntries })
-        }
+        if (entries.length > 0)
+            entries.push({ separator: true })
+        entries.push({ id: "openWithDialog", label: qsTr("Otra aplicación…") })
         return entries
+    }
+
+    function openOpenWith(row) {
+        var target = row !== undefined ? row : root.activeView.currentIndex
+        if (target < 0 || target >= App.itemCount)
+            return
+        root.openMenu = ""
+        openWithDialog.open(target)
     }
 
     function showContext(row, x, y) {
@@ -647,6 +653,9 @@ Window {
                 break
             case "selection.preview":
                 root.openPreview()
+                break
+            case "selection.openWith":
+                root.openOpenWith()
                 break
             case "selection.openTerminal":
                 if (root.activeView.currentIndex >= 0)
@@ -886,6 +895,8 @@ Window {
                 App.createFolder(text)
             else if (root.promptMode === "file")
                 App.createFile(text)
+            else if (root.promptMode === "image")
+                App.pasteImage(text)
             root.promptMode = ""
             root.activeView.focusFirst()
         }
@@ -921,6 +932,12 @@ Window {
 
         function onConflictRequested(info) {
             conflictDialog.open(info)
+        }
+
+        function onImagePasteRequested(suggestedName) {
+            root.openMenu = ""
+            root.promptMode = "image"
+            prompt.open(qsTr("Guardar captura"), suggestedName, qsTr("Guardar"))
         }
 
         function onConfirmationRequested(id, title, message, acceptLabel) {
@@ -978,10 +995,16 @@ Window {
         onClosed: root.activeView.focusFirst()
     }
 
+    OpenWithDialog {
+        id: openWithDialog
+
+        onClosed: root.activeView.focusFirst()
+    }
+
     Shortcut {
         sequence: "Space"
         enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !properties.visible
-                 && !commandPalette.visible && !searchOverlay.visible && !bulkRename.visible
+                 && !commandPalette.visible && !openWithDialog.visible && !searchOverlay.visible && !bulkRename.visible
                  && root.openMenu === "" && App.itemCount > 0
         onActivated: {
             if (preview.visible)
@@ -998,7 +1021,7 @@ Window {
 
     Shortcut {
         sequence: "Ctrl+K"
-        enabled: !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && root.openMenu === ""
+        enabled: !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !openWithDialog.visible && root.openMenu === ""
         onActivated: commandPalette.toggle()
     }
 
@@ -1100,7 +1123,7 @@ Window {
     Shortcut {
         sequence: "Ctrl+A"
         enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible
-                 && !commandPalette.visible && !searchOverlay.visible && !bulkRename.visible && App.itemCount > 0
+                 && !commandPalette.visible && !openWithDialog.visible && !searchOverlay.visible && !bulkRename.visible && App.itemCount > 0
         onActivated: App.selectAll()
     }
 
@@ -1128,7 +1151,7 @@ Window {
         sequence: "Ctrl+Shift+F"
         enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible
                  && !properties.visible && !searchOverlay.visible && !bulkRename.visible
-                 && !commandPalette.visible && root.openMenu === ""
+                 && !commandPalette.visible && !openWithDialog.visible && root.openMenu === ""
         onActivated: root.openSearch()
     }
 
@@ -1136,7 +1159,7 @@ Window {
         sequence: "Shift+F2"
         enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible
                  && !properties.visible && !searchOverlay.visible && !bulkRename.visible
-                 && !commandPalette.visible && root.openMenu === "" && App.selectionCount > 0
+                 && !commandPalette.visible && !openWithDialog.visible && root.openMenu === "" && App.selectionCount > 0
         onActivated: root.openBulkRename()
     }
 
@@ -1144,7 +1167,7 @@ Window {
         sequence: "Shift+F4"
         enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible
                  && !properties.visible && !searchOverlay.visible && !bulkRename.visible
-                 && !commandPalette.visible && root.openMenu === ""
+                 && !commandPalette.visible && !openWithDialog.visible && root.openMenu === ""
         onActivated: Actions.trigger("tools.terminal")
     }
 

@@ -7,18 +7,64 @@ para un tipo MIME y lanzarlas con un archivo:
 
 | Función | Qué hace |
 |---|---|
-| `appsForMime(mime)` | Lista `{id, name, isDefault}` sin duplicados y filtrando las que no deben mostrarse (`NoDisplay`). Recorre el tipo, sus tipos padre (`QMimeType::allAncestors`, más `text/plain` para cualquier `text/*`) y las aplicaciones de reserva de GIO. La predeterminada va la primera. |
+| `appsForMime(mime)` | Lista `{id, name, isDefault}` sin duplicados y filtrando las que no deben mostrarse (`NoDisplay`), salvo las `NoDisplay` que declaran el tipo MIME exacto (`isListable`), como `wine.desktop` para `.exe`. Recorre el tipo, sus tipos padre (`QMimeType::allAncestors`, más `text/plain` para cualquier `text/*`) y las aplicaciones de reserva de GIO. La predeterminada va la primera. |
 | `otherApps(mime)` | Resto de aplicaciones visibles del sistema que no están en `appsForMime`, ordenadas por nombre. |
+| `catalog(mime)` | Unión de las dos anteriores con los datos que necesita el selector: `id`, `desktopId`, `name`, `genericName`, `comment`, `icon`, `groups`, `search`, `isDefault` y `recommended`. Las recomendadas van primero y la predeterminada abre la lista. |
 | `launch(appId, mime, urls, &error)` | Busca la aplicación por id entre todas las instaladas y la lanza con `g_app_info_launch_uris`. Devuelve `false` con un mensaje si ya no existe. |
+| `setDefaultForMime(mime, appId, &error)` | Fija la aplicación predeterminada de un único tipo MIME (`g_app_info_set_as_default_for_type`), a diferencia de `setDefault`, que cubre todos los tipos de una categoría de Ajustes. |
+
+Campos de `catalog`:
+
+- `icon`: nombre de icono del tema, o una ruta absoluta codificada con
+  `FileIcons::absoluteSpec` cuando el `.desktop` declara un archivo. Se pasa tal
+  cual a `FileIcon`.
+- `groups`: categorías del selector derivadas de `Categories=` del `.desktop`
+  (`internet`, `office`, `media`, `graphics`, `development`, `games`,
+  `utilities`). Una aplicación puede pertenecer a varias.
+- `search`: texto en minúsculas con nombre, nombre genérico, palabras clave,
+  ejecutable e id, sobre el que filtra la búsqueda.
+
+Esto exige `gio-unix-2.0` (`gdesktopappinfo.h`), añadido a `pkg_check_modules`.
 
 El controlador lo expone como `App.openWithApps(row)`,
-`App.openWithOtherApps(row)` y `App.openRowWith(row, appId)`. Las carpetas usan
-el tipo `inode/directory`. El menú contextual consulta la lista solo cuando se
-abre sobre un único elemento local (nunca selecciones múltiples) y la muestra
-como submenú «Abrir con», con la predeterminada marcada y, tras un separador,
-el submenú «Otras aplicaciones» con el resto del sistema, de modo que un editor
-que no declara el tipo del archivo (VSCodium, por ejemplo) siempre se puede
-elegir.
+`App.openWithOtherApps(row)`, `App.openWithCatalog(row)`,
+`App.openRowWith(row, appId)` y `App.openRowWithApp(row, appId, remember)`. Las
+carpetas usan el tipo `inode/directory`. `openWithCatalog` devuelve
+`{row, name, mime, mimeName, apps}` y añade a cada aplicación `recentRank`
+(posición en `behavior.recentApps`, `-1` si no figura). `openRowWithApp` lanza la
+aplicación, la anota como reciente y, con `remember`, la fija como predeterminada
+del tipo MIME de la fila.
+
+### Menú contextual
+
+El menú consulta la lista solo cuando se abre sobre un único elemento local
+(nunca selecciones múltiples). Muestra hasta cinco aplicaciones recomendadas, con
+la predeterminada marcada, y «Otra aplicación…», que abre el selector.
+
+### Selector de aplicaciones
+
+`qml/components/OpenWithDialog.qml` se abre desde «Otra aplicación…» o con la
+acción `selection.openWith` de la paleta de comandos. Un editor que no declara el
+tipo del archivo (VSCodium, por ejemplo) siempre se puede elegir desde él.
+
+- Búsqueda al abrir, sobre nombre, nombre genérico, palabras clave, ejecutable e
+  id. Gana el coincidente al inicio del nombre; a igual puntuación van primero las
+  recomendadas.
+- Chips de categoría: solo aparecen las que tienen alguna aplicación.
+- Sin búsqueda, la lista se divide en «Recomendadas para este archivo»,
+  «Usadas recientemente» y «Todas las aplicaciones». Con búsqueda es una lista
+  plana ordenada por relevancia.
+- Panel de detalle con icono, descripción, id y categorías de la aplicación
+  seleccionada (se oculta por debajo de 640 px de ancho).
+- «Usar siempre para «tipo»» guarda la elección como predeterminada de ese tipo.
+
+| Tecla | Efecto |
+|---|---|
+| `↑` `↓` / `AvPág` `RePág` | mover la selección (se saltan los encabezados) |
+| `Tab` / `Mayús+Tab` | cambiar de categoría |
+| `Intro` | abrir con la aplicación seleccionada |
+| `Ctrl+Intro` | abrir y fijarla como predeterminada del tipo |
+| `Esc` | cerrar |
 
 `OpenWith.cpp` incluye `<gio/gio.h>` antes que cualquier cabecera de Qt: el
 macro `signals` de Qt choca con un campo de GIO.
