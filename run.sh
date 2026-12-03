@@ -45,12 +45,18 @@ if [ "$rebuild" = 1 ] || [ ! -x "$binary" ]; then
 fi
 
 # entorno nix
-if [ -z "${OOZE_IN_NIX:-}" ] && [ -z "${QML_IMPORT_PATH:-}" ] && [ -e /etc/NIXOS ]; then
-    export OOZE_IN_NIX=1
-    if command -v nix-shell >/dev/null 2>&1; then
-        exec nix-shell "$root/nix/devshell.nix" --run "$(printf '%q ' "$root/run.sh" "--$mode" -- "$@")"
-    elif command -v nix >/dev/null 2>&1; then
-        exec nix develop -f "$root/nix/devshell.nix" --command "$root/run.sh" "--$mode" -- "$@"
+env_file="$root/build/$mode/runtime-env.sh"
+
+if [ -z "${OOZE_IN_NIX:-}" ] && [ -z "${IN_NIX_SHELL:-}" ] && [ -e /etc/NIXOS ]; then
+    if [ -r "$env_file" ] && (. "$env_file" && [ -d "${QML2_IMPORT_PATH%%:*}" ]) 2>/dev/null; then
+        . "$env_file"
+    else
+        export OOZE_IN_NIX=1
+        if command -v nix-shell >/dev/null 2>&1; then
+            exec nix-shell "$root/nix/devshell.nix" --run "$(printf '%q ' "$root/run.sh" "--$mode" -- "$@")"
+        elif command -v nix >/dev/null 2>&1; then
+            exec nix develop -f "$root/nix/devshell.nix" --command "$root/run.sh" "--$mode" -- "$@"
+        fi
     fi
 fi
 

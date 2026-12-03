@@ -1,5 +1,13 @@
 # Novedades por versión
 
+## Sin publicar
+
+- `run.sh` ya no depende del `QML_IMPORT_PATH` de la sesión en NixOS; evita mezclar plugins de Qt 6.12 con un binario
+  compilado contra Qt 6.11 («usa una biblioteca Qt incompatible»).
+- `build.sh` guarda el entorno de Qt en `build/<modo>/runtime-env.sh` y `run.sh` lo reutiliza, por lo que el arranque
+  no pasa por `nix-shell`.
+- `build.sh` borra `build/<modo>` si la cache de CMake apunta a un Qt distinto del de la shell actual.
+
 ## 0.1.52
 
 ### Selector de aplicaciones de «Abrir con»

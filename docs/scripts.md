@@ -28,9 +28,14 @@ Bloques del script:
 - **entorno nix**: si falta `cmake` o `ninja` en el `PATH`, se vuelve a lanzar
   dentro de `nix-shell nix/devshell.nix` (o `nix develop -f nix/devshell.nix`
   si no existe `nix-shell`). La variable `OOZE_IN_NIX` evita que se repita.
+- **cache obsoleta**: borra `build/<modo>` si la cache de CMake viene de otra ruta o apunta a un Qt distinto del de la shell
+  actual, para no enlazar contra una versión de Qt antigua tras actualizar el sistema.
 - **configuración**: `cmake --preset`, con los tests activados o no.
 - **compilación**: `cmake --build --preset`.
 - **tests**: `ctest --test-dir build/<modo>` si se pidió `--test`.
+- **entorno de ejecución**: dentro de la shell del proyecto guarda en `build/<modo>/runtime-env.sh` las variables de Qt
+  (`QML_IMPORT_PATH`, `QML2_IMPORT_PATH`, `QT_PLUGIN_PATH`, `QT_QPA_PLATFORM_PLUGIN_PATH`) y el `PATH` con las
+  herramientas externas. `run.sh` lo reutiliza.
 
 El binario queda en `build/<modo>/ooze-files`.
 
@@ -61,9 +66,11 @@ Bloques del script:
 
 - **raíz** y **argumentos**: igual que en `build.sh`.
 - **compilación**: llama a `build.sh` cuando se pide `--build` o falta el binario.
-- **entorno nix**: en NixOS, fuera de un `nix develop`, vuelve a lanzarse dentro
-  de la shell del proyecto (con el mismo mecanismo que `build.sh`) para que Qt encuentre sus plugins y módulos QML. Si
-  ya hay `QML_IMPORT_PATH`, o no es NixOS, no hace nada.
+- **entorno nix**: en NixOS, fuera de una shell de nix (`IN_NIX_SHELL` u `OOZE_IN_NIX`), carga
+  `build/<modo>/runtime-env.sh`, que genera `build.sh`, y ejecuta el binario sin más: el arranque es inmediato. Si el
+  archivo falta o apunta a rutas de `/nix/store` que ya no existen, vuelve a lanzarse dentro de la shell del proyecto
+  (más lento) para que Qt encuentre sus plugins y módulos QML. El valor de `QML_IMPORT_PATH` de la sesión no se tiene
+  en cuenta: otras aplicaciones lo definen globalmente y mezclaba versiones de Qt.
 - **ejecución**: `exec` sobre el binario, de modo que las señales llegan
   directamente a la aplicación.
 

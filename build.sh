@@ -81,6 +81,15 @@ if [ -f "$cache" ]; then
     fi
 fi
 
+if [ -f "$cache" ] && [ -n "${CMAKE_PREFIX_PATH:-}" ]; then
+    cached_qt="$(sed -n 's/^Qt6_DIR:PATH=//p' "$cache")"
+    cached_qt="${cached_qt%/lib/cmake/Qt6}"
+    if [ -n "$cached_qt" ] && [[ ":$CMAKE_PREFIX_PATH:" != *":$cached_qt:"* ]]; then
+        echo "la cache de $dir usa otro Qt ($cached_qt); se borra" >&2
+        rm -rf -- "$dir"
+    fi
+fi
+
 cmake --preset "$preset" -DOOZE_FILES_BUILD_TESTS="$build_tests"
 
 # compilacion
@@ -96,6 +105,17 @@ cmake "${build_args[@]}"
 if [ "$run_tests" = 1 ]; then
     QT_QPA_PLATFORM="${QT_QPA_PLATFORM_TESTS:-offscreen}" \
         ctest --test-dir "$dir" --output-on-failure
+fi
+
+# entorno de ejecucion
+if [ -n "${OOZE_SHELL_QT_QML:-}" ]; then
+    {
+        printf 'export QML_IMPORT_PATH=%q\n' "$QML_IMPORT_PATH"
+        printf 'export QML2_IMPORT_PATH=%q\n' "$QML2_IMPORT_PATH"
+        printf 'export QT_PLUGIN_PATH=%q\n' "$QT_PLUGIN_PATH"
+        printf 'export QT_QPA_PLATFORM_PLUGIN_PATH=%q\n' "$QT_QPA_PLATFORM_PLUGIN_PATH"
+        printf 'export PATH=%q:"$PATH"\n' "$PATH"
+    } > "$dir/runtime-env.sh"
 fi
 
 echo "binario: $dir/ooze-files"

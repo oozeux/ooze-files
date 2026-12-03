@@ -102,6 +102,22 @@ desarrollar, el
 entorno está en `nix/devshell.nix` (`nix develop -f nix/devshell.nix`) y `build.sh`
 lo usa solo cuando detecta Nix.
 
+### Lanzador rápido sin `nix-shell`
+
+`run.sh` sirve para desarrollar, pero entra en la shell de nix y tarda. Para el uso
+diario se compila el paquete con el `nixpkgs` del sistema, de modo que Qt coincide con
+el de la sesión, y el lanzador apunta al binario envuelto:
+
+```sh
+mkdir -p ~/.local/share/ooze-files
+nix-build -E 'with import <nixpkgs> { }; callPackage ./nix/package.nix { poppler_utils = poppler-utils; }' \
+    -o ~/.local/share/ooze-files/result
+./install-desktop.sh --binary ~/.local/share/ooze-files/result/bin/ooze-files
+```
+
+El enlace `result` es una raíz del recolector de basura, así que `nix-collect-garbage`
+no borra el binario. Tras cambiar el código hay que repetir `nix-build`.
+
 El paquete envuelve el binario con `ffmpeg`, `squashfs-tools` y `poppler-utils` en
 el `PATH`, así que las vistas previas de vídeo y PDF funcionan sin instalar nada más.
 
