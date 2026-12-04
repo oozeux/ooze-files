@@ -1,6 +1,10 @@
 # Novedades por versión
 
-## Sin publicar
+## 0.1.56 Prebuild Fix & Test
+
+- Los iconos de AppImage ya no requieren `unsquashfs`: si falta, se extraen con `7zz`/`7z`/`7za` (paquete `7zip`,
+  habitual en Arch). La detección de dependencias opcionales los trata como equivalentes.
+- «Reutilizar la ventana abierta» (`behavior.singleInstance`) pasa a estar desactivado por defecto.
 
 - Copiar, cortar, pegar, mover y arrastrar muestran un porcentaje de avance en la barra de estado
   (barra fina más «NN%»), calculado por bytes. Las operaciones instantáneas no lo muestran.

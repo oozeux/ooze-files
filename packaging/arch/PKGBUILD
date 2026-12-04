@@ -10,7 +10,7 @@ depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland' 'glib2' 'hicolor-i
 makedepends=('cmake' 'ninja' 'qt6-tools')
 optdepends=('ffmpeg: posteres y miniaturas de video'
             'poppler: primera pagina de los PDF (pdftoppm)'
-            'squashfs-tools: iconos incrustados en AppImage'
+            'squashfs-tools: iconos incrustados en AppImage (alternativa: 7zip)'
             'zip: comprimir y extraer .zip'
             'unzip: extraer .zip'
             '7zip: comprimir y extraer .7z'

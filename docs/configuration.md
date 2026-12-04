@@ -50,7 +50,7 @@ Estructura completa:
     },
     "behavior": {
         "terminal": "",
-        "singleInstance": true,
+        "singleInstance": false,
         "lastPath": "",
         "recentApps": []
     },
@@ -319,8 +319,8 @@ en `.desktop` se descartan al cargar.
 
 ### `behavior.singleInstance`
 
-`true` (por defecto): un segundo lanzamiento reenvía la ruta a la ventana abierta.
-`false`: cada lanzamiento abre una ventana independiente. Lo mismo hacen `-n` y
+`false` (por defecto): cada lanzamiento abre una ventana independiente.
+`true`: un segundo lanzamiento reenvía la ruta a la ventana abierta. Lo mismo hacen `-n` y
 Ctrl+N. Solo la primera ventana (la que tiene el nombre D-Bus) guarda
 configuración y sesión; las demás trabajan en modo solo lectura
 (`Config::setPersistent(false)`).

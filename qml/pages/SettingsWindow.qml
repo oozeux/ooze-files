@@ -906,7 +906,7 @@ Window {
                     }
 
                     Hint {
-                        text: qsTr("Si lo desactivas, cada lanzamiento abre una ventana nueva. También puedes usar Ctrl+N. Las ventanas adicionales no guardan cambios de configuración.")
+                        text: qsTr("Si lo desactivas (valor por defecto), cada lanzamiento abre una ventana nueva. También puedes usar Ctrl+N. Las ventanas adicionales no guardan cambios de configuración.")
                     }
                 }
 

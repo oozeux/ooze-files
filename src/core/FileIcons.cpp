@@ -9,6 +9,7 @@
 #include <QPainter>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QSvgRenderer>
 #include <QUrl>
 
@@ -51,6 +52,18 @@ QString findUnsquashfs()
             return candidate;
     }
 
+    return {};
+}
+
+QString findSevenZip()
+{
+    const QStringList names = {QStringLiteral("7zz"), QStringLiteral("7z"),
+                               QStringLiteral("7za"), QStringLiteral("7zr")};
+    for (const QString &name : names) {
+        const QString found = QStandardPaths::findExecutable(name);
+        if (!found.isEmpty())
+            return found;
+    }
     return {};
 }
 
@@ -234,6 +247,108 @@ QString rootLevelIcon(const QString &program, qint64 offset, const QString &imag
     return png.isEmpty() ? svg : png;
 }
 
+bool copyPayloadTail(const QString &source, qint64 offset, const QString &target)
+{
+    QFile in(source);
+    if (!in.open(QIODevice::ReadOnly) || !in.seek(offset))
+        return false;
+
+    QFile out(target);
+    if (!out.open(QIODevice::WriteOnly))
+        return false;
+
+    constexpr qint64 kChunk = 1024 * 1024;
+    while (!in.atEnd()) {
+        const QByteArray chunk = in.read(kChunk);
+        if (chunk.isEmpty() || out.write(chunk) != chunk.size())
+            return false;
+    }
+    return true;
+}
+
+bool sevenZipCat(const QString &program, const QString &image, const QString &member,
+                 QByteArray *output)
+{
+    return runUnsquashfs(program,
+                         {QStringLiteral("e"), QStringLiteral("-so"), QStringLiteral("-y"),
+                          image, member},
+                         output);
+}
+
+QString sevenZipRootIcon(const QString &program, const QString &image)
+{
+    QByteArray listing;
+    if (!runUnsquashfs(program,
+                       {QStringLiteral("l"), QStringLiteral("-slt"), image},
+                       &listing)) {
+        return {};
+    }
+
+    QString png;
+    QString svg;
+    const QByteArray key = QByteArrayLiteral("Path = ");
+    const QList<QByteArray> lines = listing.split('\n');
+    for (const QByteArray &rawLine : lines) {
+        const QByteArray line = rawLine.trimmed();
+        if (!line.startsWith(key))
+            continue;
+
+        const QString relative = QString::fromUtf8(line.mid(key.size()));
+        if (relative.contains(QLatin1Char('/')) || relative.isEmpty())
+            continue;
+
+        if (relative.endsWith(QStringLiteral(".png"), Qt::CaseInsensitive)) {
+            png = relative;
+            break;
+        }
+        if (svg.isEmpty()
+            && relative.endsWith(QStringLiteral(".svg"), Qt::CaseInsensitive)) {
+            svg = relative;
+        }
+    }
+
+    return png.isEmpty() ? svg : png;
+}
+
+QImage imageFromPayload(const QByteArray &payload);
+
+QImage sevenZipIcon(const QString &program, const QString &path, qint64 offset)
+{
+    QTemporaryDir temporary;
+    if (!temporary.isValid())
+        return {};
+
+    const QString image = temporary.filePath(QStringLiteral("payload.squashfs"));
+    if (!copyPayloadTail(path, offset, image))
+        return {};
+
+    QByteArray payload;
+    QString member = QStringLiteral(".DirIcon");
+    for (int hop = 0; hop < 4; ++hop) {
+        payload.clear();
+        if (!sevenZipCat(program, image, member, &payload) || payload.isEmpty())
+            break;
+
+        const QImage decoded = imageFromPayload(payload);
+        if (!decoded.isNull())
+            return decoded;
+
+        const QString target = QString::fromUtf8(payload).trimmed();
+        if (target.isEmpty() || target.size() > 512 || target.contains(QLatin1Char('\n')))
+            break;
+        member = target.startsWith(QLatin1Char('/')) ? target.mid(1) : target;
+    }
+
+    const QString relative = sevenZipRootIcon(program, image);
+    if (relative.isEmpty())
+        return {};
+
+    payload.clear();
+    if (!sevenZipCat(program, image, relative, &payload))
+        return {};
+    return imageFromPayload(payload);
+}
+
 QImage imageFromPayload(const QByteArray &payload)
 {
     if (payload.isEmpty())
@@ -293,12 +408,22 @@ QString appImageIcon(const QString &path)
         return FileIcons::absoluteSpec(cachePath);
 
     const QString program = findUnsquashfs();
-    if (program.isEmpty())
+    const QString sevenZip = program.isEmpty() ? findSevenZip() : QString();
+    if (program.isEmpty() && sevenZip.isEmpty())
         return {};
 
     const qint64 offset = readAppImageOffset(path);
     if (offset <= 0)
         return {};
+
+    if (program.isEmpty()) {
+        const QImage fallback = sevenZipIcon(sevenZip, path, offset);
+        if (fallback.isNull() || !QDir().mkpath(directory)
+            || !fallback.save(cachePath, "PNG")) {
+            return {};
+        }
+        return FileIcons::absoluteSpec(cachePath);
+    }
 
     QByteArray payload;
     bool extracted = runUnsquashfs(program,

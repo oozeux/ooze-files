@@ -50,6 +50,12 @@ void Tools::resolve()
     m_ffprobe = resolveExecutable(QStringLiteral("ffprobe"));
     m_unsquashfs = resolveExecutable(QStringLiteral("unsquashfs"),
                                      QStringLiteral("OOZE_FILES_UNSQUASHFS"));
+    for (const QString &name : {QStringLiteral("7zz"), QStringLiteral("7z"),
+                                QStringLiteral("7za"), QStringLiteral("7zr")}) {
+        if (!m_unsquashfs.isEmpty())
+            break;
+        m_unsquashfs = resolveExecutable(name);
+    }
     m_pdftoppm = resolveExecutable(QStringLiteral("pdftoppm"));
 }
 
@@ -118,7 +124,7 @@ QVariantList Tools::optional() const
               QStringLiteral("ffmpeg")),
         entry(QStringLiteral("unsquashfs"), QStringLiteral("unsquashfs"),
               QCoreApplication::translate("Ooze", "Iconos incrustados en AppImage"),
-              QStringLiteral("squashfs-tools")),
+              QStringLiteral("squashfs-tools / 7zip")),
         entry(QStringLiteral("pdftoppm"), QStringLiteral("pdftoppm"),
               QCoreApplication::translate("Ooze", "Vista previa de la primera página de PDF"),
               QStringLiteral("poppler-utils")),

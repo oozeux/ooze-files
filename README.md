@@ -95,7 +95,7 @@ Configuración → Comportamiento):
 
 - `ffmpeg` y `ffprobe`: pósteres y miniaturas de vídeo;
 - `poppler-utils` (`pdftoppm`): primera página de los PDF;
-- `squashfs-tools` (`unsquashfs`): iconos incrustados en AppImage.
+- `squashfs-tools` (`unsquashfs`) o `7zip`: iconos incrustados en AppImage. Si no hay `unsquashfs`, se usa 7zip como alternativa (en Arch no hace falta instalar nada extra si ya lo tienes para `.7z`).
 
 ## Instalación
 

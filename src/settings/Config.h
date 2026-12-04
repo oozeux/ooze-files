@@ -200,7 +200,7 @@ private:
     QString m_terminalCommand;
     QString m_lastPath;
     bool m_restoreSession = true;
-    bool m_singleInstance = true;
+    bool m_singleInstance = false;
     bool m_persistent = true;
     bool m_alwaysShowTabBar = false;
     int m_maxTabs = 16;

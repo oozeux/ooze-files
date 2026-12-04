@@ -182,7 +182,7 @@ QSG_RENDER_TIMING=1 ./build/ooze-files /usr/lib
 Para perfilar el listado sin interfaz, las pruebas de `tests/unit` permiten
 ejecutar `LocalVfs` sobre un directorio temporal grande.
 
-## Lo que no se debe añadir sin medir
+## Lo que no se piensa añadir sin medir al menos
 
 - Un `Timer` que refresque la carpeta.
 - Animaciones en delegados que se reciclan.
