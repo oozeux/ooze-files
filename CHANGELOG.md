@@ -1,6 +1,6 @@
 # Novedades por versión
 
-## 0.1.56 Prebuild Fix & Test
+## 0.1.53 Prebuild Fix & Test
 
 - Los iconos de AppImage ya no requieren `unsquashfs`: si falta, se extraen con `7zz`/`7z`/`7za` (paquete `7zip`,
   habitual en Arch). La detección de dependencias opcionales los trata como equivalentes.
