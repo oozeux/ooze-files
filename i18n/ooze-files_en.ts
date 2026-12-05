@@ -960,6 +960,10 @@
         <source>Extrayendo «%1»…</source>
         <translation>Extracting “%1”…</translation>
     </message>
+    <message>
+        <source>Contraseña necesaria</source>
+        <translation>Password required</translation>
+    </message>
 </context>
 <context>
     <name>BulkRenameDialog</name>
@@ -1675,6 +1679,10 @@
     <message>
         <source>Extraer todo aquí</source>
         <translation>Extract all here</translation>
+    </message>
+    <message>
+        <source>Contraseña de «%1»</source>
+        <translation>Password for “%1”</translation>
     </message>
 </context>
 <context>
@@ -2667,6 +2675,14 @@
     <message>
         <source> (%1 omitidos)</source>
         <translation> (%1 skipped)</translation>
+    </message>
+    <message>
+        <source>Contraseña necesaria o incorrecta</source>
+        <translation>Password required or incorrect</translation>
+    </message>
+    <message>
+        <source>El archivo está cifrado; solo se admiten contraseñas en archivos ZIP</source>
+        <translation>The archive is encrypted; passwords are only supported for ZIP files</translation>
     </message>
 </context>
 <context>

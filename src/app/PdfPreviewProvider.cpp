@@ -1,5 +1,6 @@
 #include "app/PdfPreviewProvider.h"
 
+#include "app/PreviewRenderers.h"
 #include "core/ThumbnailCache.h"
 
 #include <QDir>
@@ -172,6 +173,11 @@ QString localPathFromId(const QString &id)
 }
 
 } // namespace
+
+QImage renderPdfPreview(const QString &path, int side, const std::atomic_bool &cancelled)
+{
+    return renderPdf(path, side, cancelled);
+}
 
 PdfPreviewProvider::PdfPreviewProvider(int maxThreads)
 {

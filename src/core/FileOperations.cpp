@@ -2012,10 +2012,11 @@ private:
 class ArchiveMembersTask : public OperationTask
 {
 public:
-    ArchiveMembersTask(FileOperations *owner, QUrl base, QVector<QUrl> members)
+    ArchiveMembersTask(FileOperations *owner, QUrl base, QVector<QUrl> members, bool wrap)
         : OperationTask(owner, FileOperations::Extract)
         , m_base(std::move(base))
         , m_members(std::move(members))
+        , m_wrap(wrap)
     {
     }
 
@@ -2071,8 +2072,27 @@ public:
             request, nullptr, [this, total](qint64 done) { percent(done, total); }, &skipped, &error);
 
         if (!extracted) {
+            const bool needsPassphrase = ArchiveReader::takePassphraseRequest();
             discardEntry(staging);
+            if (needsPassphrase)
+                emit m_owner->archivePassphraseRequested(QString::fromLocal8Bit(archivePath));
             finish(false, QCoreApplication::translate("Ooze", "No se pudo extraer: %1").arg(error));
+            return;
+        }
+
+        if (m_wrap) {
+            const QString archiveName = QString::fromUtf8(baseName(archivePath));
+            const QByteArray wrapped = freeName(directory, Archive::baseNameWithoutSuffix(archiveName), QString());
+            const QByteArray wrappedTarget = PathUtils::childBytes(directory, wrapped);
+            int wrapCode = 0;
+            if (!renameNoReplace(staging, wrappedTarget, &wrapCode)) {
+                discardEntry(staging);
+                finish(false, QCoreApplication::translate("Ooze", "No se pudo extraer: %1")
+                                  .arg(errorFor(wrappedTarget, wrapCode)));
+                return;
+            }
+            note(JournalEntry::Created, QCoreApplication::translate("Ooze", "Extraer"), wrappedTarget);
+            finish(true, QCoreApplication::translate("Ooze", "Extraído en %1").arg(PathUtils::displayName(wrapped)));
             return;
         }
 
@@ -2125,6 +2145,7 @@ public:
 private:
     QUrl m_base;
     QVector<QUrl> m_members;
+    bool m_wrap = false;
 };
 
 class JournalTask : public OperationTask
@@ -2393,11 +2414,11 @@ void FileOperations::extract(const QUrl &archive)
     m_pool.start(new ArchiveTask(this, archive));
 }
 
-void FileOperations::extractMembers(const QUrl &base, const QVector<QUrl> &members)
+void FileOperations::extractMembers(const QUrl &base, const QVector<QUrl> &members, bool wrapInFolder)
 {
     if (members.isEmpty())
         return;
-    m_pool.start(new ArchiveMembersTask(this, base, members));
+    m_pool.start(new ArchiveMembersTask(this, base, members, wrapInFolder));
 }
 
 bool FileOperations::busy() const

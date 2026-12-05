@@ -927,11 +927,17 @@ Window {
                 App.createFile(text)
             else if (root.promptMode === "image")
                 App.pasteImage(text)
+            else if (root.promptMode === "passphrase")
+                App.submitArchivePassphrase(text)
+            prompt.password = false
             root.promptMode = ""
             root.activeView.focusFirst()
         }
 
         onCancelled: {
+            if (root.promptMode === "passphrase")
+                App.cancelArchivePassphrase()
+            prompt.password = false
             root.promptMode = ""
             root.activeView.focusFirst()
         }
@@ -959,6 +965,13 @@ Window {
 
     Connections {
         target: App
+
+        function onArchivePassphraseRequested(archiveName) {
+            root.openMenu = ""
+            root.promptMode = "passphrase"
+            prompt.password = true
+            prompt.open(qsTr("Contraseña de «%1»").arg(archiveName), "", qsTr("Aceptar"))
+        }
 
         function onConflictRequested(info) {
             conflictDialog.open(info)

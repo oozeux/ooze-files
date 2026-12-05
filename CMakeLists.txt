@@ -129,6 +129,9 @@ qt_add_executable(ooze-files
     src/app/ThumbnailProvider.cpp
     src/app/PdfPreviewProvider.h
     src/app/PdfPreviewProvider.cpp
+    src/app/PreviewRenderers.h
+    src/app/FolderCoverProvider.h
+    src/app/FolderCoverProvider.cpp
     src/app/Tools.h
     src/app/Tools.cpp
     src/app/SearchModel.h

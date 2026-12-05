@@ -5,6 +5,7 @@
 #include "app/I18n.h"
 #include "app/IconTheme.h"
 #include "app/Logging.h"
+#include "app/FolderCoverProvider.h"
 #include "app/PdfPreviewProvider.h"
 #include "app/SearchModel.h"
 #include "app/SingleInstance.h"
@@ -243,6 +244,7 @@ int main(int argc, char *argv[])
                             new DragPreviewProvider(icons));
     engine.addImageProvider(QStringLiteral("thumbnails"), new ThumbnailProvider);
     engine.addImageProvider(QStringLiteral("previews"), new PdfPreviewProvider);
+    engine.addImageProvider(QStringLiteral("foldercover"), new FolderCoverProvider);
     engine.loadFromModule("Ooze.Files", "Main");
 
     if (engine.rootObjects().isEmpty()) {

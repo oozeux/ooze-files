@@ -27,7 +27,17 @@ desactivar en Configuración › «Abrir archivos comprimidos dentro de Ooze».
 - Los enlaces simbólicos se crean al final y solo si su carpeta es normal; no se
   abren enlaces internos.
 
-Límites: sin contraseñas (se avisa), sin escribir ni copiar/pegar ni arrastrar
+## Contraseñas (solo ZIP)
+
+Los nombres de un ZIP cifrado son legibles, así que se navega sin contraseña. Al
+abrir o extraer un elemento cifrado aparece un diálogo; la clave se guarda solo
+en memoria mientras la app esté abierta (`ArchiveReader::setPassphrase`) y se
+reintenta la acción. «Extraer todo aquí» en un ZIP cifrado extrae a una carpeta
+con el nombre del archivo. 7z y RAR cifrados muestran un aviso (libarchive no
+los descifra). «Extraer aquí» sobre el `.zip` en disco sigue usando `unzip` y no
+pide contraseña.
+
+Límites: sin contraseñas en 7z/RAR, sin escribir ni copiar/pegar ni arrastrar
 desde dentro, sin archivos anidados, sin vigilancia de cambios. Los nombres no
 UTF-8 en zip antiguos pueden verse con caracteres erróneos.
 

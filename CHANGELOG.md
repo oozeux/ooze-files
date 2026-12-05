@@ -13,6 +13,8 @@
 - Migas de pan con icono para el archivo y último elemento resaltado; la barra de estado indica «solo lectura».
 - Barra lateral: elemento activo con barra de acento y fondo suave, cabeceras más legibles.
 - Discos: insignia de desmontado (hueca con guion) y de montado (punto de acento).
+- Contraseñas en ZIP: diálogo al abrir o extraer elementos cifrados; la clave solo vive en memoria.
+- Portada en las carpetas de la cuadrícula (imagen, vídeo, PDF o AppImage). Ver [docs/preview.md](docs/preview.md).
 - Nueva dependencia de compilación y ejecución: `libarchive` ≥ 3.4. Prueba nueva: `tst_archivevfs`.
 
 - Los iconos de AppImage ya no requieren `unsquashfs`: si falta, se extraen con `7zz`/`7z`/`7za` (paquete `7zip`,

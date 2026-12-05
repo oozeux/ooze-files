@@ -161,3 +161,12 @@ Los vídeos usan `image://thumbnails/<url>`:
 
 La generación es perezosa: solo se pide para delegados visibles o para la vista
 previa abierta. No hay sondeos ni regeneración periódica.
+
+## Portada en carpetas
+
+En la cuadrícula, una carpeta local muestra sobre su icono la portada del primer
+elemento que se pueda previsualizar, por prioridad: imagen, vídeo, PDF y
+AppImage (por orden alfabético, hasta 400 entradas y 3 intentos por tipo).
+`FolderCoverProvider` (`image://foldercover/<url>`) la genera en 2 hilos; reutiliza
+la caché de miniaturas de vídeo y PDF y se activa con la opción de miniaturas. El
+vídeo necesita `ffmpeg` y el PDF `pdftoppm`; sin ellos esos tipos se omiten.

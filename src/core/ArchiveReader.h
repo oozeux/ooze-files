@@ -38,6 +38,10 @@ struct ExtractRequest
 
 void forget(const QByteArray &archivePath);
 
+void setPassphrase(const QByteArray &archivePath, const QString &passphrase);
+
+[[nodiscard]] bool takePassphraseRequest();
+
 [[nodiscard]] qint64 totalSize(const ArchiveIndex::Index &index, const QVector<QByteArray> &members);
 
 bool extractMembers(const ExtractRequest &request, CancelToken *token,

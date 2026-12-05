@@ -1,5 +1,6 @@
 #include "app/ThumbnailProvider.h"
 
+#include "app/PreviewRenderers.h"
 #include "core/ThumbnailCache.h"
 
 #include <QDir>
@@ -253,6 +254,11 @@ QString localPathFromId(const QString &id)
 }
 
 } // namespace
+
+QImage renderVideoThumbnail(const QString &path, int side, const std::atomic_bool &cancelled)
+{
+    return generateThumbnail(path, side, cancelled);
+}
 
 ThumbnailProvider::ThumbnailProvider(int maxThreads)
 {

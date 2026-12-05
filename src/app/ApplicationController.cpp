@@ -5,6 +5,7 @@
 #include "app/TabListModel.h"
 #include "core/Archive.h"
 #include "core/ArchiveOpener.h"
+#include "core/ArchiveReader.h"
 #include "core/Devices.h"
 #include "core/DirectoryLoader.h"
 #include "core/FileListModel.h"
@@ -93,6 +94,19 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
     connect(m_archiveOpener, &ArchiveOpener::failed, this, [this](const QString &message) {
         setStatus(message);
         emit errorOccurred(message);
+    });
+    connect(m_archiveOpener, &ArchiveOpener::passphraseRequired, this, [this](const QUrl &member) {
+        QByteArray archivePath;
+        if (!PathUtils::parseArchiveUrl(member, &archivePath, nullptr))
+            return;
+        m_pendingOpen = member;
+        m_pendingMembers.clear();
+        setStatus(tr("Contraseña necesaria"));
+        emit archivePassphraseRequested(PathUtils::displayName(archivePath.mid(archivePath.lastIndexOf('/') + 1)));
+    });
+    connect(m_operations, &FileOperations::archivePassphraseRequested, this, [this](const QString &path) {
+        m_pendingOpen = QUrl();
+        emit archivePassphraseRequested(QFileInfo(path).fileName());
     });
     connect(m_config, &Config::openArchivesInsideChanged,
             this, &ApplicationController::openArchivesInsideChanged);
@@ -1843,8 +1857,37 @@ void ApplicationController::extractSelectionHere()
     if (members.isEmpty())
         return;
 
-    m_operations->extractMembers(m_activeTab->currentUrl(), members);
+    m_pendingOpen = QUrl();
+    m_pendingBase = m_activeTab->currentUrl();
+    m_pendingMembers = members;
+    m_pendingWrap = false;
+    m_operations->extractMembers(m_pendingBase, members);
     setStatus(tr("Extrayendo…"));
+}
+
+void ApplicationController::submitArchivePassphrase(const QString &passphrase)
+{
+    QByteArray archivePath;
+    const QUrl source = m_pendingOpen.isValid() ? m_pendingOpen : m_pendingBase;
+    if (!PathUtils::parseArchiveUrl(source, &archivePath, nullptr))
+        return;
+
+    ArchiveReader::setPassphrase(archivePath, passphrase);
+
+    if (m_pendingOpen.isValid()) {
+        const QUrl member = std::exchange(m_pendingOpen, QUrl());
+        m_archiveOpener->open(member);
+    } else if (!m_pendingMembers.isEmpty()) {
+        m_operations->extractMembers(m_pendingBase, m_pendingMembers, m_pendingWrap);
+        setStatus(tr("Extrayendo…"));
+    }
+}
+
+void ApplicationController::cancelArchivePassphrase()
+{
+    m_pendingOpen = QUrl();
+    m_pendingMembers.clear();
+    setStatus({});
 }
 
 void ApplicationController::extractArchiveHere()
@@ -1855,6 +1898,37 @@ void ApplicationController::extractArchiveHere()
     QByteArray archivePath;
     if (!PathUtils::parseArchiveUrl(m_activeTab->currentUrl(), &archivePath, nullptr))
         return;
+
+    if (archivePath.toLower().endsWith(".zip")) {
+        const ArchiveReader::IndexPtr index = ArchiveReader::loadIndex(archivePath, nullptr, nullptr);
+        if (index) {
+            bool encrypted = false;
+            for (const ArchiveIndex::Node &node : index->nodes()) {
+                if (node.encrypted) {
+                    encrypted = true;
+                    break;
+                }
+            }
+
+            QVector<QUrl> members;
+            if (const std::vector<int> *roots = index->children(std::string())) {
+                for (const int child : *roots) {
+                    members.append(PathUtils::archiveUrl(
+                        archivePath, ArchiveReader::fromStd(index->nodes()[std::size_t(child)].path)));
+                }
+            }
+
+            if (encrypted && !members.isEmpty()) {
+                m_pendingOpen = QUrl();
+                m_pendingBase = PathUtils::archiveUrl(archivePath);
+                m_pendingMembers = members;
+                m_pendingWrap = true;
+                m_operations->extractMembers(m_pendingBase, members, true);
+                setStatus(tr("Extrayendo…"));
+                return;
+            }
+        }
+    }
 
     m_operations->extract(PathUtils::fromLocalBytes(archivePath));
     setStatus(tr("Extrayendo…"));

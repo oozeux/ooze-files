@@ -4,6 +4,7 @@
 
 #include <QCoreApplication>
 #include <QList>
+#include <QHash>
 #include <QMutex>
 #include <QMutexLocker>
 
@@ -60,6 +61,11 @@ struct CacheEntry
 
 QMutex g_cacheMutex;
 std::list<CacheEntry> g_cache;
+QMutex g_passphraseMutex;
+QHash<QByteArray, QByteArray> g_passphrases;
+thread_local bool t_needsPassphrase = false;
+thread_local bool t_zip = false;
+thread_local bool t_hasPassphrase = false;
 
 QString tr(const char *text)
 {
@@ -73,10 +79,17 @@ QString messageFor(struct archive *handle)
         return tr("No se pudo leer el archivo comprimido");
 
     const QString detail = QString::fromLocal8Bit(text);
-    if (detail.contains(QLatin1String("ncrypt"), Qt::CaseInsensitive)
+    const bool encrypted = detail.contains(QLatin1String("ncrypt"), Qt::CaseInsensitive)
         || detail.contains(QLatin1String("assphrase"), Qt::CaseInsensitive)
-        || detail.contains(QLatin1String("assword"), Qt::CaseInsensitive))
-        return tr("El archivo está cifrado; todavía no se admiten contraseñas");
+        || detail.contains(QLatin1String("assword"), Qt::CaseInsensitive)
+        || (t_hasPassphrase && detail.contains(QLatin1String("CRC"), Qt::CaseInsensitive));
+    if (encrypted) {
+        if (t_zip) {
+            t_needsPassphrase = true;
+            return tr("Contraseña necesaria o incorrecta");
+        }
+        return tr("El archivo está cifrado; solo se admiten contraseñas en archivos ZIP");
+    }
     if (detail.contains(QLatin1String("nrecognized"), Qt::CaseInsensitive))
         return tr("Formato de archivo comprimido no reconocido");
     return detail;
@@ -144,6 +157,21 @@ ReaderPtr openReader(const QByteArray &path, QString *error)
 
     archive_read_support_filter_all(reader.get());
     archive_read_support_format_all(reader.get());
+
+    t_needsPassphrase = false;
+    t_zip = path.toLower().endsWith(".zip");
+    t_hasPassphrase = false;
+    if (t_zip) {
+        QByteArray passphrase;
+        {
+            QMutexLocker lock(&g_passphraseMutex);
+            passphrase = g_passphrases.value(path);
+        }
+        if (!passphrase.isEmpty()) {
+            archive_read_add_passphrase(reader.get(), passphrase.constData());
+            t_hasPassphrase = true;
+        }
+    }
 
     if (archive_read_open_filename(reader.get(), path.constData(), kBlockSize) != ARCHIVE_OK) {
         *error = messageFor(reader.get());
@@ -253,6 +281,24 @@ bool writeData(struct archive *reader, const QByteArray &path, mode_t mode, qint
         return false;
     }
 
+    return true;
+}
+
+bool encryptionBlocked(struct archive_entry *entry, QString *error)
+{
+    if (archive_entry_is_encrypted(entry) == 0)
+        return false;
+
+    if (!t_zip) {
+        *error = tr("El archivo está cifrado; solo se admiten contraseñas en archivos ZIP");
+        return true;
+    }
+
+    if (t_hasPassphrase)
+        return false;
+
+    t_needsPassphrase = true;
+    *error = tr("Contraseña necesaria o incorrecta");
     return true;
 }
 
@@ -382,6 +428,22 @@ IndexPtr loadIndex(const QByteArray &archivePath, CancelToken *token, QString *e
     return result;
 }
 
+void setPassphrase(const QByteArray &archivePath, const QString &passphrase)
+{
+    QMutexLocker lock(&g_passphraseMutex);
+    if (passphrase.isEmpty())
+        g_passphrases.remove(archivePath);
+    else
+        g_passphrases.insert(archivePath, passphrase.toUtf8());
+}
+
+bool takePassphraseRequest()
+{
+    const bool value = t_needsPassphrase;
+    t_needsPassphrase = false;
+    return value;
+}
+
 void forget(const QByteArray &archivePath)
 {
     QMutexLocker lock(&g_cacheMutex);
@@ -460,10 +522,8 @@ bool extractMembers(const ExtractRequest &request, CancelToken *token,
         if (!relativeTo(base, path, &relativeText))
             continue;
 
-        if (archive_entry_is_encrypted(entry) != 0) {
-            *out = tr("El archivo está cifrado; todavía no se admiten contraseñas");
+        if (encryptionBlocked(entry, out))
             return false;
-        }
 
         const QByteArray relative = fromStd(relativeText);
         const QByteArray target = request.destination + '/' + relative;
@@ -579,10 +639,8 @@ bool extractFile(const QByteArray &archivePath, const QByteArray &member,
             return false;
         }
 
-        if (archive_entry_is_encrypted(entry) != 0) {
-            *out = tr("El archivo está cifrado; todavía no se admiten contraseñas");
+        if (encryptionBlocked(entry, out))
             return false;
-        }
 
         if (!writeData(reader.get(), partial, 0400, 0, token, nullptr, {}, out))
             return false;

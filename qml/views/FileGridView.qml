@@ -300,6 +300,41 @@ Item {
                 size: cell.isDir ? Theme.gridFolderSize : cell.mediaSize
             }
 
+            Rectangle {
+                id: coverFrame
+
+                readonly property real frameWidth: Theme.gridFolderSize * 0.58
+                readonly property real frameHeight: Theme.gridFolderSize * 0.42
+
+                visible: cover.status === Image.Ready
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                anchors.topMargin: cell.folderTop + Theme.gridFolderSize * 0.34
+                width: frameWidth
+                height: frameHeight
+                radius: 4
+                opacity: cell.contentOpacity
+                color: Theme.surface
+                border.width: 1
+                border.color: Theme.accentHairline
+
+                Image {
+                    id: cover
+
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    clip: true
+                    source: (App.thumbnails && cell.isDir && cell.url.indexOf("file:") === 0)
+                        ? "image://foldercover/" + encodeURIComponent(cell.url)
+                        : ""
+                    sourceSize.width: Theme.gridFolderSize * 2
+                    sourceSize.height: Theme.gridFolderSize * 2
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    smooth: true
+                }
+            }
+
             Image {
                 id: thumbnail
 

@@ -62,7 +62,7 @@ public:
     void compress(const QVector<QUrl> &sources, const QString &formatId,
                   const QString &baseName = QString());
     void extract(const QUrl &archive);
-    void extractMembers(const QUrl &base, const QVector<QUrl> &members);
+    void extractMembers(const QUrl &base, const QVector<QUrl> &members, bool wrapInFolder = false);
     void restoreTrashItems(const QVector<QUrl> &items);
     void deleteTrashItems(const QVector<QUrl> &items);
     void emptyTrash();
@@ -88,6 +88,7 @@ signals:
     void operationFinished(int action, bool success, const QString &message,
                            const QString &createdName, bool createdIsDirectory);
     void errorOccurred(const QString &message);
+    void archivePassphraseRequested(const QString &archivePath);
     void conflictRequested(const QVariantMap &info);
     void changeRecorded(int kind, const QString &label, const QStringList &firsts,
                         const QStringList &seconds);

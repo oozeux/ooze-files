@@ -7,6 +7,7 @@ Item {
     property string title: ""
     property string initialText: ""
     property string acceptLabel: qsTr("Aceptar")
+    property bool password: false
 
     signal accepted(string text)
     signal cancelled()
@@ -26,7 +27,7 @@ Item {
     }
 
     function accept() {
-        var value = input.text.trim()
+        var value = root.password ? input.text : input.text.trim()
         if (value.length === 0)
             return
         root.visible = false
@@ -101,6 +102,7 @@ Item {
                     selectionColor: Theme.accent
                     selectedTextColor: Theme.textOnAccent
                     selectByMouse: true
+                    echoMode: root.password ? TextInput.Password : TextInput.Normal
 
                     onAccepted: root.accept()
                     Keys.onEscapePressed: root.cancel()

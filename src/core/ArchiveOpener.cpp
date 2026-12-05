@@ -43,13 +43,14 @@ public:
         QString error;
         const QString path = extract(&error);
         const bool cancelled = m_token->isCancelled();
+        const bool needs = ArchiveReader::takePassphraseRequest();
         ArchiveOpener *owner = m_owner;
         const quint64 serial = m_serial;
 
         QMetaObject::invokeMethod(
             owner,
-            [owner, serial, path, error, cancelled] {
-                owner->finishTask(serial, path, error, cancelled);
+            [owner, serial, path, error, cancelled, needs] {
+                owner->finishTask(serial, path, error, cancelled, needs);
             },
             Qt::QueuedConnection);
     }
@@ -158,6 +159,7 @@ void ArchiveOpener::open(const QUrl &member)
     m_token = std::make_shared<CancelToken>();
     ++m_serial;
     m_busy = true;
+    m_member = member;
 
     QByteArray inner;
     PathUtils::parseArchiveUrl(member, nullptr, &inner);
@@ -168,7 +170,7 @@ void ArchiveOpener::open(const QUrl &member)
 }
 
 void ArchiveOpener::finishTask(quint64 serial, const QString &path, const QString &error,
-                               bool cancelled)
+                               bool cancelled, bool needsPassphrase)
 {
     if (serial != m_serial)
         return;
@@ -176,6 +178,11 @@ void ArchiveOpener::finishTask(quint64 serial, const QString &path, const QStrin
     m_busy = false;
     if (cancelled)
         return;
+
+    if (needsPassphrase) {
+        emit passphraseRequired(m_member);
+        return;
+    }
 
     if (path.isEmpty()) {
         emit failed(error.isEmpty() ? translated("No se pudo abrir el archivo") : error);

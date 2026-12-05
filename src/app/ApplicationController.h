@@ -235,6 +235,8 @@ public slots:
     Q_INVOKABLE void extractRow(int row);
     Q_INVOKABLE void extractSelectionHere();
     Q_INVOKABLE void extractArchiveHere();
+    Q_INVOKABLE void submitArchivePassphrase(const QString &passphrase);
+    Q_INVOKABLE void cancelArchivePassphrase();
     Q_INVOKABLE bool addPlace(const QString &url);
     Q_INVOKABLE bool addPlaceForRow(int row);
     Q_INVOKABLE bool addCurrentFolderToPlaces();
@@ -356,6 +358,7 @@ signals:
     void openArchivesInsideChanged();
     void alwaysShowTabBarChanged();
     void errorOccurred(const QString &message);
+    void archivePassphraseRequested(const QString &archiveName);
     void conflictRequested(const QVariantMap &info);
     void confirmationRequested(const QString &id, const QString &title, const QString &message,
                                const QString &acceptLabel);
@@ -399,6 +402,10 @@ private:
 
     FileOperations *m_operations = nullptr;
     ArchiveOpener *m_archiveOpener = nullptr;
+    QUrl m_pendingOpen;
+    QUrl m_pendingBase;
+    QVector<QUrl> m_pendingMembers;
+    bool m_pendingWrap = false;
     TerminalLauncher *m_terminal = nullptr;
     ThemeStore *m_theme = nullptr;
     PortalSettings *m_portal = nullptr;
