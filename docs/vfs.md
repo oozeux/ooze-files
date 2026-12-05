@@ -11,6 +11,7 @@ el contrato común.
 | `file` | `LocalVfs` | carpetas locales |
 | `recent` | `RecentVfs` | lista de recientes, solo lectura (ver [recents.md](recents.md)) |
 | `trash` | `TrashVfs` | papelera freedesktop, solo lectura (ver [trash.md](trash.md)) |
+| `archive` | `ArchiveVfs` | contenido de archivos comprimidos, solo lectura (ver [archives.md](archives.md)) |
 
 Una ubicación virtual como `recent:///` no es un directorio: sus entradas llevan
 la ruta real del archivo en `path` y `url`, de modo que abrir, copiar, arrastrar
@@ -78,6 +79,9 @@ Reglas que todo backend debe cumplir:
 | `iconName` | nombre de icono freedesktop |
 | `suffix` | extensión en minúsculas |
 | `flags` | máscara de `VfsFlag` |
+
+Las entradas con `FlagPreStatted` ya traen tamaño, fecha, MIME e icono; el
+`DirectoryLoader` no lanza `StatTask` para ellas.
 
 ### `VfsFlag`
 
@@ -149,7 +153,7 @@ dentro de él.
 | `file` | POSIX | implementado |
 | `mtp`/`gphoto2` | gvfs | fase 5; listado y copia vía GIO |
 | `smb`/`sftp`/`dav` | gvfs | fase 5 |
-| `archive` | libarchive | fase 6; montaje virtual de solo lectura |
+| `archive` | libarchive | implementado (0.1.53) |
 
 La papelera (`trash://`) y los montajes se harán con GIO (`GFile`, `GVolumeMonitor`)
 en lugar de reimplementar `freedesktop.org` a mano.

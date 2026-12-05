@@ -4,6 +4,7 @@
 #include "app/TabController.h"
 #include "app/TabListModel.h"
 #include "core/Archive.h"
+#include "core/ArchiveOpener.h"
 #include "core/Devices.h"
 #include "core/DirectoryLoader.h"
 #include "core/FileListModel.h"
@@ -25,6 +26,7 @@
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QDateTime>
 #include <QFont>
@@ -34,6 +36,8 @@
 #include <QMimeData>
 #include <QMimeDatabase>
 #include <QStyleHints>
+#include <QRunnable>
+#include <QThreadPool>
 
 #include <QLoggingCategory>
 #include <QCoreApplication>
@@ -66,6 +70,7 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
     , m_loader(new DirectoryLoader(m_registry, this))
     , m_tabModel(new TabListModel(this))
     , m_operations(new FileOperations(this))
+    , m_archiveOpener(new ArchiveOpener(this))
     , m_terminal(new TerminalLauncher(this))
     , m_theme(new ThemeStore(this))
     , m_portal(new PortalSettings(this))
@@ -76,6 +81,22 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
     m_activeIndex = 0;
     m_activeTab->activate();
     rebuildTabModel();
+
+    connect(m_archiveOpener, &ArchiveOpener::started, this, [this](const QString &name) {
+        setStatus(tr("Extrayendo «%1»…").arg(name));
+    });
+    connect(m_archiveOpener, &ArchiveOpener::ready, this, [this](const QString &path) {
+        setStatus({});
+        if (!QDesktopServices::openUrl(QUrl::fromLocalFile(path)))
+            setStatus(QCoreApplication::translate("Ooze", "No hay ninguna aplicación para abrir este archivo"));
+    });
+    connect(m_archiveOpener, &ArchiveOpener::failed, this, [this](const QString &message) {
+        setStatus(message);
+        emit errorOccurred(message);
+    });
+    connect(m_config, &Config::openArchivesInsideChanged,
+            this, &ApplicationController::openArchivesInsideChanged);
+    QThreadPool::globalInstance()->start(QRunnable::create([] { ArchiveOpener::cleanStale(); }));
 
     connect(m_operations, &FileOperations::conflictRequested, this, [this](const QVariantMap &info) {
         QVariantMap details = info;
@@ -839,6 +860,21 @@ void ApplicationController::trashUrls(const QList<QUrl> &urls)
     setStatus(QCoreApplication::translate("Ooze", "Enviando a la papelera…"));
 }
 
+bool ApplicationController::inArchive() const
+{
+    return m_activeTab && PathUtils::isArchive(m_activeTab->currentUrl());
+}
+
+bool ApplicationController::openArchivesInside() const
+{
+    return m_config->openArchivesInside();
+}
+
+void ApplicationController::setOpenArchivesInside(bool enabled)
+{
+    m_config->setOpenArchivesInside(enabled);
+}
+
 bool ApplicationController::inRecents() const
 {
     return m_activeTab && m_activeTab->currentUrl().scheme() == QLatin1String("recent");
@@ -1050,8 +1086,14 @@ QString ApplicationController::terminalCommand() const
 void ApplicationController::goTo(const QString &url)
 {
     QUrl target(url);
-    if (target.scheme().isEmpty())
+    if (target.scheme().isEmpty()) {
         target = QUrl::fromLocalFile(url);
+        if (!QFileInfo::exists(url)) {
+            const QUrl inside = PathUtils::archiveUrlForLocalPath(QFile::encodeName(QDir::cleanPath(url)));
+            if (inside.isValid())
+                target = inside;
+        }
+    }
     goToUrl(target);
 }
 
@@ -1289,8 +1331,19 @@ void ApplicationController::openRow(int row)
         return;
     }
 
+    if (PathUtils::isArchive(url)) {
+        m_archiveOpener->open(url);
+        return;
+    }
+
     if (url.isLocalFile() && !QFileInfo(url.toLocalFile()).isReadable()) {
         setStatus(QCoreApplication::translate("Ooze", "No se puede abrir: no existe o no hay permiso de acceso"));
+        return;
+    }
+
+    if (url.isLocalFile() && m_config->openArchivesInside()
+        && Archive::isArchiveName(index.data(FileListModel::NameRole).toString())) {
+        m_activeTab->navigate(PathUtils::archiveUrl(PathUtils::toLocalBytes(PathUtils::normalized(url))), true);
         return;
     }
 
@@ -1777,6 +1830,36 @@ void ApplicationController::extractRow(int row)
     setStatus(tr("Extrayendo…"));
 }
 
+void ApplicationController::extractSelectionHere()
+{
+    if (!m_activeTab || !inArchive())
+        return;
+
+    QVector<QUrl> members;
+    const QVariantList entries = m_activeTab->selectedEntries();
+    for (const QVariant &value : entries)
+        members.append(QUrl(value.toMap().value(QStringLiteral("url")).toString()));
+
+    if (members.isEmpty())
+        return;
+
+    m_operations->extractMembers(m_activeTab->currentUrl(), members);
+    setStatus(tr("Extrayendo…"));
+}
+
+void ApplicationController::extractArchiveHere()
+{
+    if (!m_activeTab || !inArchive())
+        return;
+
+    QByteArray archivePath;
+    if (!PathUtils::parseArchiveUrl(m_activeTab->currentUrl(), &archivePath, nullptr))
+        return;
+
+    m_operations->extract(PathUtils::fromLocalBytes(archivePath));
+    setStatus(tr("Extrayendo…"));
+}
+
 void ApplicationController::undo()
 {
     if (m_undoBusy || !m_undo.canUndo())
@@ -1913,7 +1996,21 @@ QVariantMap ApplicationController::previewRow(int row) const
     if (!index.isValid())
         return {};
 
-    return FilePreview::describe(QUrl(index.data(FileListModel::UrlRole).toString()));
+    const QUrl url(index.data(FileListModel::UrlRole).toString());
+    QVariantMap info = FilePreview::describe(url);
+    if (PathUtils::isArchive(url)) {
+        const bool isDir = index.data(FileListModel::IsDirRole).toBool();
+        const QString mime = index.data(FileListModel::MimeRole).toString();
+        info.insert(QStringLiteral("name"), index.data(FileListModel::NameRole).toString());
+        if (isDir) {
+            info.insert(QStringLiteral("kind"), QStringLiteral("directory"));
+        } else {
+            info.insert(QStringLiteral("mime"), mime);
+            info.insert(QStringLiteral("mimeDescription"), QMimeDatabase().mimeTypeForName(mime).comment());
+            info.insert(QStringLiteral("sizeText"), PathUtils::formatSize(index.data(FileListModel::SizeRole).toLongLong()));
+        }
+    }
+    return info;
 }
 
 QVariantMap ApplicationController::previewRowWithSize(int row) const

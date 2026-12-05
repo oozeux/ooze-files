@@ -1,12 +1,12 @@
 # Maintainer: Ooze
 pkgname=ooze-files-git
-pkgver=0.1.52.r0.0000000
+pkgver=0.1.53.r0.0000000
 pkgrel=1
 pkgdesc='Administrador de archivos minimalista para Wayland (Qt 6/QML), version de git'
 arch=('x86_64' 'aarch64')
 url='https://github.com/oozeux/ooze-files'
 license=('GPL-3.0-or-later')
-depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland' 'glib2' 'hicolor-icon-theme')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland' 'glib2' 'libarchive' 'hicolor-icon-theme')
 makedepends=('git' 'cmake' 'ninja' 'qt6-tools')
 optdepends=('ffmpeg: posteres y miniaturas de video'
             'poppler: primera pagina de los PDF (pdftoppm)'

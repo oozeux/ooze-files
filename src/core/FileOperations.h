@@ -62,6 +62,7 @@ public:
     void compress(const QVector<QUrl> &sources, const QString &formatId,
                   const QString &baseName = QString());
     void extract(const QUrl &archive);
+    void extractMembers(const QUrl &base, const QVector<QUrl> &members);
     void restoreTrashItems(const QVector<QUrl> &items);
     void deleteTrashItems(const QVector<QUrl> &items);
     void emptyTrash();

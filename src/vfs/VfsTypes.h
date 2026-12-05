@@ -57,6 +57,8 @@ enum VfsFlag : quint32 {
     FlagSymlinkBroken = 1u << 4,
     FlagMountPoint = 1u << 5,
     FlagSymlinkDir = 1u << 6,
+    FlagPreStatted = 1u << 7,
+    FlagEncrypted = 1u << 8,
 };
 
 struct VfsCapabilities

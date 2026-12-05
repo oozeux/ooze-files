@@ -84,3 +84,7 @@ set_tests_properties(smoke-ui PROPERTIES
 
 set_tests_properties(pathutils config localfs proxy fileoperations watcher theme preview fileicons undo archive devices openwith controller tabs PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+qt_add_executable(tst_archivevfs unit/tst_archivevfs.cpp)
+target_link_libraries(tst_archivevfs PRIVATE ooze_core Qt6::Test)
+add_test(NAME archivevfs COMMAND tst_archivevfs)

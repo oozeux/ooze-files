@@ -335,12 +335,17 @@ void DirectoryLoader::onBatch(quint64 generation, QVector<VfsEntry> entries)
     items.reserve(entries.size());
     for (int i = 0; i < entries.size(); ++i) {
         const VfsEntry &entry = entries.at(i);
+        if (hasFlag(entry, FlagPreStatted))
+            continue;
         items.append(StatItem{base + i,
                               entry.path,
                               entry.id});
     }
 
     m_model->appendEntries(entries);
+    if (items.isEmpty())
+        return;
+
     ++m_statsPending;
     m_statPool.start(new StatTask(std::move(items), generation, m_token, m_signals));
 }
@@ -391,7 +396,7 @@ void DirectoryLoader::requestStats(quint64 generation)
 
     for (int row = 0; row < m_model->rowCount(); ++row) {
         const VfsEntry *entry = m_model->entryAt(row);
-        if (entry)
+        if (entry && !hasFlag(*entry, FlagPreStatted))
             items.append(StatItem{row, entry->path, entry->id});
     }
 

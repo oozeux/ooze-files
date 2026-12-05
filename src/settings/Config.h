@@ -35,6 +35,7 @@ class Config : public QObject
     Q_PROPERTY(bool restoreSession READ restoreSession WRITE setRestoreSession NOTIFY restoreSessionChanged)
     Q_PROPERTY(bool singleInstance READ singleInstance WRITE setSingleInstance NOTIFY singleInstanceChanged)
     Q_PROPERTY(bool alwaysShowTabBar READ alwaysShowTabBar WRITE setAlwaysShowTabBar NOTIFY alwaysShowTabBarChanged)
+    Q_PROPERTY(bool openArchivesInside READ openArchivesInside WRITE setOpenArchivesInside NOTIFY openArchivesInsideChanged)
 
 public:
     explicit Config(QObject *parent = nullptr);
@@ -123,6 +124,8 @@ public:
     void setRestoreSession(bool enabled);
     [[nodiscard]] bool singleInstance() const { return m_singleInstance; }
     void setSingleInstance(bool enabled);
+    [[nodiscard]] bool openArchivesInside() const { return m_openArchivesInside; }
+    void setOpenArchivesInside(bool enabled);
     void setPersistent(bool persistent) { m_persistent = persistent; }
 
     [[nodiscard]] bool alwaysShowTabBar() const { return m_alwaysShowTabBar; }
@@ -164,6 +167,7 @@ signals:
     void lastPathChanged();
     void restoreSessionChanged();
     void singleInstanceChanged();
+    void openArchivesInsideChanged();
     void alwaysShowTabBarChanged();
     void maxTabsChanged();
     void sessionChanged();
@@ -201,6 +205,7 @@ private:
     QString m_lastPath;
     bool m_restoreSession = true;
     bool m_singleInstance = false;
+    bool m_openArchivesInside = true;
     bool m_persistent = true;
     bool m_alwaysShowTabBar = false;
     int m_maxTabs = 16;

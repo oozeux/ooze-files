@@ -49,8 +49,9 @@ rechaza se muestra «No se obtuvo autorización para esta operación».
 ## Estado visual
 
 Los dispositivos sin montar se dibujan con icono y nombre atenuados
-(`Theme.inactiveOpacity`) y el nombre en cursiva, para distinguirlos de los
-montados, que además muestran el botón de expulsar.
+(`Theme.inactiveOpacity`), nombre en cursiva y una insignia hueca con un guion en
+la esquina del icono. Los montados llevan una insignia de acento y el botón de
+expulsar. El elemento activo se marca con una barra de acento y fondo suave.
 
 ## Lugares propios
 

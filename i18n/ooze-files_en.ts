@@ -956,6 +956,10 @@
         <source>Hay una operación en curso</source>
         <translation>An operation is already in progress</translation>
     </message>
+    <message>
+        <source>Extrayendo «%1»…</source>
+        <translation>Extracting “%1”…</translation>
+    </message>
 </context>
 <context>
     <name>BulkRenameDialog</name>
@@ -1667,6 +1671,10 @@
         <location filename="../qml/Main.qml" line="1"/>
         <source>Guardar</source>
         <translation>Save</translation>
+    </message>
+    <message>
+        <source>Extraer todo aquí</source>
+        <translation>Extract all here</translation>
     </message>
 </context>
 <context>
@@ -2608,6 +2616,58 @@
         <source>Captura %1</source>
         <translation>Screenshot %1</translation>
     </message>
+    <message>
+        <source>No se pudo iniciar el lector de archivos comprimidos</source>
+        <translation>Could not start the archive reader</translation>
+    </message>
+    <message>
+        <source>No se pudo leer el archivo comprimido</source>
+        <translation>Could not read the archive</translation>
+    </message>
+    <message>
+        <source>El archivo está cifrado; todavía no se admiten contraseñas</source>
+        <translation>The archive is encrypted; passwords are not supported yet</translation>
+    </message>
+    <message>
+        <source>Formato de archivo comprimido no reconocido</source>
+        <translation>Unrecognized archive format</translation>
+    </message>
+    <message>
+        <source>El archivo comprimido tiene demasiados elementos</source>
+        <translation>The archive has too many entries</translation>
+    </message>
+    <message>
+        <source>El elemento ya no está en el archivo comprimido</source>
+        <translation>The item is no longer in the archive</translation>
+    </message>
+    <message>
+        <source>Este elemento no es un archivo regular</source>
+        <translation>This item is not a regular file</translation>
+    </message>
+    <message>
+        <source>No se pueden abrir enlaces simbólicos dentro de un archivo comprimido</source>
+        <translation>Symbolic links inside an archive cannot be opened</translation>
+    </message>
+    <message>
+        <source>No se pudo crear la carpeta temporal</source>
+        <translation>Could not create the temporary folder</translation>
+    </message>
+    <message>
+        <source>No se pudo abrir el archivo</source>
+        <translation>Could not open the file</translation>
+    </message>
+    <message>
+        <source>No hay nada que extraer</source>
+        <translation>Nothing to extract</translation>
+    </message>
+    <message>
+        <source>%1 elementos extraídos</source>
+        <translation>%1 items extracted</translation>
+    </message>
+    <message>
+        <source> (%1 omitidos)</source>
+        <translation> (%1 skipped)</translation>
+    </message>
 </context>
 <context>
     <name>OpenWithDialog</name>
@@ -3324,6 +3384,18 @@
         <source>Versión</source>
         <translation>Version</translation>
     </message>
+    <message>
+        <source>Archivos comprimidos</source>
+        <translation>Archives</translation>
+    </message>
+    <message>
+        <source>Abrir archivos comprimidos dentro de Ooze</source>
+        <translation>Open archives inside Ooze</translation>
+    </message>
+    <message>
+        <source>Al abrir un .zip, .rar, .7z o .tar se navega por su contenido sin extraerlo. Si lo desactivas se usa la aplicación predeterminada del sistema.</source>
+        <translation>Opening a .zip, .rar, .7z or .tar browses its contents without extracting. If disabled, the system default application is used.</translation>
+    </message>
 </context>
 <context>
     <name>Sidebar</name>
@@ -3379,6 +3451,10 @@
         <location filename="../qml/panels/StatusBar.qml" line="42"/>
         <source>%1 elementos</source>
         <translation>%1 items</translation>
+    </message>
+    <message>
+        <source>Archivo comprimido · solo lectura</source>
+        <translation>Archive · read only</translation>
     </message>
 </context>
 <context>

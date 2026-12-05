@@ -103,9 +103,33 @@ Window {
         { id: "settings", label: qsTr("Configuración…"), hint: "Ctrl+," }
     ]
 
+    property var archiveContextItems: [
+        { id: "open", label: qsTr("Abrir"), enabled: App.selectionCount > 0 },
+        { id: "preview", label: qsTr("Vista previa"), hint: "Space", enabled: root.contextRow >= 0 },
+        { separator: true },
+        { id: "extractSelection", label: qsTr("Extraer aquí"), enabled: App.selectionCount > 0 },
+        { id: "extractAll", label: qsTr("Extraer todo aquí") },
+        { separator: true },
+        { id: "selectAll", label: qsTr("Seleccionar todo"), hint: "Ctrl+A", enabled: App.itemCount > 0 },
+        { id: "copyPath", label: qsTr("Copiar ruta"), enabled: App.selectionCount > 0 }
+    ]
+
+    property var archiveBackgroundItems: [
+        { id: "extractAll", label: qsTr("Extraer todo aquí") },
+        { separator: true },
+        { id: "selectAll", label: qsTr("Seleccionar todo"), hint: "Ctrl+A", enabled: App.itemCount > 0 },
+        { id: "copyPath", label: qsTr("Copiar ruta") },
+        { id: "reload", label: qsTr("Recargar"), hint: "F5" },
+        { separator: true },
+        { id: "settings", label: qsTr("Configuración…"), hint: "Ctrl+," }
+    ]
+
     property var contextMenuItems: {
         if (App.inTrash)
             return root.trashContextItems
+
+        if (App.inArchive)
+            return root.archiveContextItems
 
         var items = [{ id: "open", label: qsTr("Abrir"), enabled: App.selectionCount > 0 }]
 
@@ -183,7 +207,7 @@ Window {
         }
     }
 
-    property var backgroundMenuItems: App.inTrash ? root.trashBackgroundItems : root.defaultBackgroundMenuItems
+    property var backgroundMenuItems: App.inTrash ? root.trashBackgroundItems : (App.inArchive ? root.archiveBackgroundItems : root.defaultBackgroundMenuItems)
 
     property var defaultBackgroundMenuItems: [
         { id: "newFolder", label: qsTr("Nueva carpeta"), hint: "Ctrl+Shift+N", enabled: !App.inVirtualLocation },
@@ -235,6 +259,12 @@ Window {
         case "extract":
             if (root.contextRow >= 0)
                 App.extractRow(root.contextRow)
+            break
+        case "extractSelection":
+            App.extractSelectionHere()
+            break
+        case "extractAll":
+            App.extractArchiveHere()
             break
         case "showInFolder":
             if (root.contextRow >= 0)

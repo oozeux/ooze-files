@@ -125,6 +125,12 @@ void TabController::onStatsFinished()
 
 QString TabController::currentPath() const
 {
+    if (PathUtils::isArchive(m_currentUrl)) {
+        QByteArray archivePath;
+        QByteArray inner;
+        if (PathUtils::parseArchiveUrl(m_currentUrl, &archivePath, &inner))
+            return PathUtils::displayName(inner.isEmpty() ? archivePath : archivePath + '/' + inner);
+    }
     return m_currentUrl.isLocalFile() ? m_currentUrl.toLocalFile()
                                       : m_currentUrl.toDisplayString();
 }
@@ -136,6 +142,11 @@ QString TabController::title() const
 
     if (m_currentUrl.scheme() == QLatin1String("recent"))
         return QCoreApplication::translate("Ooze", "Recientes");
+
+    if (PathUtils::isArchive(m_currentUrl)) {
+        const QVariantList crumbs = PathUtils::breadcrumb(m_currentUrl);
+        return crumbs.last().toMap().value(QStringLiteral("name")).toString();
+    }
 
     if (m_currentUrl.scheme() == QLatin1String("trash")) {
         const QVariantList crumbs = PathUtils::breadcrumb(m_currentUrl);
@@ -658,7 +669,7 @@ QString TabController::dragUriList(int row) const
             urls = selectedUrlsInOrder();
         } else if (!rowUrl.isEmpty()) {
             const QUrl url(rowUrl);
-            if (url.isValid())
+            if (url.isValid() && url.isLocalFile())
                 urls.append(url);
         }
     }

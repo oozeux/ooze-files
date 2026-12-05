@@ -139,6 +139,7 @@ bool Config::save()
     behavior.insert(QStringLiteral("terminal"), m_terminalCommand);
     behavior.insert(QStringLiteral("lastPath"), m_lastPath);
     behavior.insert(QStringLiteral("singleInstance"), m_singleInstance);
+    behavior.insert(QStringLiteral("openArchivesInside"), m_openArchivesInside);
     behavior.insert(QStringLiteral("recentApps"), m_recentApps);
     root.insert(QStringLiteral("behavior"), behavior);
     root.insert(QStringLiteral("places"), m_customPlaces);
@@ -305,6 +306,8 @@ void Config::applyJson(const QVariantMap &map)
     m_lastPath = behavior.value(QStringLiteral("lastPath")).toString();
     if (behavior.contains(QStringLiteral("singleInstance")))
         m_singleInstance = behavior.value(QStringLiteral("singleInstance")).toBool();
+    if (behavior.contains(QStringLiteral("openArchivesInside")))
+        m_openArchivesInside = behavior.value(QStringLiteral("openArchivesInside")).toBool();
 
     m_recentApps.clear();
     const QVariantList recentApps = behavior.value(QStringLiteral("recentApps")).toList();
@@ -640,6 +643,15 @@ void Config::setSingleInstance(bool enabled)
         return;
     m_singleInstance = enabled;
     emit singleInstanceChanged();
+    scheduleSave();
+}
+
+void Config::setOpenArchivesInside(bool enabled)
+{
+    if (m_openArchivesInside == enabled)
+        return;
+    m_openArchivesInside = enabled;
+    emit openArchivesInsideChanged();
     scheduleSave();
 }
 

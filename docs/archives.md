@@ -2,8 +2,34 @@
 
 Documenta `src/core/Archive.{h,cpp}` y `ArchiveTask` en `FileOperations`.
 
-No se enlaza ninguna biblioteca de archivos: se usan las herramientas del
-sistema, y los formatos que no tienen herramienta instalada no se ofrecen.
+Comprimir y extraer completo usan las herramientas del sistema; los formatos sin
+herramienta instalada no se ofrecen. La navegación por dentro usa libarchive (ver
+más abajo).
+
+## Navegar dentro de un archivo
+
+Doble clic en un `.zip`, `.rar`, `.7z`, `.tar`, `.tar.gz/xz/zst/bz2` abre su
+contenido como una carpeta de solo lectura (ya no se delega en Ark). Se puede
+desactivar en Configuración › «Abrir archivos comprimidos dentro de Ooze».
+
+- URL: `archive:///ruta/al/archivo.zip?p=/carpeta/interna`. Sin `p` es la raíz.
+  Subir desde la raíz sale a la carpeta que contiene el archivo.
+  También se puede escribir `/ruta/archivo.zip/carpeta` en la barra de ruta.
+- Backend `ArchiveVfs` + `ArchiveReader` (libarchive ≥ 3.4, incluye RAR y RAR5).
+  La primera carga lee todo el archivo y guarda un índice en memoria (4 archivos
+  como máximo, invalidado por tamaño y fecha); entrar en carpetas es inmediato.
+- `ArchiveIndex` crea las carpetas implícitas y descarta rutas con `..`.
+- Abrir un archivo interno lo extrae a `~/.cache/ooze-files/archive-open/` (solo
+  lectura, sin bit de ejecución) y lo abre con la aplicación predeterminada. Se
+  limpia lo no usado en 3 días.
+- Menú contextual: «Extraer aquí» (selección, junto al archivo) y «Extraer todo
+  aquí». Lo extraído se puede deshacer.
+- Los enlaces simbólicos se crean al final y solo si su carpeta es normal; no se
+  abren enlaces internos.
+
+Límites: sin contraseñas (se avisa), sin escribir ni copiar/pegar ni arrastrar
+desde dentro, sin archivos anidados, sin vigilancia de cambios. Los nombres no
+UTF-8 en zip antiguos pueden verse con caracteres erróneos.
 
 ## Comprimir
 

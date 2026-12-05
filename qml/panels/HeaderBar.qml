@@ -105,7 +105,7 @@ Rectangle {
                         spacing: 0
 
                         Item {
-                            width: crumbLabel.implicitWidth + 14
+                            width: crumbContent.implicitWidth + 14
                             height: Theme.rowHeight
 
                             Rectangle {
@@ -117,13 +117,29 @@ Rectangle {
                                     : "transparent"
                             }
 
-                            Text {
-                                id: crumbLabel
+                            Row {
+                                id: crumbContent
                                 anchors.centerIn: parent
-                                text: crumbDelegate.modelData.name
-                                color: Theme.fg
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSize
+                                spacing: 5
+
+                                FileIcon {
+                                    visible: crumbDelegate.modelData.archive === true
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    icon: "package-x-generic"
+                                    tint: Theme.accent
+                                    tintStrength: 50
+                                    size: Theme.iconSize
+                                }
+
+                                Text {
+                                    id: crumbLabel
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: crumbDelegate.modelData.name
+                                    color: crumbDelegate.index === crumbRepeater.count - 1 ? Theme.fg : Theme.fgMuted
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSize
+                                    font.weight: crumbDelegate.index === crumbRepeater.count - 1 ? Font.Medium : Font.Normal
+                                }
                             }
 
                             HoverHandler {

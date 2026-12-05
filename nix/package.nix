@@ -4,6 +4,7 @@
 , ninja
 , pkg-config
 , glib
+, libarchive
 , qt6
 , ffmpeg
 , squashfsTools
@@ -12,7 +13,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "ooze-files";
-  version = "0.1.52";
+  version = "0.1.53";
 
   src = lib.cleanSourceWith {
     src = ../.;
@@ -36,6 +37,7 @@ stdenv.mkDerivation (finalAttrs: {
   buildInputs = [
     glib
     glib.dev
+    libarchive
     qt6.qtbase
     qt6.qtdeclarative
     qt6.qtwayland

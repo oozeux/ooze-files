@@ -17,6 +17,10 @@ QUrl normalized(const QUrl &url);
 
 QUrl parent(const QUrl &url);
 bool isVirtual(const QUrl &url);
+bool isArchive(const QUrl &url);
+QUrl archiveUrl(const QByteArray &archivePath, const QByteArray &inner = {});
+bool parseArchiveUrl(const QUrl &url, QByteArray *archivePath, QByteArray *inner);
+QUrl archiveUrlForLocalPath(const QByteArray &path);
 QString homeAbbreviated(const QByteArray &folder);
 
 QByteArray childBytes(const QByteArray &dir, const QByteArray &name);

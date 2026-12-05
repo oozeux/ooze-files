@@ -136,6 +136,14 @@ Rectangle {
         }
 
         Text {
+            text: qsTr("Archivo comprimido · solo lectura")
+            color: Theme.accent
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize - 1
+            visible: App.inArchive
+        }
+
+        Text {
             text: App.freeSpaceText
             color: Theme.fgMuted
             font.family: Theme.fontFamily

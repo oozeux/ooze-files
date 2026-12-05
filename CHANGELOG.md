@@ -2,6 +2,19 @@
 
 ## 0.1.53 Prebuild Fix & Test
 
+### Archivos comprimidos y barra lateral
+
+- Se puede navegar dentro de `.zip`, `.rar`, `.7z`, `.tar` y `.tar.*` como si fueran carpetas (solo lectura),
+  sin Ark. Nuevo backend `archive://` con libarchive (RAR y RAR5 incluidos). Ver
+  [docs/archives.md](docs/archives.md).
+- Abrir un archivo interno lo extrae a la caché y lo abre con la aplicación predeterminada.
+- Nuevas acciones «Extraer aquí» (selección) y «Extraer todo aquí» dentro de un archivo.
+- Nueva opción `behavior.openArchivesInside` (activa por defecto).
+- Migas de pan con icono para el archivo y último elemento resaltado; la barra de estado indica «solo lectura».
+- Barra lateral: elemento activo con barra de acento y fondo suave, cabeceras más legibles.
+- Discos: insignia de desmontado (hueca con guion) y de montado (punto de acento).
+- Nueva dependencia de compilación y ejecución: `libarchive` ≥ 3.4. Prueba nueva: `tst_archivevfs`.
+
 - Los iconos de AppImage ya no requieren `unsquashfs`: si falta, se extraen con `7zz`/`7z`/`7za` (paquete `7zip`,
   habitual en Arch). La detección de dependencias opcionales los trata como equivalentes.
 - «Reutilizar la ventana abierta» (`behavior.singleInstance`) pasa a estar desactivado por defecto.

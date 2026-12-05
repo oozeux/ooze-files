@@ -1,5 +1,7 @@
 #include "core/PathUtils.h"
 
+#include "core/Archive.h"
+
 #include <QDir>
 #include <QFileInfo>
 #include <QLocale>
@@ -66,6 +68,29 @@ QByteArray percentDecode(const QByteArray &encoded)
 
     return out;
 }
+
+QByteArray collapsedSegments(const QByteArray &path)
+{
+    QList<QByteArray> stack;
+    const QList<QByteArray> parts = path.split('/');
+    for (const QByteArray &part : parts) {
+        if (part.isEmpty() || part == ".")
+            continue;
+        if (part == "..") {
+            if (!stack.isEmpty())
+                stack.removeLast();
+            continue;
+        }
+        stack.append(part);
+    }
+    return stack.join('/');
+}
+
+QByteArray innerParent(const QByteArray &inner)
+{
+    const qsizetype slash = inner.lastIndexOf('/');
+    return slash < 0 ? QByteArray() : inner.left(slash);
+}
 }
 
 namespace PathUtils {
@@ -106,6 +131,14 @@ QString displayName(const QByteArray &bytes)
 
 QUrl normalized(const QUrl &url)
 {
+    if (url.scheme() == QLatin1String("archive")) {
+        QByteArray archivePath;
+        QByteArray inner;
+        if (!parseArchiveUrl(url, &archivePath, &inner))
+            return url;
+        return archiveUrl(archivePath, inner);
+    }
+
     if (!url.isLocalFile())
         return url;
 
@@ -136,6 +169,81 @@ bool isVirtual(const QUrl &url)
     return scheme == QLatin1String("recent") || scheme == QLatin1String("trash");
 }
 
+bool isArchive(const QUrl &url)
+{
+    return url.scheme() == QLatin1String("archive");
+}
+
+QUrl archiveUrl(const QByteArray &archivePath, const QByteArray &inner)
+{
+    const QByteArray cleanArchive = '/' + collapsedSegments(archivePath);
+    const QByteArray cleanInner = collapsedSegments(inner);
+
+    QByteArray encoded = "archive://";
+    encoded.append(percentEncode(cleanArchive));
+    if (!cleanInner.isEmpty()) {
+        encoded.append("?p=");
+        encoded.append(percentEncode('/' + cleanInner));
+    }
+
+    return QUrl::fromEncoded(encoded, QUrl::StrictMode);
+}
+
+bool parseArchiveUrl(const QUrl &url, QByteArray *archivePath, QByteArray *inner)
+{
+    if (!isArchive(url))
+        return false;
+
+    const QByteArray path = toLocalBytes(url);
+    if (path.isEmpty() || path == "/")
+        return false;
+
+    const QByteArray query = url.query(QUrl::FullyEncoded).toLatin1();
+    QByteArray value;
+    if (query.startsWith("p="))
+        value = percentDecode(query.mid(2));
+
+    if (archivePath)
+        *archivePath = '/' + collapsedSegments(path);
+    if (inner)
+        *inner = collapsedSegments(value);
+    return true;
+}
+
+QUrl archiveUrlForLocalPath(const QByteArray &path)
+{
+    const QByteArray clean = '/' + collapsedSegments(path);
+    const QList<QByteArray> parts = clean.split('/');
+
+    QByteArray prefix;
+    for (qsizetype i = 0; i < parts.size(); ++i) {
+        if (parts.at(i).isEmpty())
+            continue;
+        prefix.append('/');
+        prefix.append(parts.at(i));
+
+        QFileInfo info(QString::fromLocal8Bit(prefix));
+        if (info.isDir())
+            continue;
+        if (!info.isFile())
+            return {};
+        if (!Archive::isArchiveName(QString::fromUtf8(parts.at(i))))
+            return {};
+
+        QByteArray inner;
+        for (qsizetype j = i + 1; j < parts.size(); ++j) {
+            if (parts.at(j).isEmpty())
+                continue;
+            if (!inner.isEmpty())
+                inner.append('/');
+            inner.append(parts.at(j));
+        }
+        return archiveUrl(prefix, inner);
+    }
+
+    return {};
+}
+
 QString homeAbbreviated(const QByteArray &folder)
 {
     const QByteArray home = QDir::homePath().toUtf8();
@@ -150,6 +258,16 @@ QString homeAbbreviated(const QByteArray &folder)
 
 QUrl parent(const QUrl &url)
 {
+    if (isArchive(url)) {
+        QByteArray archivePath;
+        QByteArray inner;
+        if (!parseArchiveUrl(url, &archivePath, &inner))
+            return url;
+        if (inner.isEmpty())
+            return parent(fromLocalBytes(archivePath));
+        return archiveUrl(archivePath, innerParent(inner));
+    }
+
     if (url.scheme() == QLatin1String("recent"))
         return url;
 
@@ -195,6 +313,14 @@ QByteArray childBytes(const QByteArray &dir, const QByteArray &name)
 
 QUrl child(const QUrl &dir, const QByteArray &name)
 {
+    if (isArchive(dir)) {
+        QByteArray archivePath;
+        QByteArray inner;
+        if (!parseArchiveUrl(dir, &archivePath, &inner))
+            return dir;
+        return archiveUrl(archivePath, inner.isEmpty() ? name : inner + '/' + name);
+    }
+
     if (!dir.isLocalFile()) {
         QString base = dir.path();
         if (!base.endsWith('/'))
@@ -210,6 +336,26 @@ QUrl child(const QUrl &dir, const QByteArray &name)
 
 bool isSameOrAncestor(const QUrl &ancestor, const QUrl &url)
 {
+    if (isArchive(url) && ancestor.isLocalFile()) {
+        QByteArray archivePath;
+        if (!parseArchiveUrl(url, &archivePath, nullptr))
+            return false;
+        return isSameOrAncestor(ancestor, fromLocalBytes(archivePath));
+    }
+
+    if (isArchive(ancestor) && isArchive(url)) {
+        QByteArray archiveA;
+        QByteArray innerA;
+        QByteArray archiveB;
+        QByteArray innerB;
+        if (!parseArchiveUrl(ancestor, &archiveA, &innerA)
+            || !parseArchiveUrl(url, &archiveB, &innerB) || archiveA != archiveB)
+            return false;
+        if (innerA.isEmpty() || innerA == innerB)
+            return true;
+        return innerB.startsWith(innerA + '/');
+    }
+
     if (ancestor.scheme() != url.scheme())
         return false;
 
@@ -252,6 +398,33 @@ QVariantList breadcrumb(const QUrl &url)
             result.append(QVariantMap{
                 {QStringLiteral("name"), displayName(QByteArray::fromPercentEncoding(part))},
                 {QStringLiteral("url"), QUrl::fromEncoded("trash://" + accumulated).toString()}});
+        }
+        return result;
+    }
+
+    if (isArchive(url)) {
+        QByteArray archivePath;
+        QByteArray inner;
+        if (!parseArchiveUrl(url, &archivePath, &inner)) {
+            result.append(QVariantMap{{QStringLiteral("name"), url.toDisplayString()},
+                                      {QStringLiteral("url"), url.toString()}});
+            return result;
+        }
+
+        result = breadcrumb(fromLocalBytes(archivePath));
+        QVariantMap archiveCrumb = result.takeLast().toMap();
+        archiveCrumb.insert(QStringLiteral("url"), archiveUrl(archivePath).toString());
+        archiveCrumb.insert(QStringLiteral("archive"), true);
+        result.append(archiveCrumb);
+
+        QByteArray accumulated;
+        const QList<QByteArray> parts = inner.split('/');
+        for (const QByteArray &part : parts) {
+            if (part.isEmpty())
+                continue;
+            accumulated = accumulated.isEmpty() ? part : accumulated + '/' + part;
+            result.append(QVariantMap{{QStringLiteral("name"), displayName(part)},
+                                      {QStringLiteral("url"), archiveUrl(archivePath, accumulated).toString()}});
         }
         return result;
     }

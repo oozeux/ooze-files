@@ -26,6 +26,7 @@ pkgs.mkShell {
     qt.qttools
     pkgs.glib
     pkgs.glib.dev
+    pkgs.libarchive
     pkgs.ffmpeg
     pkgs.squashfsTools
     pkgs.poppler-utils

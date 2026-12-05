@@ -306,6 +306,7 @@ Item {
                 readonly property bool isImage: cell.mimeType.indexOf("image/") === 0
                 readonly property bool isVideo: cell.mimeType.indexOf("video/") === 0
                 readonly property bool wanted: App.thumbnails && !cell.isDir
+                    && cell.url.indexOf("file:") === 0
                     && (isImage || isVideo)
                     && cell.size > 0
                     && cell.size <= (isVideo ? 4 * 1024 * 1024 * 1024

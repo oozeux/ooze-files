@@ -911,6 +911,19 @@ Window {
                 }
 
                 Section {
+                    title: qsTr("Archivos comprimidos")
+
+                    ToggleOption {
+                        label: qsTr("Abrir archivos comprimidos dentro de Ooze")
+                        group: "openArchivesInside"
+                    }
+
+                    Hint {
+                        text: qsTr("Al abrir un .zip, .rar, .7z o .tar se navega por su contenido sin extraerlo. Si lo desactivas se usa la aplicación predeterminada del sistema.")
+                    }
+                }
+
+                Section {
                     title: qsTr("Terminal")
                     description: qsTr("Programa que se usa para «Abrir terminal aquí».")
 

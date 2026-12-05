@@ -1,6 +1,7 @@
 #include "vfs/VfsRegistry.h"
 
 #include "core/RecentFiles.h"
+#include "vfs/ArchiveVfs.h"
 #include "vfs/LocalVfs.h"
 #include "vfs/RecentVfs.h"
 #include "vfs/TrashVfs.h"
@@ -16,6 +17,9 @@ VfsRegistry::VfsRegistry(QObject *parent)
 
     auto *trash = new TrashVfs(this);
     m_backends.insert(trash->scheme(), trash);
+
+    auto *archive = new ArchiveVfs(this);
+    m_backends.insert(archive->scheme(), archive);
 }
 
 VfsRegistry::~VfsRegistry() = default;

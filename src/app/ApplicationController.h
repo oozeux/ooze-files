@@ -14,6 +14,7 @@
 
 class Config;
 class DirectoryLoader;
+class ArchiveOpener;
 class DeviceMonitor;
 class FileOperations;
 class PortalSettings;
@@ -58,6 +59,8 @@ class ApplicationController : public QObject
     Q_PROPERTY(bool canPaste READ canPaste NOTIFY clipboardChanged)
     Q_PROPERTY(bool inVirtualLocation READ inVirtualLocation NOTIFY currentUrlChanged)
     Q_PROPERTY(bool inRecents READ inRecents NOTIFY currentUrlChanged)
+    Q_PROPERTY(bool inArchive READ inArchive NOTIFY currentUrlChanged)
+    Q_PROPERTY(bool openArchivesInside READ openArchivesInside WRITE setOpenArchivesInside NOTIFY openArchivesInsideChanged)
     Q_PROPERTY(bool inTrash READ inTrash NOTIFY currentUrlChanged)
     Q_PROPERTY(QString virtualKind READ virtualKind NOTIFY currentUrlChanged)
     Q_PROPERTY(bool infoColumns READ infoColumns NOTIFY currentUrlChanged)
@@ -139,6 +142,9 @@ public:
     [[nodiscard]] bool canPaste() const;
     [[nodiscard]] bool inVirtualLocation() const;
     [[nodiscard]] bool inRecents() const;
+    [[nodiscard]] bool inArchive() const;
+    [[nodiscard]] bool openArchivesInside() const;
+    void setOpenArchivesInside(bool enabled);
     [[nodiscard]] bool inTrash() const;
     [[nodiscard]] QString virtualKind() const;
     [[nodiscard]] bool infoColumns() const;
@@ -227,6 +233,8 @@ public slots:
     Q_INVOKABLE QString suggestedArchiveName() const;
     Q_INVOKABLE QVariantMap archiveTarget(const QString &name, const QString &formatId) const;
     Q_INVOKABLE void extractRow(int row);
+    Q_INVOKABLE void extractSelectionHere();
+    Q_INVOKABLE void extractArchiveHere();
     Q_INVOKABLE bool addPlace(const QString &url);
     Q_INVOKABLE bool addPlaceForRow(int row);
     Q_INVOKABLE bool addCurrentFolderToPlaces();
@@ -345,6 +353,7 @@ signals:
     void imagePasteRequested(const QString &suggestedName);
     void restoreSessionChanged();
     void singleInstanceChanged();
+    void openArchivesInsideChanged();
     void alwaysShowTabBarChanged();
     void errorOccurred(const QString &message);
     void conflictRequested(const QVariantMap &info);
@@ -389,6 +398,7 @@ private:
     QVector<ClosedTab> m_closedTabs;
 
     FileOperations *m_operations = nullptr;
+    ArchiveOpener *m_archiveOpener = nullptr;
     TerminalLauncher *m_terminal = nullptr;
     ThemeStore *m_theme = nullptr;
     PortalSettings *m_portal = nullptr;

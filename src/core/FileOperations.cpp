@@ -3,6 +3,7 @@
 #include "core/FileOperations.h"
 
 #include "core/Archive.h"
+#include "core/ArchiveReader.h"
 #include "core/PathUtils.h"
 #include "core/TrashService.h"
 
@@ -2008,6 +2009,124 @@ private:
     bool m_extract = false;
 };
 
+class ArchiveMembersTask : public OperationTask
+{
+public:
+    ArchiveMembersTask(FileOperations *owner, QUrl base, QVector<QUrl> members)
+        : OperationTask(owner, FileOperations::Extract)
+        , m_base(std::move(base))
+        , m_members(std::move(members))
+    {
+    }
+
+    void run() override
+    {
+        start(QCoreApplication::translate("Ooze", "Extrayendo…"));
+
+        QByteArray archivePath;
+        QByteArray baseInner;
+        if (!PathUtils::parseArchiveUrl(m_base, &archivePath, &baseInner)) {
+            finish(false, QCoreApplication::translate("Ooze", "No es un archivo comprimido conocido"));
+            return;
+        }
+
+        QVector<QByteArray> members;
+        for (const QUrl &url : std::as_const(m_members)) {
+            QByteArray memberArchive;
+            QByteArray inner;
+            if (PathUtils::parseArchiveUrl(url, &memberArchive, &inner) && memberArchive == archivePath
+                && !inner.isEmpty())
+                members.append(inner);
+        }
+
+        if (members.isEmpty()) {
+            finish(false, QCoreApplication::translate("Ooze", "No hay nada que extraer"));
+            return;
+        }
+
+        QString error;
+        const ArchiveReader::IndexPtr index = ArchiveReader::loadIndex(archivePath, nullptr, &error);
+        if (!index) {
+            finish(false, QCoreApplication::translate("Ooze", "No se pudo extraer: %1").arg(error));
+            return;
+        }
+
+        const qint64 total = ArchiveReader::totalSize(*index, members);
+        const QByteArray directory = parentPath(archivePath);
+        const QByteArray staging = temporaryPath(directory);
+
+        if (::mkdir(staging.constData(), 0755) != 0) {
+            finish(false, errorFor(staging, errno));
+            return;
+        }
+
+        ArchiveReader::ExtractRequest request;
+        request.archivePath = archivePath;
+        request.members = members;
+        request.base = baseInner;
+        request.destination = staging;
+
+        int skipped = 0;
+        const bool extracted = ArchiveReader::extractMembers(
+            request, nullptr, [this, total](qint64 done) { percent(done, total); }, &skipped, &error);
+
+        if (!extracted) {
+            discardEntry(staging);
+            finish(false, QCoreApplication::translate("Ooze", "No se pudo extraer: %1").arg(error));
+            return;
+        }
+
+        QList<QByteArray> names;
+        if (DIR *dir = ::opendir(staging.constData())) {
+            while (struct dirent *entry = ::readdir(dir)) {
+                const QByteArray name(entry->d_name);
+                if (name != "." && name != "..")
+                    names.append(name);
+            }
+            ::closedir(dir);
+        }
+
+        QByteArray lastName;
+        int placed = 0;
+        for (const QByteArray &name : std::as_const(names)) {
+            const QByteArray source = PathUtils::childBytes(staging, name);
+            struct stat st {};
+            const bool isDirectory = ::lstat(source.constData(), &st) == 0 && S_ISDIR(st.st_mode);
+
+            QByteArray finalName = name;
+            if (pathExists(PathUtils::childBytes(directory, finalName)))
+                finalName = uniqueName(directory, finalName, isDirectory);
+
+            const QByteArray target = PathUtils::childBytes(directory, finalName);
+            int code = 0;
+            if (!renameNoReplace(source, target, &code)) {
+                discardEntry(staging);
+                finish(false, QCoreApplication::translate("Ooze", "No se pudo extraer: %1")
+                                  .arg(errorFor(target, code)));
+                return;
+            }
+
+            note(JournalEntry::Created, QCoreApplication::translate("Ooze", "Extraer"), target);
+            lastName = finalName;
+            ++placed;
+        }
+
+        ::rmdir(staging.constData());
+
+        QString message = placed == 1
+            ? QCoreApplication::translate("Ooze", "Extraído en %1").arg(PathUtils::displayName(lastName))
+            : QCoreApplication::translate("Ooze", "%1 elementos extraídos").arg(placed);
+        if (skipped > 0)
+            message += QCoreApplication::translate("Ooze", " (%1 omitidos)").arg(skipped);
+
+        finish(true, message);
+    }
+
+private:
+    QUrl m_base;
+    QVector<QUrl> m_members;
+};
+
 class JournalTask : public OperationTask
 {
 public:
@@ -2272,6 +2391,13 @@ QString FileOperations::archiveTargetName(const QVector<QUrl> &sources, const QS
 void FileOperations::extract(const QUrl &archive)
 {
     m_pool.start(new ArchiveTask(this, archive));
+}
+
+void FileOperations::extractMembers(const QUrl &base, const QVector<QUrl> &members)
+{
+    if (members.isEmpty())
+        return;
+    m_pool.start(new ArchiveMembersTask(this, base, members));
 }
 
 bool FileOperations::busy() const

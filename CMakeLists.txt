@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(ooze-files
-    VERSION 0.1.52
+    VERSION 0.1.53
     DESCRIPTION "Administrador de archivos minimalista para Wayland"
     HOMEPAGE_URL "https://github.com/oozeux/ooze-files"
     LANGUAGES CXX
@@ -18,13 +18,12 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(OOZE_FILES_WITH_ARCHIVES "Soporte de archivos comprimidos (fase futura)" OFF)
 option(OOZE_FILES_WITH_REMOTE "Backends remotos vía gvfs (fase futura)" OFF)
 option(OOZE_FILES_WITH_UDISKS "Detalles de dispositivos vía UDisks2 (fase futura)" OFF)
 option(OOZE_FILES_WITH_XDG_THUMBNAILERS "Miniaturas externas (fase futura)" OFF)
 option(OOZE_FILES_BUILD_TESTS "Compilar tests" ON)
 
-foreach(reserved_feature ARCHIVES REMOTE UDISKS XDG_THUMBNAILERS)
+foreach(reserved_feature REMOTE UDISKS XDG_THUMBNAILERS)
     if(OOZE_FILES_WITH_${reserved_feature})
         message(FATAL_ERROR
             "OOZE_FILES_WITH_${reserved_feature} corresponde a una fase no implementada todavía")
@@ -36,6 +35,7 @@ include(GNUInstallDirs)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick DBus Svg LinguistTools)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0 gio-unix-2.0)
+pkg_check_modules(LIBARCHIVE REQUIRED IMPORTED_TARGET libarchive>=3.4)
 qt_standard_project_setup(REQUIRES 6.5)
 
 if(Qt6_VERSION VERSION_GREATER_EQUAL 6.8)
@@ -62,6 +62,12 @@ qt_add_library(ooze_core STATIC
     src/core/Devices.cpp
     src/core/Archive.h
     src/core/Archive.cpp
+    src/core/ArchiveIndex.h
+    src/core/ArchiveIndex.cpp
+    src/core/ArchiveReader.h
+    src/core/ArchiveReader.cpp
+    src/core/ArchiveOpener.h
+    src/core/ArchiveOpener.cpp
     src/core/UndoStack.h
     src/core/UndoStack.cpp
     src/core/FileOperations.h
@@ -95,10 +101,12 @@ qt_add_library(ooze_core STATIC
     src/vfs/RecentVfs.cpp
     src/vfs/TrashVfs.h
     src/vfs/TrashVfs.cpp
+    src/vfs/ArchiveVfs.h
+    src/vfs/ArchiveVfs.cpp
 )
 
 target_include_directories(ooze_core PUBLIC src)
-target_link_libraries(ooze_core PUBLIC Qt6::Core Qt6::Gui Qt6::DBus Qt6::Svg PkgConfig::GIO)
+target_link_libraries(ooze_core PUBLIC Qt6::Core Qt6::Gui Qt6::DBus Qt6::Svg PkgConfig::GIO PkgConfig::LIBARCHIVE)
 target_compile_definitions(ooze_core PUBLIC
     OOZE_FILES_VERSION="${PROJECT_VERSION}"
     OOZE_FILES_HOMEPAGE="${PROJECT_HOMEPAGE_URL}")
