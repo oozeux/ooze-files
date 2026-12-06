@@ -307,6 +307,7 @@ public slots:
     Q_INVOKABLE int rowForName(const QString &name) const;
 
     void handleExternalOpen(const QUrl &url, bool select);
+    void openLocation(const QUrl &folder, const QString &selectName, bool replaceActive);
 
 signals:
     void filesChanged();

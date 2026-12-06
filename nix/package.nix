@@ -53,6 +53,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   cmakeFlags = [
     "-DOOZE_FILES_BUILD_TESTS=OFF"
+    "-DOOZE_FILES_INSTALL_DBUS_SERVICE=ON"
     "-DCMAKE_BUILD_TYPE=Release"
   ];
 

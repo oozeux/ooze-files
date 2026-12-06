@@ -371,6 +371,9 @@ Uso: ooze-files [opciones] [ruta]
 
 Notas:
 
+- `--dbus-activated` es una opción interna, oculta en `--help`, que usa el servicio
+  de `org.freedesktop.FileManager1`: no restaura la sesión y la primera petición
+  reemplaza la pestaña inicial.
 - `-v` es la versión de Qt; el registro detallado es `--debug`, sin atajo, para
   no colisionar.
 - Si la ruta es un archivo, se abre su carpeta y se selecciona.
@@ -401,6 +404,7 @@ El registro se controla con `QT_LOGGING_RULES`, por ejemplo
 | Opción | Por defecto | Estado |
 | --- | --- | --- |
 | `OOZE_FILES_BUILD_TESTS` | `ON` | compila `tests/` |
+| `OOZE_FILES_INSTALL_DBUS_SERVICE` | `OFF` | instala `share/dbus-1/services/org.freedesktop.FileManager1.service`; ver [filemanager1.md](filemanager1.md) |
 | `OOZE_FILES_WITH_ARCHIVES` | `OFF` | reservada para libarchive; activarla aborta la configuración |
 | `OOZE_FILES_WITH_REMOTE` | `OFF` | reservada para gvfs/MTP |
 | `OOZE_FILES_WITH_UDISKS` | `OFF` | reservada para detalles avanzados de UDisks2 |

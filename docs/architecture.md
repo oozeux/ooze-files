@@ -55,6 +55,7 @@ src/core/               lógica sin QML
   Archive               formatos y comandos de compresión y extracción
   Devices               parser de UDisks2 y DeviceMonitor (D-Bus del sistema)
   TerminalLauncher      detección y lanzamiento de terminal
+  FileManagerService    org.freedesktop.FileManager1 en el bus de sesión (ver docs/filemanager1.md)
   CancelToken           cancelación cooperativa
 
 src/vfs/                contrato y backends
@@ -291,6 +292,10 @@ gdbus call --session --dest org.ooze.Files \
   --object-path /org/ooze/Files \
   --method org.ooze.Files.OpenAndSelect "file:///home/ana/nota.txt"
 ```
+
+Además, el propietario de `org.ooze.Files` exporta `org.freedesktop.FileManager1`
+(`ShowFolders`, `ShowItems`, `ShowItemProperties`) para que «Mostrar en carpeta» de
+otras aplicaciones llegue a Ooze Files. Ver [filemanager1.md](filemanager1.md).
 
 `NewTab` abre una pestaña nueva en la instancia existente; si el arranque en frío
 recibe `-t`, simplemente abre la primera pestaña, porque `-t` solo añade pestañas

@@ -174,7 +174,11 @@ instalar; solo funciona desde la carpeta donde se compiló.
 ## Qué se instala
 
 `bin/ooze-files`, `share/applications/ooze-files.desktop` y
-`share/icons/hicolor/scalable/apps/ooze-files.svg`. Las rutas salen de
+`share/icons/hicolor/scalable/apps/ooze-files.svg`. Con
+`-DOOZE_FILES_INSTALL_DBUS_SERVICE=ON` también
+`share/dbus-1/services/org.freedesktop.FileManager1.service`, desactivado por
+defecto porque Nautilus y Dolphin instalan un archivo con ese mismo nombre (ver
+[filemanager1.md](filemanager1.md)). Las rutas salen de
 `GNUInstallDirs`, incluido explícitamente en `CMakeLists.txt`.
 
 ## Fallos de pruebas en una distribución

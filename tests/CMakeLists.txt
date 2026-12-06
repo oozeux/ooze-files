@@ -88,3 +88,7 @@ set_tests_properties(pathutils config localfs proxy fileoperations watcher theme
 qt_add_executable(tst_archivevfs unit/tst_archivevfs.cpp)
 target_link_libraries(tst_archivevfs PRIVATE ooze_core Qt6::Test)
 add_test(NAME archivevfs COMMAND tst_archivevfs)
+
+qt_add_executable(tst_filemanagerservice unit/tst_filemanagerservice.cpp)
+target_link_libraries(tst_filemanagerservice PRIVATE ooze_core Qt6::Test)
+add_test(NAME filemanagerservice COMMAND tst_filemanagerservice)

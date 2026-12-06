@@ -70,6 +70,11 @@ del mismo usuario puede invocarlo. Por eso:
   muestra como error, sin abrir nada;
 - `NewWindow`/`NewTab` no crean procesos nuevos desde el bus.
 
+El servicio `org.freedesktop.FileManager1` (ver [filemanager1.md](filemanager1.md))
+sigue las mismas reglas: solo recibe URI, descarta las inválidas o inexistentes,
+limita a 16 destinos por llamada y pide el nombre sin permitir reemplazo, de modo
+que no desplaza a otro gestor en marcha.
+
 No se usa D-Bus del sistema ni se solicita ningún nombre privilegiado.
 
 ## Configuración

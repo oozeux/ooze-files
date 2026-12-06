@@ -1,5 +1,20 @@
 # Novedades por versión
 
+## Sin publicar
+
+### Gestor de archivos del sistema
+
+- Nuevo servicio `org.freedesktop.FileManager1` (`ShowFolders`, `ShowItems`, `ShowItemProperties`) en el bus de
+  sesión. Las aplicaciones que ofrecen «Mostrar en carpeta» o «Abrir ubicación» (navegadores, Electron, Telegram,
+  Steam, el portal de Flatpak) ahora llegan a Ooze Files. Se abre una pestaña por carpeta, se reutiliza la que ya
+  esté en esa carpeta y se selecciona el elemento. Ver [docs/filemanager1.md](docs/filemanager1.md).
+- El nombre se pide sin permitir reemplazo: si otro gestor ya lo tiene, Ooze Files no lo desplaza.
+- Activación por D-Bus: con Ooze Files cerrado, la llamada lo arranca (`--dbus-activated`, opción interna).
+- `install-desktop.sh --set-default` instala también el servicio D-Bus en `~/.local/share/dbus-1/services`;
+  `--uninstall` lo elimina.
+- Nueva opción de CMake `OOZE_FILES_INSTALL_DBUS_SERVICE` (`OFF` por defecto; activa en el paquete de Nix).
+- Nueva clase `FileManagerService` (`src/core`), `ApplicationController::openLocation` y prueba `tst_filemanagerservice`.
+
 ## 0.1.53 Prebuild Fix & Test
 
 ### Archivos comprimidos y barra lateral

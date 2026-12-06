@@ -2343,6 +2343,39 @@ void ApplicationController::handleExternalOpen(const QUrl &url, bool select)
     m_activeTab->start(target, selectName);
 }
 
+void ApplicationController::openLocation(const QUrl &folder, const QString &selectName,
+                                         bool replaceActive)
+{
+    if (!m_activeTab || !folder.isValid())
+        return;
+
+    if (replaceActive) {
+        m_activeTab->start(folder, selectName);
+        return;
+    }
+
+    const QUrl wanted = folder.adjusted(QUrl::StripTrailingSlash);
+    for (int index = 0; index < m_tabs.size(); ++index) {
+        TabController *tab = m_tabs.at(index);
+        if (tab->currentUrl().adjusted(QUrl::StripTrailingSlash) != wanted)
+            continue;
+
+        activateTabInternal(index);
+        tab->start(folder, selectName);
+        return;
+    }
+
+    const int limit = m_config->maxTabs();
+    if (m_tabs.size() >= limit) {
+        setStatus(tr("Máximo de %1 pestañas alcanzado").arg(limit));
+        return;
+    }
+
+    TabController *tab = createTab(folder, selectName);
+    insertTab(tab, int(m_tabs.size()));
+    activateTabInternal(int(m_tabs.size()) - 1);
+}
+
 void ApplicationController::openThemesFolder()
 {
     const QString directory = ThemeStore::themesDirectory();

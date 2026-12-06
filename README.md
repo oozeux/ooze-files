@@ -268,6 +268,7 @@ cada cambio. Todas las claves, valores válidos y ejemplos están en
 - [Scripts](docs/scripts.md): `build.sh`, `run.sh`, `install.sh`, `install-themes.sh` e `install-desktop.sh`.
 - [Instalación](docs/instalacion.md): Arch, NixOS (flake) y otras distribuciones.
 - [Integración con el escritorio](docs/desktop-integration.md): lanzador, gestor de carpetas por defecto y `xdg-open`.
+- [Gestor del sistema (FileManager1)](docs/filemanager1.md): «Mostrar en carpeta» desde otras aplicaciones y activación por D-Bus.
 - [Identidad visual](docs/identidad-visual.md): tokens, tipografía y escala de la interfaz.
 - [Plan: pestañas](docs/plan-tabs.md).
 - [Idiomas](docs/i18n.md): español e inglés.

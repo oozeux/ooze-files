@@ -22,6 +22,7 @@ option(OOZE_FILES_WITH_REMOTE "Backends remotos vía gvfs (fase futura)" OFF)
 option(OOZE_FILES_WITH_UDISKS "Detalles de dispositivos vía UDisks2 (fase futura)" OFF)
 option(OOZE_FILES_WITH_XDG_THUMBNAILERS "Miniaturas externas (fase futura)" OFF)
 option(OOZE_FILES_BUILD_TESTS "Compilar tests" ON)
+option(OOZE_FILES_INSTALL_DBUS_SERVICE "Instalar la activación D-Bus de org.freedesktop.FileManager1" OFF)
 
 foreach(reserved_feature REMOTE UDISKS XDG_THUMBNAILERS)
     if(OOZE_FILES_WITH_${reserved_feature})
@@ -85,6 +86,8 @@ qt_add_library(ooze_core STATIC
     src/core/TrashService.cpp
     src/core/TerminalLauncher.h
     src/core/TerminalLauncher.cpp
+    src/core/FileManagerService.h
+    src/core/FileManagerService.cpp
     src/settings/Config.h
     src/settings/Config.cpp
     src/theme/ThemeStore.h
@@ -212,6 +215,15 @@ install(TARGETS ooze-files RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/ooze-files.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES packaging/icons/ooze-files.svg
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+
+if(OOZE_FILES_INSTALL_DBUS_SERVICE)
+    configure_file(
+        packaging/org.freedesktop.FileManager1.service.in
+        ${CMAKE_CURRENT_BINARY_DIR}/org.freedesktop.FileManager1.service
+        @ONLY)
+    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.freedesktop.FileManager1.service
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/services)
+endif()
 
 if(OOZE_FILES_BUILD_TESTS)
     enable_testing()

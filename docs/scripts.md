@@ -89,8 +89,8 @@ encontrar Ooze Files desde el launcher. No necesita permisos de administrador.
 | `-d`, `--debug` | Lanza `build/debug` mediante `run.sh --debug`. |
 | `--binary RUTA` | Lanza ese binario directamente (paquete de nix, `/usr/bin`…). |
 | `--reuse` | El lanzador reutiliza la ventana abierta. Sin esta opción, cada clic abre una ventana nueva (`--new-window`). |
-| `--set-default` | Fija Ooze Files como gestor de carpetas (`inode/directory`) con `xdg-mime` o `gio`. |
-| `-u`, `--uninstall` | Elimina lanzador e icono. |
+| `--set-default` | Fija Ooze Files como gestor de carpetas (`inode/directory`) con `xdg-mime` o `gio` e instala el servicio D-Bus `org.freedesktop.FileManager1` (ver [FileManager1](filemanager1.md)). |
+| `-u`, `--uninstall` | Elimina lanzador, icono y servicio D-Bus. |
 
 - En NixOS conviene dejar la opción por defecto: `run.sh` prepara el entorno de
   Qt. `--binary` solo sirve con un binario ya envuelto (por ejemplo el del paquete).

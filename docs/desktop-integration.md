@@ -49,6 +49,7 @@ install-desktop.sh
 ├── binario         comprueba que el binario existe
 ├── lanzador        elige run.sh o el binario y arma command_line
 ├── generación      copia la plantilla línea a línea sustituyendo Exec e Icon
+├── servicio-dbus   con --set-default escribe org.freedesktop.FileManager1.service
 └── set-default     registra inode/directory con xdg-mime o gio
 ```
 
@@ -76,6 +77,15 @@ las reconoce por su texto exacto y escribe el resto sin cambios:
 
 El separador `--` solo se añade cuando se lanza `run.sh`, para que sus propias
 opciones no se confundan con las de `ooze-files`.
+
+## «Mostrar en carpeta»
+
+La asociación MIME cubre abrir una carpeta, pero no «Mostrar en carpeta» ni
+«Abrir ubicación», que las aplicaciones piden por D-Bus a
+`org.freedesktop.FileManager1`. Con `--set-default`, `install-desktop.sh` también
+escribe `~/.local/share/dbus-1/services/org.freedesktop.FileManager1.service`, con
+el mismo `command_line` y `--dbus-activated`. Detalle completo en
+[filemanager1.md](filemanager1.md).
 
 ## Comprobar que funciona
 

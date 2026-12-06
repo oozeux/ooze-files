@@ -11,6 +11,7 @@
 #include "app/SingleInstance.h"
 #include "app/ThumbnailProvider.h"
 #include "app/Tools.h"
+#include "core/FileManagerService.h"
 #include "settings/Config.h"
 #include "theme/ThemeStore.h"
 
@@ -136,12 +137,16 @@ int main(int argc, char *argv[])
                                    QStringLiteral("Registro detallado"));
     QCommandLineOption smokeOption(QStringLiteral("smoke-test"),
                                    QStringLiteral("Cargar la interfaz y salir (CI)"));
+    QCommandLineOption activatedOption(QStringLiteral("dbus-activated"),
+                                       QStringLiteral("Arranque por activación D-Bus"));
+    activatedOption.setFlags(QCommandLineOption::HiddenFromHelp);
 
     parser.addOption(newTabOption);
     parser.addOption(newWindowOption);
     parser.addOption(selectOption);
     parser.addOption(debugOption);
     parser.addOption(smokeOption);
+    parser.addOption(activatedOption);
     parser.addPositionalArgument(QStringLiteral("path"),
                                  QStringLiteral("Carpeta o archivo a abrir"),
                                  QStringLiteral("[path]"));
@@ -208,6 +213,19 @@ int main(int argc, char *argv[])
     QObject::connect(&controller, &ApplicationController::errorOccurred, &app,
                      [](const QString &message) { qCWarning(lcMain) << message; });
 
+    const bool activatedByBus = parser.isSet(activatedOption);
+    bool replaceInitialTab = activatedByBus;
+
+    FileManagerService fileManager;
+    QObject::connect(&fileManager, &FileManagerService::locationRequested, &controller,
+                     [&controller, &replaceInitialTab](const QUrl &folder,
+                                                       const QString &selectName) {
+                         controller.openLocation(folder, selectName, replaceInitialTab);
+                         replaceInitialTab = false;
+                     });
+    if (owner)
+        fileManager.registerOnBus();
+
     qmlRegisterSingletonInstance("Ooze.Files", 1, 0, "App", &controller);
     qmlRegisterSingletonInstance("Ooze.Files", 1, 0, "Palette", controller.themeStore());
 
@@ -265,14 +283,16 @@ int main(int argc, char *argv[])
                          [present](const QUrl &) { present(); });
         QObject::connect(&instance, &SingleInstance::newWindowRequested, &app,
                          [present](const QUrl &) { present(); });
+        QObject::connect(&fileManager, &FileManagerService::locationRequested, &app,
+                         [present](const QUrl &, const QString &) { present(); });
         QObject::connect(&instance, &SingleInstance::toggleRequested, &app,
                          [window] { window->setVisible(!window->isVisible()); });
         QObject::connect(&controller, &ApplicationController::closeWindowRequested,
                          window, &QQuickWindow::close);
     }
 
-    const bool explicitTarget = independent || !parser.positionalArguments().isEmpty()
-        || parser.isSet(selectOption);
+    const bool explicitTarget = independent || activatedByBus
+        || !parser.positionalArguments().isEmpty() || parser.isSet(selectOption);
     controller.start(target, selectName, explicitTarget);
 
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &controller,
