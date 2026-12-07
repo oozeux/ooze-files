@@ -95,6 +95,8 @@ Rectangle {
             id: pathCapsule
 
             Layout.fillWidth: true
+            Layout.minimumWidth: 120
+            Layout.rightMargin: 6
             Layout.preferredHeight: Theme.controlSize
             Layout.alignment: Qt.AlignVCenter
             clip: true
@@ -121,7 +123,7 @@ Rectangle {
                 z: 1
                 visible: !header.pathEditing
                 anchors.verticalCenter: parent.verticalCenter
-                x: 4
+                x: Math.min(4, pathCapsule.width - crumbRow.width - 8)
                 spacing: 0
 
                 Repeater {
@@ -134,8 +136,10 @@ Rectangle {
                         required property var modelData
 
                         readonly property bool last: index === crumbRepeater.count - 1
+                        readonly property bool clipped: crumbRow.x + x < 0 && !last
 
                         spacing: 0
+                        opacity: clipped ? 0 : 1
 
                         Item {
                             width: crumbContent.implicitWidth + 26

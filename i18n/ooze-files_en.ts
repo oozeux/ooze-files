@@ -989,6 +989,26 @@
         <source>Contraseña necesaria</source>
         <translation>Password required</translation>
     </message>
+    <message>
+        <location filename="../src/app/ApplicationController.cpp" line="1"/>
+        <source>Conectado a «%1»</source>
+        <translation>Connected to «%1»</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ApplicationController.cpp" line="1"/>
+        <source>Conectando a «%1»…</source>
+        <translation>Connecting to «%1»…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ApplicationController.cpp" line="1"/>
+        <source>No se pudo reiniciar Ooze Files. Ábrelo de nuevo a mano.</source>
+        <translation>Could not restart Ooze Files. Open it again manually.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ApplicationController.cpp" line="1"/>
+        <source>Ooze Files: %1</source>
+        <translation>Ooze Files: %1</translation>
+    </message>
 </context>
 <context>
     <name>BulkRenameDialog</name>
@@ -1873,6 +1893,26 @@
         <location filename="../qml/Main.qml" line="1"/>
         <source>Más</source>
         <translation>More</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Conectar y abrir</source>
+        <translation>Connect and open</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Desconectar</source>
+        <translation>Disconnect</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Conectar con otro usuario…</source>
+        <translation>Connect as another user…</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Quitar de Red</source>
+        <translation>Remove from Network</translation>
     </message>
 </context>
 <context>
@@ -3897,6 +3937,46 @@
         <source>Programa que se usa para «Abrir terminal aquí» y «Ejecutar en terminal».</source>
         <translation>Program used for “Open terminal here” and “Run in terminal”.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Red</source>
+        <translation>Network</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Módulo opcional para conectar a servidores SMB, NFS, SFTP, WebDAV y FTP.</source>
+        <translation>Optional module to connect to SMB, NFS, SFTP, WebDAV and FTP servers.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Ubicaciones de red</source>
+        <translation>Network locations</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Desactivado, el módulo no se carga ni ejecuta nada. Usa GVfs (el programa «gio»). Requiere reiniciar Ooze Files.</source>
+        <translation>When off, the module loads and runs nothing. It uses GVfs (the «gio» program). Requires restarting Ooze Files.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Reinicia para activar el módulo.</source>
+        <translation>Restart to enable the module.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Reinicia para desactivar el módulo.</source>
+        <translation>Restart to disable the module.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Reiniciar ahora</source>
+        <translation>Restart now</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>SMB / NFS / SFTP / WebDAV / FTP</source>
+        <translation>SMB / NFS / SFTP / WebDAV / FTP</translation>
+    </message>
 </context>
 <context>
     <name>Sidebar</name>
@@ -3919,6 +3999,16 @@
         <location filename="../qml/panels/Sidebar.qml" line="92"/>
         <source>DISPOSITIVOS</source>
         <translation>DEVICES</translation>
+    </message>
+    <message>
+        <location filename="../qml/panels/Sidebar.qml" line="1"/>
+        <source>RED</source>
+        <translation>NETWORK</translation>
+    </message>
+    <message>
+        <location filename="../qml/panels/Sidebar.qml" line="1"/>
+        <source>Conectar a servidor…</source>
+        <translation>Connect to server…</translation>
     </message>
 </context>
 <context>
@@ -4085,6 +4175,185 @@
         <location filename="../qml/components/ConfirmDialog.qml" line="1"/>
         <source>Cancelar</source>
         <translation>Cancel</translation>
+    </message>
+</context>
+<context>
+    <name>Network</name>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>Escribe la dirección del servidor.</source>
+        <translation>Enter the server address.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>Indica el protocolo: smb://, nfs://, sftp://, dav://, davs:// o ftp://.</source>
+        <translation>Specify the protocol: smb://, nfs://, sftp://, dav://, davs:// or ftp://.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>La dirección no es válida.</source>
+        <translation>The address is not valid.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>Protocolo no admitido. Usa smb, nfs, sftp, dav, davs o ftp.</source>
+        <translation>Unsupported protocol. Use smb, nfs, sftp, dav, davs or ftp.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>Falta el nombre o la dirección del servidor.</source>
+        <translation>The server name or address is missing.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>No escribas la contraseña en la dirección; se pide aparte.</source>
+        <translation>Do not put the password in the address; it is asked for separately.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>La dirección es demasiado larga.</source>
+        <translation>The address is too long.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>%1 en %2</source>
+        <translation>%1 on %2</translation>
+    </message>
+</context>
+<context>
+    <name>NetworkService</name>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>Falta el programa «gio» (paquete glib2) y GVfs para montar ubicaciones de red.</source>
+        <translation>The «gio» program (glib2 package) and GVfs are needed to mount network locations.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>No se encontró el directorio de ejecución del usuario (XDG_RUNTIME_DIR).</source>
+        <translation>The user runtime directory (XDG_RUNTIME_DIR) was not found.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>La operación tardó demasiado y se canceló.</source>
+        <translation>The operation took too long and was cancelled.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>No se pudo ejecutar «gio».</source>
+        <translation>Could not run «gio».</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>No se pudo conectar.</source>
+        <translation>Could not connect.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>Desconectado</source>
+        <translation>Disconnected</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>No se pudo desconectar.</source>
+        <translation>Could not disconnect.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>La búsqueda tardó demasiado y se canceló.</source>
+        <translation>The search took too long and was cancelled.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/NetworkLocations.cpp" line="1"/>
+        <source>No se pudo explorar la red. Hacen falta GVfs con «gvfs-dnssd» y el servicio Avahi.</source>
+        <translation>Could not browse the network. GVfs with “gvfs-dnssd” and the Avahi service are required.</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectDialog</name>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Se necesitan credenciales</source>
+        <translation>Credentials needed</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Conectar a un servidor</source>
+        <translation>Connect to a server</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>El servidor ha rechazado el acceso. Indica usuario y contraseña.</source>
+        <translation>The server refused access. Enter a user name and password.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>smb://servidor/recurso · nfs://servidor/ruta · sftp://servidor · dav://servidor/ruta · davs:// · ftp://servidor</source>
+        <translation>smb://server/share · nfs://server/path · sftp://server · dav://server/path · davs:// · ftp://server</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Dirección del servidor</source>
+        <translation>Server address</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Usuario (opcional)</source>
+        <translation>User (optional)</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Contraseña (opcional)</source>
+        <translation>Password (optional)</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Nombre en la barra lateral (opcional)</source>
+        <translation>Sidebar name (optional)</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Mostrar en la barra lateral</source>
+        <translation>Show in the sidebar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Conectar</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Cancelar</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Recordar contraseña en el llavero del sistema</source>
+        <translation>Remember password in the system keyring</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>La contraseña no se recordará: falta «secret-tool» (libsecret) y un llavero del sistema.</source>
+        <translation>The password will not be remembered: “secret-tool” (libsecret) and a system keyring are missing.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Buscando equipos en la red…</source>
+        <translation>Looking for devices on the network…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Equipos encontrados</source>
+        <translation>Devices found</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>No se encontró ningún equipo. Puedes escribir la dirección a mano.</source>
+        <translation>No devices found. You can type the address by hand.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ConnectDialog.qml" line="1"/>
+        <source>Buscar en la red</source>
+        <translation>Search the network</translation>
     </message>
 </context>
 </TS>

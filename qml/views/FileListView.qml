@@ -6,6 +6,10 @@ import Ooze.Files
 Item {
     id: root
 
+    property var pane: App.primaryPane
+    property int paneIndex: 0
+
+    signal focusGained()
     signal activated(int row)
     signal newTabRequested(int row)
     signal contextRequested(int row, real x, real y)
@@ -30,7 +34,7 @@ Item {
 
     function finishMarquee(rows) {
         for (var i = 0; i < rows.length; ++i) {
-            if (App.isSelected(rows[i])) {
+            if (root.pane.isSelected(rows[i])) {
                 root.setCurrentRow(rows[i])
                 return
             }
@@ -38,14 +42,14 @@ Item {
     }
 
     function cancelMarquee() {
-        App.selectRows(root.marqueeBaseline, 0)
+        root.pane.selectRows(root.marqueeBaseline, 0)
     }
 
     function clearViewSelection() {
         root.suppressSelection = true
         list.currentIndex = -1
         root.suppressSelection = false
-        App.clearSelection()
+        root.pane.clearSelection()
     }
 
     function setCurrentRow(row) {
@@ -73,7 +77,7 @@ Item {
         root.setCurrentRow(row)
         list.positionViewAtIndex(row, ListView.Contain)
         list.forceActiveFocus()
-        App.selectRow(row, false, false)
+        root.pane.selectRow(row, false, false)
     }
 
     function handleKey(event) {
@@ -91,7 +95,7 @@ Item {
                 root.newTabRequested(list.currentIndex)
             event.accepted = true
         } else if (ctrl && event.key === Qt.Key_A) {
-            App.selectAll()
+            root.pane.selectAll()
             event.accepted = true
         } else if (ctrl && event.key === Qt.Key_C) {
             App.copySelection()
@@ -103,18 +107,18 @@ Item {
             App.paste()
             event.accepted = true
         } else if (event.key === Qt.Key_Escape) {
-            App.clearSelection()
-            App.setFilterText("")
+            root.pane.clearSelection()
+            root.pane.filterText = ""
             event.accepted = true
         } else if (event.key === Qt.Key_Backspace) {
-            App.goUp()
+            root.pane.goUp()
             event.accepted = true
         } else if (shift && (event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
             var delta = event.key === Qt.Key_Up ? -1 : 1
             var target = Math.max(0, Math.min(list.count - 1, list.currentIndex + delta))
             if (list.count > 0) {
                 root.setCurrentRow(target)
-                App.selectRow(target, ctrl, true)
+                root.pane.selectRow(target, ctrl, true)
             }
             event.accepted = true
         }
@@ -142,7 +146,7 @@ Item {
 
         Item {
             id: locationHeader
-            visible: App.infoColumns
+            visible: root.pane.infoColumns
             anchors.right: modifiedHeader.left
             anchors.rightMargin: 110
             width: visible ? 220 : 0
@@ -151,7 +155,7 @@ Item {
             Text {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                text: App.inTrash ? qsTr("Ubicación original") : qsTr("Ubicación")
+                text: root.pane.inTrash ? qsTr("Ubicación original") : qsTr("Ubicación")
                 color: Theme.fgMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize - 2
@@ -178,7 +182,7 @@ Item {
             Text {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: App.infoColumns ? (App.inTrash ? qsTr("Eliminado") : qsTr("Último uso")) : qsTr("Modificado")
+                text: root.pane.infoColumns ? (root.pane.inTrash ? qsTr("Eliminado") : qsTr("Último uso")) : qsTr("Modificado")
                 color: Theme.fgMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize - 2
@@ -196,8 +200,12 @@ Item {
         anchors.rightMargin: Theme.pad * 0.5 + 8
         clip: true
         focus: true
+        onActiveFocusChanged: {
+            if (activeFocus)
+                root.focusGained()
+        }
         currentIndex: -1
-        model: App.files
+        model: root.pane.files
         boundsBehavior: Flickable.StopAtBounds
         keyNavigationWraps: false
         acceptedButtons: Qt.LeftButton
@@ -215,7 +223,7 @@ Item {
         }
         onCurrentIndexChanged: {
             if (!root.suppressSelection && list.currentIndex >= 0)
-                App.selectRow(list.currentIndex, false, false)
+                root.pane.selectRow(list.currentIndex, false, false)
         }
         Keys.onPressed: function (event) {
             root.handleKey(event)
@@ -238,7 +246,7 @@ Item {
 
             property string entryName: name
             property bool entryIsDir: isDir
-            property bool selected: App.selectionRevision >= 0 && App.isSelected(rowItem.index)
+            property bool selected: root.pane.selectionRevision >= 0 && root.pane.isSelected(rowItem.index)
             property bool dragSuppressClick: false
             readonly property int clipMark: (App.hasClipboard, App.clipboardMark(url))
             readonly property real contentOpacity: clipMark === 2 ? Theme.cutOpacity : (hidden ? Theme.hiddenOpacity : 1)
@@ -294,7 +302,7 @@ Item {
                 anchors.left: icon.right
                 anchors.leftMargin: 10
                 anchors.right: locationColumn.left
-                anchors.rightMargin: App.infoColumns ? 12 : 0
+                anchors.rightMargin: root.pane.infoColumns ? 12 : 0
                 anchors.verticalCenter: parent.verticalCenter
                 text: rowItem.name
                 opacity: rowItem.contentOpacity
@@ -306,7 +314,7 @@ Item {
 
             Item {
                 id: locationColumn
-                visible: App.infoColumns
+                visible: root.pane.infoColumns
                 anchors.right: sizeColumn.left
                 anchors.rightMargin: 12
                 width: visible ? 220 : 0
@@ -351,7 +359,7 @@ Item {
                 Text {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    text: App.infoColumns ? rowItem.activityText : rowItem.modifiedText
+                    text: root.pane.infoColumns ? rowItem.activityText : rowItem.modifiedText
                     color: Theme.fgMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize - 1
@@ -392,7 +400,7 @@ Item {
                     var shift = (mouse.modifiers & Qt.ShiftModifier) !== 0
 
                     root.setCurrentRow(rowItem.index)
-                    App.selectRow(rowItem.index, ctrl, shift)
+                    root.pane.selectRow(rowItem.index, ctrl, shift)
 
                     if (App.singleClickOpen && !ctrl && !shift)
                         root.activated(rowItem.index)
@@ -410,14 +418,14 @@ Item {
                         if (!active)
                             return
 
-                        var uriList = App.dragUriList(rowItem.index)
+                        var uriList = root.pane.dragUriList(rowItem.index)
                         if (uriList.length === 0)
                             return
 
                         rowItem.Drag.imageSource = Theme.dragImageUrl(
                             rowItem.name, rowItem.iconName,
                             rowItem.isSymlink ? "link" : "",
-                            App.isSelected(rowItem.index) ? App.selectionCount : 1)
+                            root.pane.isSelected(rowItem.index) ? root.pane.selectionCount : 1)
                         rowItem.Drag.mimeData = { "text/uri-list": uriList }
                         rowItem.Drag.active = true
                     }
@@ -438,7 +446,7 @@ Item {
                         return
                     }
 
-                    var target = rowItem.isDir ? rowItem.url : App.currentUrl.toString()
+                    var target = rowItem.isDir ? rowItem.url : root.pane.currentUrl.toString()
                     root.resolveDrop(target, drop, rowDrop)
                 }
             }
@@ -451,8 +459,8 @@ Item {
         view: list
         rowHeight: Theme.listRowHeight
 
-        onStarted: root.marqueeBaseline = App.selectedRows()
-        onSelectionRequested: function (rows, mode) { App.selectRows(rows, mode) }
+        onStarted: root.marqueeBaseline = root.pane.selectedRows()
+        onSelectionRequested: function (rows, mode) { root.pane.selectRows(rows, mode) }
         onFinished: function (rows) { root.finishMarquee(rows) }
         onCancelled: root.cancelMarquee()
         onEmptyClicked: root.clearViewSelection()
@@ -473,7 +481,7 @@ Item {
                 return
             }
 
-            root.resolveDrop(App.currentUrl.toString(), drop, viewDrop)
+            root.resolveDrop(root.pane.currentUrl.toString(), drop, viewDrop)
         }
     }
 

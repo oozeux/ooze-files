@@ -16,6 +16,8 @@ class Config;
 class DirectoryLoader;
 class ArchiveOpener;
 class DeviceMonitor;
+class NetworkService;
+class NetworkSecrets;
 class FileOperations;
 class FolderSizeService;
 class PortalSettings;
@@ -33,6 +35,10 @@ class ApplicationController : public QObject
     Q_PROPERTY(QAbstractItemModel *tabs READ tabs CONSTANT)
     Q_PROPERTY(int activeTab READ activeTab NOTIFY activeTabChanged)
     Q_PROPERTY(int tabCount READ tabCount NOTIFY tabsChanged)
+    Q_PROPERTY(QObject *primaryPane READ primaryPane NOTIFY primaryPaneChanged)
+    Q_PROPERTY(QObject *splitPane READ splitPane NOTIFY splitChanged)
+    Q_PROPERTY(bool splitActive READ splitActive NOTIFY splitChanged)
+    Q_PROPERTY(int focusedPane READ focusedPane NOTIFY focusedPaneChanged)
     Q_PROPERTY(bool canReopenTab READ canReopenTab NOTIFY reopenStateChanged)
     Q_PROPERTY(bool restoreSession READ restoreSession WRITE setRestoreSession NOTIFY restoreSessionChanged)
     Q_PROPERTY(bool singleInstance READ singleInstance WRITE setSingleInstance NOTIFY singleInstanceChanged)
@@ -42,6 +48,15 @@ class ApplicationController : public QObject
     Q_PROPERTY(QVariantList breadcrumb READ breadcrumb NOTIFY currentUrlChanged)
     Q_PROPERTY(QVariantList places READ places NOTIFY placesChanged)
     Q_PROPERTY(QVariantList devices READ devices NOTIFY devicesChanged)
+    Q_PROPERTY(bool networkEnabled READ networkEnabled CONSTANT)
+    Q_PROPERTY(bool networkSetting READ networkSetting WRITE setNetworkSetting NOTIFY networkSettingChanged)
+    Q_PROPERTY(bool networkRestartNeeded READ networkRestartNeeded NOTIFY networkSettingChanged)
+    Q_PROPERTY(QString networkProblem READ networkProblem NOTIFY networkChanged)
+    Q_PROPERTY(QVariantList networkItems READ networkItems NOTIFY networkChanged)
+    Q_PROPERTY(bool networkSecretsAvailable READ networkSecretsAvailable CONSTANT)
+    Q_PROPERTY(bool networkDiscovering READ networkDiscovering NOTIFY networkDiscoveryChanged)
+    Q_PROPERTY(QVariantList networkDiscovered READ networkDiscovered NOTIFY networkDiscoveryChanged)
+    Q_PROPERTY(QString networkDiscoveryError READ networkDiscoveryError NOTIFY networkDiscoveryChanged)
     Q_PROPERTY(bool canGoBack READ canGoBack NOTIFY historyChanged)
     Q_PROPERTY(bool canGoForward READ canGoForward NOTIFY historyChanged)
     Q_PROPERTY(int itemCount READ itemCount NOTIFY itemCountChanged)
@@ -113,6 +128,10 @@ public:
     [[nodiscard]] QAbstractItemModel *tabs() const;
     [[nodiscard]] int activeTab() const { return m_activeIndex; }
     [[nodiscard]] int tabCount() const { return int(m_tabs.size()); }
+    [[nodiscard]] QObject *primaryPane() const;
+    [[nodiscard]] QObject *splitPane() const;
+    [[nodiscard]] bool splitActive() const { return m_splitTab != nullptr; }
+    [[nodiscard]] int focusedPane() const;
     [[nodiscard]] bool canReopenTab() const { return !m_closedTabs.isEmpty(); }
     [[nodiscard]] bool restoreSession() const;
     void setRestoreSession(bool enabled);
@@ -126,6 +145,15 @@ public:
     [[nodiscard]] QVariantList breadcrumb() const;
     [[nodiscard]] QVariantList places() const;
     [[nodiscard]] QVariantList devices() const;
+    [[nodiscard]] bool networkEnabled() const { return m_network != nullptr; }
+    [[nodiscard]] bool networkSetting() const;
+    [[nodiscard]] bool networkRestartNeeded() const;
+    [[nodiscard]] QString networkProblem() const;
+    [[nodiscard]] QVariantList networkItems() const;
+    [[nodiscard]] bool networkSecretsAvailable() const;
+    [[nodiscard]] bool networkDiscovering() const;
+    [[nodiscard]] QVariantList networkDiscovered() const { return m_networkDiscovered; }
+    [[nodiscard]] QString networkDiscoveryError() const { return m_networkDiscoveryError; }
     [[nodiscard]] bool canGoBack() const;
     [[nodiscard]] bool canGoForward() const;
     [[nodiscard]] int itemCount() const;
@@ -195,6 +223,15 @@ public slots:
     void goUp();
     void reload();
 
+    void toggleSplit();
+    void openSplit(const QUrl &url = {});
+    void closeSplit();
+    void focusPane(int pane);
+    void focusOtherPane();
+    void copyToOtherPane();
+    void moveToOtherPane();
+    void mirrorToOtherPane();
+
     void newTab();
     Q_INVOKABLE bool openNewWindow();
     void openInNewTab(const QString &url);
@@ -259,6 +296,16 @@ public slots:
     Q_INVOKABLE void openDevice(const QString &objectPath);
     Q_INVOKABLE void unmountDevice(const QString &objectPath);
     Q_INVOKABLE void ejectDevice(const QString &objectPath);
+    Q_INVOKABLE QVariantMap checkNetworkUrl(const QString &input) const;
+    Q_INVOKABLE void connectNetwork(const QString &input, const QString &user,
+                                    const QString &password, bool save, const QString &name,
+                                    bool remember = false);
+    Q_INVOKABLE QString networkUserFor(const QString &url) const;
+    Q_INVOKABLE void discoverNetwork();
+    Q_INVOKABLE void openNetwork(const QString &url);
+    Q_INVOKABLE void disconnectNetwork(const QString &url);
+    Q_INVOKABLE void forgetNetwork(const QString &url);
+    Q_INVOKABLE void restartApplication();
     Q_INVOKABLE QVariantList defaultAppStates() const;
     Q_INVOKABLE bool setDefaultApp(const QString &categoryId, const QString &appId);
     Q_INVOKABLE QVariantMap previewCurrentFolder() const;
@@ -310,6 +357,7 @@ public slots:
     void setThumbnails(bool enabled);
     void setInfoPanel(bool enabled);
     void setLightweight(bool enabled);
+    void setNetworkSetting(bool enabled);
     void setSortMode(int mode);
     void setSortDescending(bool descending);
     void setFilterText(const QString &text);
@@ -328,6 +376,9 @@ public slots:
 
 signals:
     void filesChanged();
+    void primaryPaneChanged();
+    void splitChanged();
+    void focusedPaneChanged();
     void tabsChanged();
     void activeTabChanged();
     void reopenStateChanged();
@@ -366,6 +417,10 @@ signals:
     void undoStateChanged();
     void placesChanged();
     void devicesChanged();
+    void networkChanged();
+    void networkSettingChanged();
+    void networkDiscoveryChanged();
+    void networkCredentialsNeeded(const QString &url);
     void sortModeChanged();
     void sortDescendingChanged();
     void filterTextChanged();
@@ -396,6 +451,11 @@ private:
     void insertTab(TabController *tab, int index);
     void removeTabAt(int index);
     void activateTabInternal(int index);
+    void setFocusedTab(TabController *tab);
+    void restorePrimaryFocus();
+    [[nodiscard]] TabController *primaryTab() const;
+    [[nodiscard]] TabController *otherTab() const;
+    void transferToOtherPane(bool move);
     void rebuildTabModel();
     void syncTabEntry(int index);
     [[nodiscard]] int indexOfTab(const TabController *tab) const;
@@ -418,6 +478,8 @@ private:
     TabListModel *m_tabModel = nullptr;
     QVector<TabController *> m_tabs;
     TabController *m_activeTab = nullptr;
+    TabController *m_splitTab = nullptr;
+    DirectoryLoader *m_splitLoader = nullptr;
     int m_activeIndex = -1;
     QVector<ClosedTab> m_closedTabs;
 
@@ -433,6 +495,24 @@ private:
     FolderSizeService *m_folderSize = nullptr;
     QVariantList m_places;
     DeviceMonitor *m_deviceMonitor = nullptr;
+    NetworkService *m_network = nullptr;
+    NetworkSecrets *m_networkSecrets = nullptr;
+    QString m_pendingNetwork;
+
+    // Datos de la conexión en curso. La contraseña solo vive en memoria hasta saber si el servidor la aceptó;
+    // solo entonces, y si el usuario lo pidió, pasa al llavero del sistema.
+    struct PendingLogin
+    {
+        QString url;
+        QString user;
+        QString password;
+        bool remember = false;
+    };
+    PendingLogin m_login;
+    void finishNetworkLogin(const QString &url, bool success);
+
+    QVariantList m_networkDiscovered;
+    QString m_networkDiscoveryError;
     QString m_pendingDeviceOpen;
     UndoStack m_undo;
     bool m_undoBusy = false;

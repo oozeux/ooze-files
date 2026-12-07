@@ -7,10 +7,12 @@
 #include <QStringList>
 #include <QUrl>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QVector>
 
 class DirectoryLoader;
 class DirectoryWatcher;
+class QAbstractItemModel;
 class FileListModel;
 class FileListProxyModel;
 
@@ -21,12 +23,33 @@ class TabController : public QObject
 {
     Q_OBJECT
 
+    Q_PROPERTY(QAbstractItemModel *files READ files CONSTANT)
+    Q_PROPERTY(QUrl currentUrl READ currentUrl NOTIFY currentUrlChanged)
+    Q_PROPERTY(QString currentPath READ currentPath NOTIFY currentUrlChanged)
+    Q_PROPERTY(QString title READ title NOTIFY titleChanged)
+    Q_PROPERTY(QVariantList breadcrumb READ breadcrumb NOTIFY currentUrlChanged)
+    Q_PROPERTY(bool canGoBack READ canGoBack NOTIFY historyChanged)
+    Q_PROPERTY(bool canGoForward READ canGoForward NOTIFY historyChanged)
+    Q_PROPERTY(int itemCount READ itemCount NOTIFY itemCountChanged)
+    Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
+    Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
+    Q_PROPERTY(int selectionCount READ selectionCount NOTIFY selectionChanged)
+    Q_PROPERTY(int selectionRevision READ selectionRevision NOTIFY selectionChanged)
+    Q_PROPERTY(QString filterText READ filterText WRITE setFilterText NOTIFY filterTextChanged)
+    Q_PROPERTY(bool inTrash READ inTrash NOTIFY currentUrlChanged)
+    Q_PROPERTY(bool inRecents READ inRecents NOTIFY currentUrlChanged)
+    Q_PROPERTY(bool infoColumns READ infoColumns NOTIFY currentUrlChanged)
+
 public:
     explicit TabController(DirectoryLoader *loader, QObject *parent = nullptr);
     ~TabController() override;
 
     [[nodiscard]] FileListModel *model() const { return m_model; }
     [[nodiscard]] FileListProxyModel *proxy() const { return m_proxy; }
+    [[nodiscard]] QAbstractItemModel *files() const;
+    [[nodiscard]] bool inTrash() const;
+    [[nodiscard]] bool inRecents() const;
+    [[nodiscard]] bool infoColumns() const;
 
     [[nodiscard]] QUrl currentUrl() const { return m_currentUrl; }
     [[nodiscard]] QString currentPath() const;
@@ -54,9 +77,9 @@ public:
 
     void start(const QUrl &url, const QString &selectName = {});
     void navigate(const QUrl &url, bool recordHistory);
-    void goBack();
-    void goForward();
-    void goUp();
+    Q_INVOKABLE void goBack();
+    Q_INVOKABLE void goForward();
+    Q_INVOKABLE void goUp();
     void reload();
 
     // Loader lifecycle. activate() binds this tab to the shared loader and
@@ -71,12 +94,12 @@ public:
     void setSortMode(int mode);
     void setSortDescending(bool descending);
 
-    void selectRow(int row, bool toggle, bool range);
-    void selectRows(const QVector<int> &rows, int mode);
-    void selectAll();
-    void clearSelection();
-    [[nodiscard]] bool isSelected(int row) const;
-    [[nodiscard]] QVector<int> selectedRows() const;
+    Q_INVOKABLE void selectRow(int row, bool toggle, bool range);
+    Q_INVOKABLE void selectRows(const QVector<int> &rows, int mode);
+    Q_INVOKABLE void selectAll();
+    Q_INVOKABLE void clearSelection();
+    [[nodiscard]] Q_INVOKABLE bool isSelected(int row) const;
+    [[nodiscard]] Q_INVOKABLE QVector<int> selectedRows() const;
     [[nodiscard]] QVector<QUrl> selectedUrlsInOrder() const;
     [[nodiscard]] int rowForUrl(const QString &url) const;
     [[nodiscard]] int rowForName(const QString &name) const;
@@ -84,7 +107,8 @@ public:
     [[nodiscard]] QStringList currentNames() const;
     [[nodiscard]] QString suggestedFolderName() const;
     [[nodiscard]] QString suggestedFileName() const;
-    [[nodiscard]] QString dragUriList(int row) const;
+    [[nodiscard]] Q_INVOKABLE QString dragUriList(int row) const;
+    [[nodiscard]] Q_INVOKABLE QVariantMap previewRow(int row) const;
 
     void setFilterText(const QString &text);
     void setPendingSelection(const QString &name);

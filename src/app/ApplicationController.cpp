@@ -7,6 +7,7 @@
 #include "core/ArchiveOpener.h"
 #include "core/ArchiveReader.h"
 #include "core/Devices.h"
+#include "core/NetworkLocations.h"
 #include "core/DirectoryLoader.h"
 #include "core/FileListModel.h"
 #include "core/FileListProxyModel.h"
@@ -210,6 +211,55 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
             });
     m_deviceMonitor->start();
 
+    if (m_config->networkEnabled()) {
+        m_network = new NetworkService(Network::gvfsRoot(), this);
+        connect(m_network, &NetworkService::mountsChanged, this,
+                &ApplicationController::networkChanged);
+        m_networkSecrets = new NetworkSecrets(this);
+        connect(m_network, &NetworkService::discoveringChanged, this,
+                &ApplicationController::networkDiscoveryChanged);
+        connect(m_network, &NetworkService::discoveryFinished, this,
+                [this](const QVector<Network::DiscoveredServer> &servers, const QString &error) {
+                    QVariantList list;
+                    for (const Network::DiscoveredServer &server : servers) {
+                        QVariantMap item;
+                        item.insert(QStringLiteral("name"), server.name);
+                        item.insert(QStringLiteral("url"), server.url);
+                        item.insert(QStringLiteral("scheme"), server.scheme.toUpper());
+                        item.insert(QStringLiteral("host"), server.host);
+                        list.append(item);
+                    }
+                    m_networkDiscovered = list;
+                    m_networkDiscoveryError = error;
+                    emit networkDiscoveryChanged();
+                });
+        connect(m_network, &NetworkService::mounted, this,
+                [this](const QString &url, const QString &path) {
+                    setStatus(tr("Conectado a «%1»").arg(Network::defaultName(url)));
+                    finishNetworkLogin(url, true);
+                    if (m_pendingNetwork == url) {
+                        m_pendingNetwork.clear();
+                        goToUrl(QUrl::fromLocalFile(path + Network::subPathOf(url)));
+                    }
+                });
+        connect(m_network, &NetworkService::finished, this,
+                [this](const QString &message) { setStatus(message); });
+        connect(m_network, &NetworkService::errorOccurred, this,
+                [this](const QString &url, const QString &message, bool needsCredentials) {
+                    finishNetworkLogin(url, false);
+                    if (m_pendingNetwork == url)
+                        m_pendingNetwork.clear();
+                    setStatus(message);
+                    if (needsCredentials)
+                        emit networkCredentialsNeeded(url);
+                    else
+                        emit errorOccurred(message);
+                });
+        m_network->start();
+    }
+    connect(m_config, &Config::networkLocationsChanged, this, &ApplicationController::networkChanged);
+    connect(m_config, &Config::networkEnabledChanged, this, &ApplicationController::networkSettingChanged);
+
     if (QClipboard *clipboard = QGuiApplication::clipboard()) {
         connect(clipboard, &QClipboard::dataChanged, this, &ApplicationController::syncClipboard);
         syncClipboard();
@@ -271,6 +321,10 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
     connect(m_config, &Config::showHiddenChanged, this, [this] {
         for (TabController *tab : m_tabs)
             tab->setShowHidden(m_config->showHidden());
+        if (m_splitTab) {
+            m_splitTab->setShowHidden(m_config->showHidden());
+            m_splitTab->clearSelection();
+        }
         if (m_activeTab)
             m_activeTab->clearSelection();
         emit showHiddenChanged();
@@ -284,11 +338,15 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
     connect(m_config, &Config::sortModeChanged, this, [this] {
         for (TabController *tab : m_tabs)
             tab->setSortMode(m_config->sortMode());
+        if (m_splitTab)
+            m_splitTab->setSortMode(m_config->sortMode());
         emit sortModeChanged();
     });
     connect(m_config, &Config::sortDescendingChanged, this, [this] {
         for (TabController *tab : m_tabs)
             tab->setSortDescending(m_config->sortDescending());
+        if (m_splitTab)
+            m_splitTab->setSortDescending(m_config->sortDescending());
         emit sortDescendingChanged();
     });
     connect(m_config, &Config::viewModeChanged,
@@ -367,6 +425,8 @@ ApplicationController::~ApplicationController()
     // DirectoryLoader worker tasks hold backend pointers owned by the
     // registry. Destroying the loader first cancels and joins those tasks
     // while the registry is still alive.
+    delete m_splitLoader;
+    m_splitLoader = nullptr;
     delete m_loader;
     m_loader = nullptr;
 }
@@ -440,6 +500,177 @@ void ApplicationController::connectTab(TabController *tab)
     });
 }
 
+QObject *ApplicationController::primaryPane() const
+{
+    return primaryTab();
+}
+
+QObject *ApplicationController::splitPane() const
+{
+    return m_splitTab;
+}
+
+int ApplicationController::focusedPane() const
+{
+    return m_splitTab && m_activeTab == m_splitTab ? 1 : 0;
+}
+
+TabController *ApplicationController::primaryTab() const
+{
+    return m_activeIndex >= 0 && m_activeIndex < m_tabs.size() ? m_tabs.at(m_activeIndex) : nullptr;
+}
+
+TabController *ApplicationController::otherTab() const
+{
+    if (!m_splitTab)
+        return nullptr;
+    return m_activeTab == m_splitTab ? primaryTab() : m_splitTab;
+}
+
+void ApplicationController::setFocusedTab(TabController *tab)
+{
+    if (!tab || tab == m_activeTab)
+        return;
+
+    m_activeTab = tab;
+
+    emit filesChanged();
+    emit currentUrlChanged();
+    emit historyChanged();
+    emit itemCountChanged();
+    emit loadingChanged();
+    emit statusMessageChanged();
+    emit pendingSelectionChanged();
+    emit selectionChanged();
+    emit filterTextChanged();
+    emit focusedPaneChanged();
+
+    m_config->setLastPath(m_activeTab->currentUrl().toString());
+}
+
+void ApplicationController::restorePrimaryFocus()
+{
+    if (m_splitTab && m_activeTab == m_splitTab)
+        setFocusedTab(primaryTab());
+}
+
+void ApplicationController::toggleSplit()
+{
+    if (m_splitTab)
+        closeSplit();
+    else
+        openSplit();
+}
+
+void ApplicationController::openSplit(const QUrl &url)
+{
+    if (m_splitTab || !m_activeTab)
+        return;
+
+    QUrl target = url;
+    if (!target.isValid() && m_activeTab)
+        target = m_activeTab->currentUrl();
+    if (!target.isValid())
+        target = QUrl::fromLocalFile(QDir::homePath());
+
+    m_splitLoader = new DirectoryLoader(m_registry, this);
+    m_splitTab = new TabController(m_splitLoader, this);
+    applyProxySettings(m_splitTab);
+    connectTab(m_splitTab);
+    m_splitTab->activate();
+    m_splitTab->start(target);
+
+    emit splitChanged();
+    emit focusedPaneChanged();
+}
+
+void ApplicationController::closeSplit()
+{
+    if (!m_splitTab)
+        return;
+
+    if (m_activeTab == m_splitTab)
+        setFocusedTab(primaryTab());
+
+    TabController *tab = m_splitTab;
+    DirectoryLoader *loader = m_splitLoader;
+    m_splitTab = nullptr;
+    m_splitLoader = nullptr;
+
+    emit splitChanged();
+    emit focusedPaneChanged();
+
+    tab->deactivate();
+    tab->disconnect(this);
+    tab->deleteLater();
+    loader->deleteLater();
+}
+
+void ApplicationController::focusPane(int pane)
+{
+    if (!m_splitTab)
+        return;
+    setFocusedTab(pane == 1 ? m_splitTab : primaryTab());
+}
+
+void ApplicationController::focusOtherPane()
+{
+    if (!m_splitTab)
+        return;
+    setFocusedTab(otherTab());
+}
+
+void ApplicationController::copyToOtherPane()
+{
+    transferToOtherPane(false);
+}
+
+void ApplicationController::moveToOtherPane()
+{
+    transferToOtherPane(true);
+}
+
+void ApplicationController::mirrorToOtherPane()
+{
+    TabController *other = otherTab();
+    if (!other || !m_activeTab)
+        return;
+    other->navigate(m_activeTab->currentUrl(), true);
+}
+
+void ApplicationController::transferToOtherPane(bool move)
+{
+    TabController *other = otherTab();
+    if (!other || !m_activeTab)
+        return;
+
+    const QUrl target = other->currentUrl();
+    if (!target.isLocalFile()) {
+        setStatus(QCoreApplication::translate("Ooze", "No se puede soltar en esta ubicación"));
+        return;
+    }
+
+    if (m_activeTab->currentUrl() == target) {
+        setStatus(QCoreApplication::translate("Ooze", "Los dos paneles muestran la misma carpeta"));
+        return;
+    }
+
+    const QVector<QUrl> sources = m_activeTab->selectedUrlsInOrder();
+    if (sources.isEmpty())
+        return;
+
+    if (m_operationTab.isNull())
+        m_operationTab = m_activeTab;
+
+    if (move) {
+        m_operations->move(sources, target);
+        setStatus(QCoreApplication::translate("Ooze", "Moviendo…"));
+    } else {
+        m_operations->copy(sources, target);
+        setStatus(QCoreApplication::translate("Ooze", "Copiando…"));
+    }
+}
+
 void ApplicationController::insertTab(TabController *tab, int index)
 {
     index = qBound(0, index, int(m_tabs.size()));
@@ -458,6 +689,8 @@ void ApplicationController::removeTabAt(int index)
     if (index < 0 || index >= m_tabs.size())
         return;
 
+    restorePrimaryFocus();
+
     TabController *tab = m_tabs.takeAt(index);
 
     if (tab == m_activeTab) {
@@ -474,6 +707,7 @@ void ApplicationController::removeTabAt(int index)
     tab->deleteLater();
     rebuildTabModel();
     emit tabsChanged();
+    emit primaryPaneChanged();
     saveSession();
 }
 
@@ -481,8 +715,12 @@ void ApplicationController::activateTabInternal(int index)
 {
     if (index < 0 || index >= m_tabs.size())
         return;
-    if (index == m_activeIndex)
+    if (index == m_activeIndex) {
+        restorePrimaryFocus();
         return;
+    }
+
+    restorePrimaryFocus();
 
     TabController *old = m_activeTab;
     m_activeTab = nullptr;
@@ -503,6 +741,7 @@ void ApplicationController::activateTabInternal(int index)
     emit pendingSelectionChanged();
     emit selectionChanged();
     emit filterTextChanged();
+    emit primaryPaneChanged();
     emit activeTabChanged();
 
     m_config->setLastPath(m_activeTab->currentUrl().toString());
@@ -547,9 +786,16 @@ int ApplicationController::indexOfTab(const TabController *tab) const
 void ApplicationController::markOtherTabsDirty(const TabController *except)
 {
     for (TabController *tab : m_tabs) {
-        if (tab != except)
+        if (tab == except)
+            continue;
+        if (tab->isActive())
+            tab->refreshAfterOperation();
+        else
             tab->markDirty();
     }
+
+    if (m_splitTab && m_splitTab != except)
+        m_splitTab->refreshAfterOperation();
 }
 
 void ApplicationController::refreshOperationTab()
@@ -1826,6 +2072,218 @@ void ApplicationController::ejectDevice(const QString &objectPath)
     m_deviceMonitor->eject(objectPath);
 }
 
+bool ApplicationController::networkSetting() const
+{
+    return m_config->networkEnabled();
+}
+
+void ApplicationController::setNetworkSetting(bool enabled)
+{
+    m_config->setNetworkEnabled(enabled);
+}
+
+bool ApplicationController::networkRestartNeeded() const
+{
+    return m_config->networkEnabled() != (m_network != nullptr);
+}
+
+QString ApplicationController::networkProblem() const
+{
+    if (!m_network || m_network->available())
+        return {};
+    return m_network->unavailableReason();
+}
+
+QVariantList ApplicationController::networkItems() const
+{
+    QVariantList items;
+    if (!m_network)
+        return items;
+
+    const QVector<Network::MountInfo> mounts = m_network->mounts();
+    QStringList usedKeys;
+
+    auto describe = [&](const QString &name, const QString &url, bool saved) {
+        const QString key = Network::keyOf(url);
+        QVariantMap item;
+        item.insert(QStringLiteral("name"), name);
+        item.insert(QStringLiteral("url"), url);
+        item.insert(QStringLiteral("saved"), saved);
+        item.insert(QStringLiteral("icon"), Network::iconFor(Network::schemeOf(url)));
+        item.insert(QStringLiteral("mounted"), false);
+        item.insert(QStringLiteral("mountUrl"), QString());
+        for (const Network::MountInfo &info : mounts) {
+            if (info.key() != key)
+                continue;
+            item.insert(QStringLiteral("mounted"), true);
+            item.insert(QStringLiteral("mountUrl"), QUrl::fromLocalFile(info.path).toString());
+            usedKeys.append(key);
+            break;
+        }
+        items.append(item);
+    };
+
+    for (const QVariant &value : m_config->networkLocations()) {
+        const QVariantMap entry = value.toMap();
+        describe(entry.value(QStringLiteral("name")).toString(),
+                 entry.value(QStringLiteral("url")).toString(), true);
+    }
+
+    for (const Network::MountInfo &info : mounts) {
+        if (usedKeys.contains(info.key()))
+            continue;
+        QUrl plain(info.url());
+        plain.setUserName(QString());
+        const QString url = plain.toString(QUrl::FullyEncoded);
+        describe(Network::defaultName(url), url, false);
+        usedKeys.append(info.key());
+    }
+
+    return items;
+}
+
+QVariantMap ApplicationController::checkNetworkUrl(const QString &input) const
+{
+    QString error;
+    const QString url = Network::normalizeUrl(input, &error);
+    QVariantMap result;
+    result.insert(QStringLiteral("url"), url);
+    result.insert(QStringLiteral("error"), error);
+    result.insert(QStringLiteral("name"), url.isEmpty() ? QString() : Network::defaultName(url));
+    return result;
+}
+
+void ApplicationController::connectNetwork(const QString &input, const QString &user,
+                                           const QString &password, bool save, const QString &name,
+                                           bool remember)
+{
+    if (!m_network)
+        return;
+
+    QString error;
+    const QString url = Network::normalizeUrl(input, &error);
+    if (url.isEmpty()) {
+        emit errorOccurred(error);
+        return;
+    }
+
+    const QString cleanUser = user.trimmed();
+    if (save)
+        m_config->addNetworkLocation(url, name.trimmed().isEmpty() ? Network::defaultName(url) : name, cleanUser);
+
+    // Si ya está montada no se usan las credenciales, así que no hay nada que verificar ni que guardar.
+    m_login = {};
+    if (!m_network->findMount(url))
+        m_login = PendingLogin{url, cleanUser, password, remember};
+
+    m_pendingNetwork = url;
+    setStatus(tr("Conectando a «%1»…").arg(Network::defaultName(url)));
+    m_network->mount(url, user, password);
+}
+
+void ApplicationController::finishNetworkLogin(const QString &url, bool success)
+{
+    if (m_login.url.isEmpty() || m_login.url != url)
+        return;
+
+    const PendingLogin login = std::exchange(m_login, PendingLogin{});
+    if (!success || !m_config->hasNetworkLocation(url))
+        return;
+
+    // El servidor aceptó los datos: el usuario se guarda en la ubicación (no es secreto)...
+    if (!login.user.isEmpty())
+        m_config->setNetworkLocationUser(url, login.user);
+
+    // ...y la contraseña, solo si lo pidió y solo en el llavero del sistema.
+    if (!m_networkSecrets || !m_networkSecrets->available())
+        return;
+    const QString key = Network::keyOf(url);
+    if (!login.remember)
+        m_networkSecrets->clear(key);
+    else if (!login.user.isEmpty() && !login.password.isEmpty())
+        m_networkSecrets->store(key, login.user, login.password,
+                                tr("Ooze Files: %1").arg(Network::defaultName(url)));
+}
+
+QString ApplicationController::networkUserFor(const QString &url) const
+{
+    return m_config->networkLocationUser(url);
+}
+
+bool ApplicationController::networkSecretsAvailable() const
+{
+    return m_networkSecrets && m_networkSecrets->available();
+}
+
+bool ApplicationController::networkDiscovering() const
+{
+    return m_network && m_network->discovering();
+}
+
+void ApplicationController::discoverNetwork()
+{
+    if (!m_network || m_network->discovering())
+        return;
+    m_networkDiscoveryError.clear();
+    m_network->discover();
+}
+
+void ApplicationController::openNetwork(const QString &url)
+{
+    if (!m_network)
+        return;
+
+    if (const std::optional<Network::MountInfo> info = m_network->findMount(url)) {
+        goToUrl(QUrl::fromLocalFile(info->path + Network::subPathOf(url)));
+        return;
+    }
+
+    m_pendingNetwork = url;
+    m_login = {};
+    setStatus(tr("Conectando a «%1»…").arg(Network::defaultName(url)));
+
+    const QString user = m_config->networkLocationUser(url);
+    if (user.isEmpty() || !m_networkSecrets || !m_networkSecrets->available()) {
+        m_network->mount(url, user, QString());
+        return;
+    }
+
+    // Usuario guardado: la contraseña, si se recordó, sale del llavero del sistema.
+    m_networkSecrets->lookup(Network::keyOf(url), user, [this, url, user](const QString &password) {
+        if (m_network)
+            m_network->mount(url, user, password);
+    });
+}
+
+void ApplicationController::disconnectNetwork(const QString &url)
+{
+    if (m_network)
+        m_network->unmount(url);
+}
+
+void ApplicationController::forgetNetwork(const QString &url)
+{
+    m_config->removeNetworkLocation(url);
+    // Al quitar la ubicación también se borra su contraseña del llavero.
+    if (m_networkSecrets)
+        m_networkSecrets->clear(Network::keyOf(url));
+}
+
+void ApplicationController::restartApplication()
+{
+    m_config->save();
+
+    const QString program = QCoreApplication::applicationFilePath();
+    const bool started = QProcess::startDetached(
+        QStringLiteral("/bin/sh"),
+        {QStringLiteral("-c"), QStringLiteral("sleep 0.8; exec \"$0\""), program});
+    if (!started) {
+        emit errorOccurred(tr("No se pudo reiniciar Ooze Files. Ábrelo de nuevo a mano."));
+        return;
+    }
+    QCoreApplication::quit();
+}
+
 QVariantList ApplicationController::defaultAppStates() const
 {
     return OpenWith::defaultAppStates();
@@ -2156,28 +2614,7 @@ void ApplicationController::openRowWithApp(int row, const QString &appId, bool r
 
 QVariantMap ApplicationController::previewRow(int row) const
 {
-    if (!m_activeTab)
-        return {};
-
-    const QModelIndex index = m_activeTab->proxy()->index(row, 0);
-    if (!index.isValid())
-        return {};
-
-    const QUrl url(index.data(FileListModel::UrlRole).toString());
-    QVariantMap info = FilePreview::describe(url);
-    if (PathUtils::isArchive(url)) {
-        const bool isDir = index.data(FileListModel::IsDirRole).toBool();
-        const QString mime = index.data(FileListModel::MimeRole).toString();
-        info.insert(QStringLiteral("name"), index.data(FileListModel::NameRole).toString());
-        if (isDir) {
-            info.insert(QStringLiteral("kind"), QStringLiteral("directory"));
-        } else {
-            info.insert(QStringLiteral("mime"), mime);
-            info.insert(QStringLiteral("mimeDescription"), QMimeDatabase().mimeTypeForName(mime).comment());
-            info.insert(QStringLiteral("sizeText"), PathUtils::formatSize(index.data(FileListModel::SizeRole).toLongLong()));
-        }
-    }
-    return info;
+    return m_activeTab ? m_activeTab->previewRow(row) : QVariantMap();
 }
 
 QVariantMap ApplicationController::previewRowWithSize(int row) const

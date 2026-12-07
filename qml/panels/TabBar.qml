@@ -36,8 +36,6 @@ Item {
         model: App.tabs
         spacing: 6
         leftMargin: Theme.pad + 6
-        topMargin: 3
-        bottomMargin: 5
         currentIndex: App.activeTab
 
         delegate: Rectangle {
@@ -52,9 +50,10 @@ Item {
             readonly property int available: Math.max(0, list.width - addButton.width)
 
             width: Math.max(120, Math.min(220, available / Math.max(1, App.tabCount)))
-            height: list.height - 8
+            height: list.height - 10
+            transform: Translate { y: Math.round((list.height - tab.height) / 2) }
             radius: height / 2
-            color: tab.active ? "transparent" : (tab.hovered ? Theme.controlFill : "transparent")
+            color: tab.active ? "transparent" : (tab.hovered ? Theme.controlFillHover : Theme.controlFill)
 
             AccentFill {
                 anchors.fill: parent

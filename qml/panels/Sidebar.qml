@@ -36,6 +36,7 @@ Rectangle {
 
     signal dropRequested(var urls, string targetUrl, real x, real y)
     signal contextRequested(string kind, var item, real x, real y)
+    signal connectRequested()
 
     function resolveDrop(targetUrl, drop, area) {
         var scene = area.mapToItem(null, drop.x, drop.y)
@@ -48,6 +49,7 @@ Rectangle {
     readonly property var recentItems: App.places.filter(function (p) { return p.section === "recent" })
     readonly property var systemItems: App.places.filter(function (p) { return p.section === "system" })
     readonly property var deviceItems: App.devices
+    readonly property var networkList: App.networkItems
 
     property string dragPlaceId: ""
     property int dragInsertIndex: -1
@@ -172,6 +174,30 @@ Rectangle {
             Repeater {
                 model: sidebar.deviceItems
                 delegate: deviceDelegate
+            }
+
+            SectionBreak {
+                visible: App.networkEnabled
+                height: visible ? 17 : 0
+            }
+
+            SectionLabel {
+                visible: App.networkEnabled
+                height: visible ? 28 : 0
+                text: qsTr("RED")
+            }
+
+            Repeater {
+                model: App.networkEnabled ? sidebar.networkList : []
+                delegate: networkDelegate
+            }
+
+            Loader {
+                active: App.networkEnabled
+                visible: active
+                width: parent.width
+                height: active ? Theme.sidebarRowHeight : 0
+                sourceComponent: connectRow
             }
         }
     }
@@ -387,6 +413,205 @@ Rectangle {
                     }
 
                     sidebar.resolveDrop(deviceRow.modelData.mountUrl, drop, deviceDrop)
+                }
+            }
+        }
+    }
+
+    Component {
+        id: connectRow
+
+        Item {
+            id: connectItem
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.pad
+                anchors.rightMargin: Theme.pad
+                radius: height / 2
+                color: connectHover.hovered ? Theme.controlFill : "transparent"
+            }
+
+            FileIcon {
+                id: connectIcon
+                anchors.left: parent.left
+                anchors.leftMargin: Theme.pad + 12
+                anchors.verticalCenter: parent.verticalCenter
+                icon: "list-add"
+                tint: Theme.accent
+                tintStrength: 50
+                size: Theme.sidebarIconSize
+            }
+
+            Text {
+                anchors.left: connectIcon.right
+                anchors.leftMargin: 12
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.pad
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Conectar a servidor…")
+                color: Theme.fgMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize
+                elide: Text.ElideRight
+            }
+
+            HoverHandler {
+                id: connectHover
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: sidebar.connectRequested()
+            }
+        }
+    }
+
+    Component {
+        id: networkDelegate
+
+        Item {
+            id: networkRow
+
+            required property var modelData
+
+            readonly property bool mounted: modelData.mounted === true
+            readonly property bool isCurrent: mounted
+                && (App.currentUrl.toString() === modelData.mountUrl
+                    || App.currentUrl.toString().indexOf(modelData.mountUrl + "/") === 0)
+
+            width: column.width
+            height: Theme.sidebarRowHeight
+            Accessible.role: Accessible.ListItem
+            Accessible.name: modelData.name
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.pad
+                anchors.rightMargin: Theme.pad
+                radius: height / 2
+                visible: !networkRow.isCurrent || networkDrop.containsDrag
+                color: networkDrop.containsDrag
+                    ? Theme.selectionBg
+                    : (networkHover.hovered ? Theme.controlFill : "transparent")
+            }
+
+            AccentFill {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.pad
+                anchors.rightMargin: Theme.pad
+                radius: height / 2
+                visible: networkRow.isCurrent && !networkDrop.containsDrag
+            }
+
+            FileIcon {
+                id: networkIcon
+                anchors.left: parent.left
+                anchors.leftMargin: Theme.pad + 12
+                anchors.verticalCenter: parent.verticalCenter
+                icon: networkRow.modelData.icon
+                tint: Theme.accent
+                tintStrength: networkRow.isCurrent ? 75 : 50
+                size: Theme.sidebarIconSize
+                opacity: networkRow.mounted ? 1 : Theme.inactiveOpacity
+            }
+
+            Rectangle {
+                visible: networkRow.mounted
+                anchors.right: networkIcon.right
+                anchors.bottom: networkIcon.bottom
+                anchors.rightMargin: -4
+                anchors.bottomMargin: -3
+                width: 8
+                height: 8
+                radius: 4
+                color: Theme.accent
+            }
+
+            Text {
+                anchors.left: networkIcon.right
+                anchors.leftMargin: 12
+                anchors.right: disconnectButton.visible ? disconnectButton.left : parent.right
+                anchors.rightMargin: Theme.pad
+                anchors.verticalCenter: parent.verticalCenter
+                text: networkRow.modelData.name
+                font.italic: !networkRow.mounted
+                color: networkRow.mounted ? Theme.fg : Theme.fgMuted
+                font.weight: networkRow.isCurrent ? Font.DemiBold : Font.Normal
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize
+                elide: Text.ElideRight
+            }
+
+            HoverHandler {
+                id: networkHover
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                cursorShape: Qt.PointingHandCursor
+                onClicked: function (mouse) {
+                    if (mouse.button === Qt.RightButton) {
+                        var scene = mapToItem(null, mouse.x, mouse.y)
+                        sidebar.contextRequested("network", networkRow.modelData, scene.x, scene.y)
+                        return
+                    }
+
+                    App.openNetwork(networkRow.modelData.url)
+                }
+            }
+
+            Item {
+                id: disconnectButton
+
+                visible: networkRow.mounted
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.pad + 8
+                anchors.verticalCenter: parent.verticalCenter
+                width: 24
+                height: 24
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: height / 2
+                    color: disconnectHover.hovered ? Theme.controlFillHover : "transparent"
+                }
+
+                FileIcon {
+                    anchors.centerIn: parent
+                    icon: "media-eject"
+                    size: 14
+                }
+
+                HoverHandler {
+                    id: disconnectHover
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: App.disconnectNetwork(networkRow.modelData.url)
+                }
+            }
+
+            DropArea {
+                id: networkDrop
+                anchors.fill: parent
+                enabled: networkRow.mounted
+
+                onEntered: function (drag) {
+                    drag.accepted = drag.hasUrls
+                }
+
+                onDropped: function (drop) {
+                    if (!drop.hasUrls) {
+                        drop.accepted = false
+                        return
+                    }
+
+                    sidebar.resolveDrop(networkRow.modelData.mountUrl, drop, networkDrop)
                 }
             }
         }

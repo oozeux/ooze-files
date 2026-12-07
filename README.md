@@ -1,4 +1,4 @@
-# Ooze Files 0.1.53
+# Ooze Files 0.1.54
 
 Administrador de archivos minimalista para Wayland, escrito en C++20 y Qt 6/QML.
 Pensado como gestor de archivos diario: rápido, sin dependencias de escritorio y
@@ -264,6 +264,7 @@ cada cambio. Todas las claves, valores válidos y ejemplos están en
 - [Papelera](docs/trash.md): integración con la papelera de freedesktop.
 - [Comprimir y extraer](docs/archives.md).
 - [Dispositivos y lugares propios](docs/devices.md).
+- [Ubicaciones de red (módulo opcional)](docs/red.md).
 - [Ventana de configuración](docs/settings-window.md).
 - [Scripts](docs/scripts.md): `build.sh`, `run.sh`, `install.sh`, `install-themes.sh` e `install-desktop.sh`.
 - [Instalación](docs/instalacion.md): Arch, NixOS (flake) y otras distribuciones.

@@ -220,6 +220,31 @@ QVector<ActionDefinition> buildDefinitions()
              controller.setInfoPanel(!controller.infoPanel());
          }, false},
 
+        {QStringLiteral("view.split"), QCoreApplication::translate("ActionRegistry", "Vista dividida"), QStringLiteral("F3"),
+         QCoreApplication::translate("ActionRegistry", "Vista"), QCoreApplication::translate("ActionRegistry", "panel doble dividir dos paneles lado a lado"), {},
+         [](const ApplicationController &controller) { return controller.splitActive(); },
+         [](ApplicationController &controller) { controller.toggleSplit(); }, false},
+
+        {QStringLiteral("split.focusOther"), QCoreApplication::translate("ActionRegistry", "Cambiar de panel"), QStringLiteral("F6"),
+         QCoreApplication::translate("ActionRegistry", "Vista"), QCoreApplication::translate("ActionRegistry", "panel doble foco alternar otro panel"),
+         [](const ApplicationController &controller) { return controller.splitActive(); }, {},
+         [](ApplicationController &controller) { controller.focusOtherPane(); }, false},
+
+        {QStringLiteral("split.copyToOther"), QCoreApplication::translate("ActionRegistry", "Copiar al otro panel"), QStringLiteral("Shift+F5"),
+         QCoreApplication::translate("ActionRegistry", "Vista"), QCoreApplication::translate("ActionRegistry", "panel doble copiar otro panel destino"),
+         [](const ApplicationController &controller) { return controller.splitActive() && controller.selectionCount() > 0; }, {},
+         [](ApplicationController &controller) { controller.copyToOtherPane(); }, false},
+
+        {QStringLiteral("split.moveToOther"), QCoreApplication::translate("ActionRegistry", "Mover al otro panel"), QStringLiteral("Shift+F6"),
+         QCoreApplication::translate("ActionRegistry", "Vista"), QCoreApplication::translate("ActionRegistry", "panel doble mover otro panel destino"),
+         [](const ApplicationController &controller) { return controller.splitActive() && controller.selectionCount() > 0; }, {},
+         [](ApplicationController &controller) { controller.moveToOtherPane(); }, false},
+
+        {QStringLiteral("split.mirror"), QCoreApplication::translate("ActionRegistry", "Abrir esta carpeta en el otro panel"), {},
+         QCoreApplication::translate("ActionRegistry", "Vista"), QCoreApplication::translate("ActionRegistry", "panel doble igualar sincronizar misma carpeta"),
+         [](const ApplicationController &controller) { return controller.splitActive(); }, {},
+         [](ApplicationController &controller) { controller.mirrorToOtherPane(); }, false},
+
         {QStringLiteral("sort.name"), QCoreApplication::translate("ActionRegistry", "Ordenar por nombre"), {}, QCoreApplication::translate("ActionRegistry", "Orden"),
          QCoreApplication::translate("ActionRegistry", "alfabético"), {},
          [](const ApplicationController &controller) { return controller.sortMode() == 0; },
@@ -584,6 +609,7 @@ QVector<MenuNode> menuLayout()
         toggle("view.singleClick"),
         toggle("view.thumbnails"),
         toggle("view.infoPanel"),
+        toggle("view.split"),
         divider(),
         item("tools.terminal"),
         group(QCoreApplication::translate("ActionRegistry", "Herramientas"), {
@@ -630,6 +656,8 @@ ActionRegistry::ActionRegistry(ApplicationController *controller, QObject *paren
     connect(controller, &ApplicationController::sortDescendingChanged, this, refresh);
     connect(controller, &ApplicationController::tabsChanged, this, refresh);
     connect(controller, &ApplicationController::activeTabChanged, this, refresh);
+    connect(controller, &ApplicationController::splitChanged, this, refresh);
+    connect(controller, &ApplicationController::focusedPaneChanged, this, refresh);
     connect(controller, &ApplicationController::reopenStateChanged, this, refresh);
     connect(controller, &ApplicationController::languageChanged, this, refresh);
 

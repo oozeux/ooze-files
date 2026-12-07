@@ -102,3 +102,8 @@ windowrulev2 = center, class:^(ooze-files)$, title:^(Configuración)$
 - La lista lateral lleva iconos y un buscador «Buscar ajuste»: busca por etiqueta en `searchIndex` y al pulsar un resultado abre su página.
 - Las paletas se muestran como tarjetas con tres muestras (fondo, acento y peligro). `ThemeStore::choices` aporta `swatchDark` y `swatchLight`; las fuentes del sistema (OozeShell, qt6ct, KDE) no tienen muestra hasta que se seleccionan.
 - La tipografía vacía muestra el marcador «Sistema» y una línea de muestra con la familia escrita.
+
+## Red
+
+Avanzado incluye la sección «Red», que activa el módulo opcional de ubicaciones de red. El cambio se aplica al
+reiniciar; ver [red.md](red.md).

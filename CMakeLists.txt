@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(ooze-files
-    VERSION 0.1.53
+    VERSION 0.1.54
     DESCRIPTION "Administrador de archivos minimalista para Wayland"
     HOMEPAGE_URL "https://github.com/oozeux/ooze-files"
     LANGUAGES CXX
@@ -69,6 +69,8 @@ qt_add_library(ooze_core STATIC
     src/core/SelectionSummary.cpp
     src/core/Devices.h
     src/core/Devices.cpp
+    src/core/NetworkLocations.h
+    src/core/NetworkLocations.cpp
     src/core/Archive.h
     src/core/Archive.cpp
     src/core/ArchiveIndex.h
@@ -188,6 +190,7 @@ qt_add_qml_module(ooze-files
         qml/components/SearchOverlay.qml
         qml/components/BulkRenameDialog.qml
         qml/components/PromptDialog.qml
+        qml/components/ConnectDialog.qml
         qml/components/CompressDialog.qml
         qml/components/ConflictDialog.qml
         qml/components/ConfirmDialog.qml
@@ -198,6 +201,7 @@ qt_add_qml_module(ooze-files
         qml/panels/TabBar.qml
         qml/panels/Sidebar.qml
         qml/panels/StatusBar.qml
+        qml/panels/FilePane.qml
         qml/pages/SettingsWindow.qml
         qml/views/FileGridView.qml
         qml/views/FileListView.qml

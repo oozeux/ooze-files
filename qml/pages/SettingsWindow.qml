@@ -33,7 +33,8 @@ Window {
         { label: qsTr("Restaurar sesión al iniciar"), tab: 2 }, { label: qsTr("Ventanas"), tab: 2 },
         { label: qsTr("Archivos comprimidos"), tab: 2 },
         { label: qsTr("Aplicaciones predeterminadas"), tab: 3 },
-        { label: qsTr("Modo ligero"), tab: 4 }, { label: qsTr("Terminal"), tab: 4 },
+        { label: qsTr("Modo ligero"), tab: 4 }, { label: qsTr("Red"), tab: 4 },
+        { label: qsTr("Ubicaciones de red"), tab: 4 }, { label: qsTr("SMB / NFS / SFTP / WebDAV / FTP"), tab: 4 }, { label: qsTr("Terminal"), tab: 4 },
         { label: qsTr("Dependencias opcionales"), tab: 4 }, { label: qsTr("Configuración"), tab: 4 },
         { label: qsTr("Versión"), tab: 5 }, { label: qsTr("Licencia"), tab: 5 }
     ]
@@ -60,6 +61,14 @@ Window {
     color: Theme.bg
     visible: false
 
+    function centerOnParent() {
+        var host = root.transientParent
+        if (!host)
+            return
+        root.x = Math.round(host.x + (host.width - root.width) / 2)
+        root.y = Math.round(host.y + (host.height - root.height) / 2)
+    }
+
     function open() {
         Palette.refreshChoices()
         root.query = ""
@@ -68,6 +77,7 @@ Window {
         fontInput.text = App.fontFamilySetting
         root.appStates = App.defaultAppStates()
         chooser.visible = false
+        root.centerOnParent()
         root.visible = true
         root.raise()
         root.requestActivate()
@@ -1305,6 +1315,40 @@ Window {
 
                     Hint {
                         text: qsTr("Dibuja la interfaz por software para ahorrar memoria (unos 70 MB con controladores NVIDIA). Requiere reiniciar Ooze Files.")
+                    }
+                }
+
+                Section {
+                    title: qsTr("Red")
+                    description: qsTr("Módulo opcional para conectar a servidores SMB, NFS, SFTP, WebDAV y FTP.")
+
+                    ToggleOption {
+                        label: qsTr("Ubicaciones de red")
+                        group: "networkSetting"
+                    }
+
+                    Hint {
+                        text: qsTr("Desactivado, el módulo no se carga ni ejecuta nada. Usa GVfs (el programa «gio»). Requiere reiniciar Ooze Files.")
+                    }
+
+                    Hint {
+                        visible: App.networkProblem.length > 0
+                        color: Theme.danger
+                        text: App.networkProblem
+                    }
+
+                    Hint {
+                        visible: App.networkRestartNeeded
+                        color: Theme.fg
+                        text: App.networkSetting
+                            ? qsTr("Reinicia para activar el módulo.")
+                            : qsTr("Reinicia para desactivar el módulo.")
+                    }
+
+                    ActionButton {
+                        visible: App.networkRestartNeeded
+                        text: qsTr("Reiniciar ahora")
+                        onClicked: App.restartApplication()
                     }
                 }
 

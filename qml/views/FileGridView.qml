@@ -6,6 +6,10 @@ import Ooze.Files
 Item {
     id: root
 
+    property var pane: App.primaryPane
+    property int paneIndex: 0
+
+    signal focusGained()
     signal activated(int row)
     signal newTabRequested(int row)
     signal contextRequested(int row, real x, real y)
@@ -30,7 +34,7 @@ Item {
 
     function finishMarquee(rows) {
         for (var i = 0; i < rows.length; ++i) {
-            if (App.isSelected(rows[i])) {
+            if (root.pane.isSelected(rows[i])) {
                 root.setCurrentRow(rows[i])
                 return
             }
@@ -38,14 +42,14 @@ Item {
     }
 
     function cancelMarquee() {
-        App.selectRows(root.marqueeBaseline, 0)
+        root.pane.selectRows(root.marqueeBaseline, 0)
     }
 
     function clearViewSelection() {
         root.suppressSelection = true
         grid.currentIndex = -1
         root.suppressSelection = false
-        App.clearSelection()
+        root.pane.clearSelection()
     }
 
     function setCurrentRow(row) {
@@ -73,7 +77,7 @@ Item {
         root.setCurrentRow(row)
         grid.positionViewAtIndex(row, GridView.Contain)
         grid.forceActiveFocus()
-        App.selectRow(row, false, false)
+        root.pane.selectRow(row, false, false)
     }
 
     function handleKey(event) {
@@ -91,7 +95,7 @@ Item {
                 root.newTabRequested(grid.currentIndex)
             event.accepted = true
         } else if (ctrl && event.key === Qt.Key_A) {
-            App.selectAll()
+            root.pane.selectAll()
             event.accepted = true
         } else if (ctrl && event.key === Qt.Key_C) {
             App.copySelection()
@@ -103,11 +107,11 @@ Item {
             App.paste()
             event.accepted = true
         } else if (event.key === Qt.Key_Escape) {
-            App.clearSelection()
-            App.setFilterText("")
+            root.pane.clearSelection()
+            root.pane.filterText = ""
             event.accepted = true
         } else if (event.key === Qt.Key_Backspace) {
-            App.goUp()
+            root.pane.goUp()
             event.accepted = true
         } else if (shift && (event.key === Qt.Key_Left || event.key === Qt.Key_Right
                              || event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
@@ -119,7 +123,7 @@ Item {
             var target = Math.max(0, Math.min(grid.count - 1, grid.currentIndex + delta))
             if (grid.count > 0) {
                 root.setCurrentRow(target)
-                App.selectRow(target, ctrl, true)
+                root.pane.selectRow(target, ctrl, true)
             }
             event.accepted = true
         }
@@ -132,8 +136,12 @@ Item {
         anchors.rightMargin: Theme.pad + 10
         clip: true
         focus: true
+        onActiveFocusChanged: {
+            if (activeFocus)
+                root.focusGained()
+        }
         currentIndex: -1
-        model: App.files
+        model: root.pane.files
 
         readonly property int columns: Math.max(1, Math.floor(width / Theme.gridCellWidth))
         cellWidth: width > 0 ? Math.floor(width / columns) : Theme.gridCellWidth
@@ -151,7 +159,7 @@ Item {
         }
         onCurrentIndexChanged: {
             if (!root.suppressSelection && grid.currentIndex >= 0)
-                App.selectRow(grid.currentIndex, false, false)
+                root.pane.selectRow(grid.currentIndex, false, false)
         }
         Keys.onPressed: function (event) {
             root.handleKey(event)
@@ -172,13 +180,13 @@ Item {
 
             property string entryName: name
             property bool entryIsDir: isDir
-            property bool selected: App.selectionRevision >= 0 && App.isSelected(cell.index)
+            property bool selected: root.pane.selectionRevision >= 0 && root.pane.isSelected(cell.index)
             property bool dragSuppressClick: false
             readonly property int clipMark: (App.hasClipboard, App.clipboardMark(url))
             readonly property real contentOpacity: clipMark === 2 ? Theme.cutOpacity : (hidden ? Theme.hiddenOpacity : 1)
             readonly property color folderColor: Theme.folderAccent(name)
             readonly property bool isHovered: cellHover.hovered
-            readonly property bool showActions: selected && isDir && App.selectionCount === 1
+            readonly property bool showActions: selected && isDir && root.pane.selectionCount === 1
             readonly property bool cards: Theme.cards
             readonly property bool wantsCount: isDir && (cards || isHovered || selected)
             readonly property real previewTop: 13
@@ -231,7 +239,7 @@ Item {
                 onTriggered: {
                     if (!cell.wantsCount)
                         return
-                    var info = App.previewRow(cell.index)
+                    var info = root.pane.previewRow(cell.index)
                     cell.countText = info.itemCountText !== undefined ? String(info.itemCountText) : ""
                 }
             }
@@ -459,7 +467,7 @@ Item {
                     var shift = (mouse.modifiers & Qt.ShiftModifier) !== 0
 
                     root.setCurrentRow(cell.index)
-                    App.selectRow(cell.index, ctrl, shift)
+                    root.pane.selectRow(cell.index, ctrl, shift)
 
                     if (App.singleClickOpen && !ctrl && !shift)
                         root.activated(cell.index)
@@ -477,13 +485,13 @@ Item {
                         if (!active)
                             return
 
-                        var uriList = App.dragUriList(cell.index)
+                        var uriList = root.pane.dragUriList(cell.index)
                         if (uriList.length === 0)
                             return
 
                         cell.Drag.imageSource = Theme.dragImageUrl(
                             cell.name, cell.iconName, cell.isSymlink ? "link" : "",
-                            App.isSelected(cell.index) ? App.selectionCount : 1)
+                            root.pane.isSelected(cell.index) ? root.pane.selectionCount : 1)
                         cell.Drag.mimeData = { "text/uri-list": uriList }
                         cell.Drag.active = true
                     }
@@ -627,7 +635,7 @@ Item {
                         return
                     }
 
-                    var target = cell.isDir ? cell.url : App.currentUrl.toString()
+                    var target = cell.isDir ? cell.url : root.pane.currentUrl.toString()
                     root.resolveDrop(target, drop, cellDrop)
                 }
             }
@@ -642,8 +650,8 @@ Item {
         cellWidth: grid.cellWidth
         cellHeight: grid.cellHeight
 
-        onStarted: root.marqueeBaseline = App.selectedRows()
-        onSelectionRequested: function (rows, mode) { App.selectRows(rows, mode) }
+        onStarted: root.marqueeBaseline = root.pane.selectedRows()
+        onSelectionRequested: function (rows, mode) { root.pane.selectRows(rows, mode) }
         onFinished: function (rows) { root.finishMarquee(rows) }
         onCancelled: root.cancelMarquee()
         onEmptyClicked: root.clearViewSelection()
@@ -664,7 +672,7 @@ Item {
                 return
             }
 
-            root.resolveDrop(App.currentUrl.toString(), drop, viewDrop)
+            root.resolveDrop(root.pane.currentUrl.toString(), drop, viewDrop)
         }
     }
 

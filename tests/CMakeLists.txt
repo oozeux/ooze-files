@@ -59,6 +59,10 @@ qt_add_executable(tst_openwith unit/tst_openwith.cpp)
 target_link_libraries(tst_openwith PRIVATE ooze_core Qt6::Test)
 add_test(NAME openwith COMMAND tst_openwith)
 
+qt_add_executable(tst_network unit/tst_network.cpp)
+target_link_libraries(tst_network PRIVATE ooze_core Qt6::Test)
+add_test(NAME network COMMAND tst_network)
+
 qt_add_executable(tst_controller unit/tst_controller.cpp
     ${CMAKE_SOURCE_DIR}/src/app/ApplicationController.cpp
     ${CMAKE_SOURCE_DIR}/src/app/TabController.cpp

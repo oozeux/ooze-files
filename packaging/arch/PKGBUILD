@@ -1,6 +1,6 @@
 # Maintainer: Ooze
 pkgname=ooze-files
-pkgver=0.1.53
+pkgver=0.1.54
 pkgrel=1
 pkgdesc='Administrador de archivos minimalista para Wayland (Qt 6/QML)'
 arch=('x86_64' 'aarch64')
@@ -9,6 +9,8 @@ license=('GPL-3.0-or-later')
 depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland' 'glib2' 'libarchive' 'hicolor-icon-theme')
 makedepends=('cmake' 'ninja' 'qt6-tools')
 optdepends=('ffmpeg: posteres y miniaturas de video'
+            'libsecret: recordar contraseñas de red en el llavero (secret-tool)'
+            'gvfs-dnssd: buscar equipos en la red local'
             'poppler: primera pagina de los PDF (pdftoppm)'
             'squashfs-tools: iconos incrustados en AppImage (alternativa: 7zip)'
             'zip: comprimir y extraer .zip'

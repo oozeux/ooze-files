@@ -18,7 +18,7 @@ Window {
     }
 
     property string openMenu: ""
-    property Item activeView: App.viewMode === "list" ? listView : gridView
+    property Item activeView: App.focusedPane === 1 && splitLoader.item ? splitLoader.item.view : primaryPane.view
     property int pendingRow: -1
     property int contextRow: -1
     property real contextX: 0
@@ -34,7 +34,7 @@ Window {
     property real tabMenuY: 0
 
     readonly property bool tabShortcutGuard: !root.textInputFocused && !header.pathEditing
-        && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible
+        && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible
         && !searchOverlay.visible && !bulkRename.visible && !commandPalette.visible && !openWithDialog.visible
         && root.openMenu === ""
 
@@ -399,6 +399,18 @@ Window {
         case "placeDown":
             App.movePlaceBy(target.id, 1)
             break
+        case "networkOpen":
+            App.openNetwork(target.url)
+            break
+        case "networkDisconnect":
+            App.disconnectNetwork(target.url)
+            break
+        case "networkForget":
+            App.forgetNetwork(target.url)
+            break
+        case "networkCredentials":
+            connectDialog.open(target.url, true, false)
+            break
         case "deviceOpen":
             App.openDevice(target.objectPath)
             break
@@ -421,6 +433,14 @@ Window {
                        { id: "placeDown", label: qsTr("Bajar"), enabled: App.canMovePlace(target.id, 1) })
             if (target.custom === true)
                 items.push({ id: "removePlace", label: qsTr("Quitar de Lugares") })
+        } else if (kind === "network") {
+            items.push({ id: "networkOpen", label: target.mounted ? qsTr("Abrir") : qsTr("Conectar y abrir") })
+            if (target.mounted)
+                items.push({ id: "networkDisconnect", label: qsTr("Desconectar") })
+            else
+                items.push({ id: "networkCredentials", label: qsTr("Conectar con otro usuario…") })
+            if (target.saved)
+                items.push({ id: "networkForget", label: qsTr("Quitar de Red") })
         } else if (target.mounted) {
             items.push({ id: "deviceOpen", label: qsTr("Abrir") },
                        { id: "deviceUnmount", label: qsTr("Desmontar") })
@@ -479,8 +499,7 @@ Window {
         root.pendingRow = -1
         root.contextRow = -1
         root.tabMenuIndex = -1
-        gridView.resetView()
-        listView.resetView()
+        primaryPane.resetView()
         if (preview.visible)
             preview.close()
         if (searchOverlay.visible)
@@ -691,6 +710,10 @@ Window {
         function onActiveTabChanged() {
             root.resetForTabSwitch()
         }
+
+        function onFocusedPaneChanged() {
+            Qt.callLater(function () { root.activeView.focusFirst() })
+        }
     }
 
     Connections {
@@ -778,6 +801,7 @@ Window {
             root.requestDrop(urls, targetUrl, x, y)
         }
         onContextRequested: function (kind, item, x, y) { root.showPlaceMenu(kind, item, x, y) }
+        onConnectRequested: connectDialog.open("", false)
     }
 
     InfoPanel {
@@ -794,15 +818,29 @@ Window {
     Item {
         id: content
 
+        // Fracción del ancho que ocupa el panel izquierdo en la vista dividida.
+        property real splitRatio: 0.5
+        readonly property int minPaneWidth: 240
+        readonly property int effectiveMinPane: Math.max(0, Math.min(minPaneWidth, Math.floor((width - 1) / 2)))
+
         anchors.top: tabBar.bottom
         anchors.left: sidebar.right
         anchors.right: infoPanel.visible ? infoPanel.left : parent.right
         anchors.bottom: status.top
 
-        FileGridView {
-            id: gridView
-            anchors.fill: parent
-            visible: App.viewMode !== "list"
+        FilePane {
+            id: primaryPane
+
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            width: App.splitActive
+                   ? Math.round(Math.max(content.effectiveMinPane,
+                                         Math.min(parent.width - 1 - content.effectiveMinPane,
+                                                  content.splitRatio * (parent.width - 1))))
+                   : parent.width
+            pane: App.primaryPane
+            paneIndex: 0
             onCountChanged: root.applyPendingSelection()
             onActivated: function (row) { App.openRow(row) }
             onNewTabRequested: function (row) { App.openRowInNewTab(row) }
@@ -812,30 +850,66 @@ Window {
             }
         }
 
-        FileListView {
-            id: listView
-            anchors.fill: parent
-            visible: App.viewMode === "list"
-            onCountChanged: root.applyPendingSelection()
-            onActivated: function (row) { App.openRow(row) }
-            onNewTabRequested: function (row) { App.openRowInNewTab(row) }
-            onContextRequested: function (row, x, y) { root.showContext(row, x, y) }
-            onDropRequested: function (urls, targetUrl, x, y) {
-                root.requestDrop(urls, targetUrl, x, y)
-            }
+        Rectangle {
+            id: splitDivider
+
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: primaryPane.right
+            width: 1
+            visible: App.splitActive
+            color: dividerArea.pressed || dividerArea.containsMouse ? Theme.accentHairline : Theme.hairline
         }
 
-        Text {
-            anchors.centerIn: parent
-            visible: !App.loading && App.itemCount === 0
-            text: App.filterText.length > 0
-                ? qsTr("Sin coincidencias")
-                : (App.inTrash && App.infoColumns
-                    ? qsTr("La papelera está vacía")
-                    : (App.inRecents ? qsTr("No hay archivos recientes") : qsTr("Esta carpeta está vacía")))
-            color: Theme.fgMuted
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSize + 1
+        // Zona de agarre ancha para redimensionar los paneles arrastrando.
+        MouseArea {
+            id: dividerArea
+
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            x: splitDivider.x - 4
+            width: 9
+            z: 20
+            visible: App.splitActive
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton
+            cursorShape: Qt.SplitHCursor
+            preventStealing: true
+
+            function applyDrag(mouse) {
+                var total = content.width - 1
+                if (total <= 0)
+                    return
+                var minW = content.effectiveMinPane
+                var px = mapToItem(content, mouse.x, 0).x
+                var w = Math.max(minW, Math.min(total - minW, px))
+                content.splitRatio = w / total
+            }
+
+            onPositionChanged: function (mouse) { if (pressed) applyDrag(mouse) }
+            onDoubleClicked: content.splitRatio = 0.5
+        }
+
+        Loader {
+            id: splitLoader
+
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: splitDivider.right
+            anchors.right: parent.right
+            active: App.splitActive
+
+            sourceComponent: FilePane {
+                pane: App.splitPane
+                paneIndex: 1
+                onCountChanged: root.applyPendingSelection()
+                onActivated: function (row) { App.openRow(row) }
+                onNewTabRequested: function (row) { App.openRowInNewTab(row) }
+                onContextRequested: function (row, x, y) { root.showContext(row, x, y) }
+                onDropRequested: function (urls, targetUrl, x, y) {
+                    root.requestDrop(urls, targetUrl, x, y)
+                }
+            }
         }
     }
 
@@ -950,6 +1024,18 @@ Window {
         }
     }
 
+    ConnectDialog {
+        id: connectDialog
+
+        onVisibleChanged: if (!visible) root.activeView.focusFirst()
+    }
+
+    Connections {
+        target: App
+
+        function onNetworkCredentialsNeeded(url) { connectDialog.open(url, true, true) }
+    }
+
     PromptDialog {
         id: prompt
 
@@ -1036,6 +1122,8 @@ Window {
     SettingsWindow {
         id: settings
 
+        transientParent: root
+
         onClosed: root.activeView.focusFirst()
     }
 
@@ -1081,7 +1169,7 @@ Window {
 
     Shortcut {
         sequence: "Space"
-        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !properties.visible
+        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !properties.visible
                  && !commandPalette.visible && !openWithDialog.visible && !searchOverlay.visible && !bulkRename.visible
                  && root.openMenu === "" && App.itemCount > 0
         onActivated: {
@@ -1099,7 +1187,7 @@ Window {
 
     Shortcut {
         sequence: "Ctrl+K"
-        enabled: !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !openWithDialog.visible && root.openMenu === ""
+        enabled: !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !openWithDialog.visible && root.openMenu === ""
         onActivated: commandPalette.toggle()
     }
 
@@ -1200,7 +1288,7 @@ Window {
 
     Shortcut {
         sequence: "Ctrl+A"
-        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible
+        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible
                  && !commandPalette.visible && !openWithDialog.visible && !searchOverlay.visible && !bulkRename.visible && App.itemCount > 0
         onActivated: App.selectAll()
     }
@@ -1227,7 +1315,7 @@ Window {
 
     Shortcut {
         sequence: "Ctrl+Shift+F"
-        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible
+        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible
                  && !properties.visible && !searchOverlay.visible && !bulkRename.visible
                  && !commandPalette.visible && !openWithDialog.visible && root.openMenu === ""
         onActivated: root.openSearch()
@@ -1235,7 +1323,7 @@ Window {
 
     Shortcut {
         sequence: "Shift+F2"
-        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible
+        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible
                  && !properties.visible && !searchOverlay.visible && !bulkRename.visible
                  && !commandPalette.visible && !openWithDialog.visible && root.openMenu === "" && App.selectionCount > 0
         onActivated: root.openBulkRename()
@@ -1243,7 +1331,7 @@ Window {
 
     Shortcut {
         sequence: "Shift+F4"
-        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible
+        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible
                  && !properties.visible && !searchOverlay.visible && !bulkRename.visible
                  && !commandPalette.visible && !openWithDialog.visible && root.openMenu === ""
         onActivated: Actions.trigger("tools.terminal")
@@ -1256,7 +1344,7 @@ Window {
 
     Shortcut {
         sequence: "Ctrl+Shift+N"
-        enabled: !header.pathEditing && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !searchOverlay.visible && !bulkRename.visible
+        enabled: !header.pathEditing && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !searchOverlay.visible && !bulkRename.visible
         onActivated: root.openPrompt("folder")
     }
 
@@ -1270,13 +1358,13 @@ Window {
 
     Shortcut {
         sequence: "F11"
-        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && root.openMenu === ""
+        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && root.openMenu === ""
         onActivated: App.infoPanel = !App.infoPanel
     }
 
     Shortcut {
         sequences: ["Alt+Return", "Alt+Enter"]
-        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && root.openMenu === "" && App.itemCount > 0
+        enabled: !root.textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && root.openMenu === "" && App.itemCount > 0
         onActivated: {
             var rows = App.selectedRows()
             root.openProperties(rows.length === 1 ? rows[0] : (rows.length === 0 ? -1 : rows[0]))
@@ -1285,37 +1373,61 @@ Window {
 
     Shortcut {
         sequence: "Ctrl+Z"
-        enabled: !textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && root.openMenu === ""
+        enabled: !textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && root.openMenu === ""
         onActivated: App.undo()
     }
 
     Shortcut {
         sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]
-        enabled: !textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && root.openMenu === ""
+        enabled: !textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && root.openMenu === ""
         onActivated: App.redo()
     }
 
     Shortcut {
         sequence: "F2"
-        enabled: !textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && App.canRenameSelection
+        enabled: !textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && App.canRenameSelection
         onActivated: root.openPrompt("rename")
     }
 
     Shortcut {
         sequence: "Delete"
-        enabled: !textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && App.selectionCount > 0
+        enabled: !textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && App.selectionCount > 0
         onActivated: App.trashSelection()
     }
 
     Shortcut {
         sequences: ["Shift+Delete"]
-        enabled: !textInputFocused && !prompt.visible && !compressDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && App.selectionCount > 0
+        enabled: !textInputFocused && !prompt.visible && !compressDialog.visible && !connectDialog.visible && !conflictDialog.visible && !confirmDialog.visible && !settings.visible && !preview.visible && !properties.visible && !searchOverlay.visible && !bulkRename.visible && App.selectionCount > 0
         onActivated: App.deleteSelection()
     }
 
     Shortcut {
         sequence: "F5"
         onActivated: App.reload()
+    }
+
+    Shortcut {
+        sequence: "F3"
+        enabled: root.tabShortcutGuard
+        onActivated: App.toggleSplit()
+    }
+
+    Shortcut {
+        sequence: "F6"
+        enabled: root.tabShortcutGuard && App.splitActive
+        onActivated: App.focusOtherPane()
+    }
+
+    Shortcut {
+        sequence: "Shift+F5"
+        enabled: root.tabShortcutGuard && App.splitActive && App.selectionCount > 0
+        onActivated: App.copyToOtherPane()
+    }
+
+    Shortcut {
+        sequence: "Shift+F6"
+        enabled: root.tabShortcutGuard && App.splitActive && App.selectionCount > 0
+        onActivated: App.moveToOtherPane()
     }
 
     Shortcut {

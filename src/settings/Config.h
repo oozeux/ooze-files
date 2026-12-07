@@ -32,6 +32,8 @@ class Config : public QObject
     Q_PROPERTY(QString terminalCommand READ terminalCommand WRITE setTerminalCommand NOTIFY terminalCommandChanged)
     Q_PROPERTY(QString lastPath READ lastPath WRITE setLastPath NOTIFY lastPathChanged)
     Q_PROPERTY(QVariantList customPlaces READ customPlaces NOTIFY customPlacesChanged)
+    Q_PROPERTY(bool networkEnabled READ networkEnabled WRITE setNetworkEnabled NOTIFY networkEnabledChanged)
+    Q_PROPERTY(QVariantList networkLocations READ networkLocations NOTIFY networkLocationsChanged)
     Q_PROPERTY(bool restoreSession READ restoreSession WRITE setRestoreSession NOTIFY restoreSessionChanged)
     Q_PROPERTY(bool singleInstance READ singleInstance WRITE setSingleInstance NOTIFY singleInstanceChanged)
     Q_PROPERTY(bool alwaysShowTabBar READ alwaysShowTabBar WRITE setAlwaysShowTabBar NOTIFY alwaysShowTabBarChanged)
@@ -100,6 +102,15 @@ public:
     [[nodiscard]] QVariantList customPlaces() const { return m_customPlaces; }
     bool addPlace(const QString &path, const QString &name = {});
     void removePlace(const QString &path);
+    static constexpr int kMaxNetworkLocations = 64;
+    [[nodiscard]] bool networkEnabled() const { return m_networkEnabled; }
+    void setNetworkEnabled(bool enabled);
+    [[nodiscard]] QVariantList networkLocations() const { return m_networkLocations; }
+    bool addNetworkLocation(const QString &url, const QString &name, const QString &user = {});
+    void removeNetworkLocation(const QString &url);
+    [[nodiscard]] bool hasNetworkLocation(const QString &url) const;
+    [[nodiscard]] QString networkLocationUser(const QString &url) const;
+    void setNetworkLocationUser(const QString &url, const QString &user);
     static constexpr int kMaxRecentApps = 8;
     [[nodiscard]] QStringList recentApps() const { return m_recentApps; }
     void noteRecentApp(const QString &appId);
@@ -162,6 +173,8 @@ signals:
     void infoPanelChanged();
     void lightweightChanged();
     void customPlacesChanged();
+    void networkEnabledChanged();
+    void networkLocationsChanged();
     void placesOrderChanged();
     void terminalCommandChanged();
     void lastPathChanged();
@@ -199,6 +212,8 @@ private:
     bool m_infoPanel = false;
     bool m_lightweight = false;
     QVariantList m_customPlaces;
+    bool m_networkEnabled = false;
+    QVariantList m_networkLocations;
     QStringList m_placesOrder;
     QStringList m_recentApps;
     QString m_terminalCommand;

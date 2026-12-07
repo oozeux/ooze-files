@@ -26,6 +26,7 @@ private slots:
     void glassAndGridStyleDefaultsAndPersist();
     void fontSizeDefaultsPersistsAndClamps();
     void customPlacesAreValidatedAndPersisted();
+    void networkLocationsKeepOnlyTheUserName();
     void placesOrderIsValidatedAndPersisted();
     void recentAppsAreOrderedBoundedAndPersisted();
     void sessionDefaultsAndPersists();
@@ -316,6 +317,40 @@ void TestConfig::customPlacesAreValidatedAndPersisted()
     QVERIFY(limited.load());
     QCOMPARE(limited.customPlaces().size(), Config::kMaxCustomPlaces);
     QVERIFY(!limited.addPlace(QStringLiteral("/otro-mas")));
+}
+
+void TestConfig::networkLocationsKeepOnlyTheUserName()
+{
+    Config config;
+    QVERIFY(config.load());
+
+    QVERIFY(config.addNetworkLocation(QStringLiteral("sftp://srv"), QStringLiteral("Servidor"),
+                                      QStringLiteral("  ana  ")));
+    QVERIFY(config.addNetworkLocation(QStringLiteral("smb://nas/media"), QStringLiteral("NAS")));
+    QVERIFY(config.hasNetworkLocation(QStringLiteral("sftp://srv")));
+    QVERIFY(!config.hasNetworkLocation(QStringLiteral("sftp://otro")));
+    QCOMPARE(config.networkLocationUser(QStringLiteral("sftp://srv")), QStringLiteral("ana"));
+    QVERIFY(config.networkLocationUser(QStringLiteral("smb://nas/media")).isEmpty());
+
+    config.setNetworkLocationUser(QStringLiteral("smb://nas/media"), QStringLiteral("DOM\\luis"));
+    QCOMPARE(config.networkLocationUser(QStringLiteral("smb://nas/media")), QStringLiteral("DOM\\luis"));
+
+    // Un nombre con caracteres de control se descarta.
+    config.setNetworkLocationUser(QStringLiteral("sftp://srv"), QStringLiteral("a\nb"));
+    QVERIFY(config.networkLocationUser(QStringLiteral("sftp://srv")).isEmpty());
+    config.setNetworkLocationUser(QStringLiteral("sftp://srv"), QStringLiteral("ana"));
+    QVERIFY(config.save());
+
+    // En el archivo solo hay nombre, dirección y usuario: ninguna contraseña.
+    QFile file(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
+               + QStringLiteral("/ooze-files/config.json"));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QVERIFY(!file.readAll().contains("password"));
+
+    Config reader;
+    QVERIFY(reader.load());
+    QCOMPARE(reader.networkLocationUser(QStringLiteral("sftp://srv")), QStringLiteral("ana"));
+    QCOMPARE(reader.networkLocationUser(QStringLiteral("smb://nas/media")), QStringLiteral("DOM\\luis"));
 }
 
 void TestConfig::recentAppsAreOrderedBoundedAndPersisted()

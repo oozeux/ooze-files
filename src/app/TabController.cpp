@@ -5,10 +5,12 @@
 #include "core/FileListModel.h"
 #include "core/FileListProxyModel.h"
 #include "core/FileOperations.h"
+#include "core/FilePreview.h"
 #include "core/PathUtils.h"
 
 #include <QDir>
 #include <QFileInfo>
+#include <QMimeDatabase>
 #include <QStorageInfo>
 
 #include <QLoggingCategory>
@@ -65,6 +67,51 @@ TabController::TabController(DirectoryLoader *loader, QObject *parent)
 }
 
 TabController::~TabController() = default;
+
+QAbstractItemModel *TabController::files() const
+{
+    return m_proxy;
+}
+
+bool TabController::inTrash() const
+{
+    return m_currentUrl.scheme() == QLatin1String("trash");
+}
+
+bool TabController::inRecents() const
+{
+    return m_currentUrl.scheme() == QLatin1String("recent");
+}
+
+bool TabController::infoColumns() const
+{
+    if (inRecents())
+        return true;
+    return inTrash() && (m_currentUrl.path().isEmpty() || m_currentUrl.path() == QLatin1String("/"));
+}
+
+QVariantMap TabController::previewRow(int row) const
+{
+    const QModelIndex index = m_proxy->index(row, 0);
+    if (!index.isValid())
+        return {};
+
+    const QUrl url(index.data(FileListModel::UrlRole).toString());
+    QVariantMap info = FilePreview::describe(url);
+    if (PathUtils::isArchive(url)) {
+        const bool isDir = index.data(FileListModel::IsDirRole).toBool();
+        const QString mime = index.data(FileListModel::MimeRole).toString();
+        info.insert(QStringLiteral("name"), index.data(FileListModel::NameRole).toString());
+        if (isDir) {
+            info.insert(QStringLiteral("kind"), QStringLiteral("directory"));
+        } else {
+            info.insert(QStringLiteral("mime"), mime);
+            info.insert(QStringLiteral("mimeDescription"), QMimeDatabase().mimeTypeForName(mime).comment());
+            info.insert(QStringLiteral("sizeText"), PathUtils::formatSize(index.data(FileListModel::SizeRole).toLongLong()));
+        }
+    }
+    return info;
+}
 
 void TabController::connectLoader()
 {

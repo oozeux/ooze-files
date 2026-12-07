@@ -47,6 +47,23 @@ bool isValidFontFamily(const QString &family)
 }
 }
 
+namespace {
+
+// Nombre de usuario de una ubicación de red. No es secreto, pero se valida: sin caracteres de control y corto.
+QString cleanNetworkUser(const QString &input)
+{
+    const QString user = input.trimmed();
+    if (user.isEmpty() || user.size() > 64)
+        return {};
+    for (const QChar ch : user) {
+        if (ch.unicode() < 0x20 || ch.unicode() == 0x7f)
+            return {};
+    }
+    return user;
+}
+
+}
+
 Config::Config(QObject *parent)
     : QObject(parent)
 {
@@ -143,6 +160,11 @@ bool Config::save()
     behavior.insert(QStringLiteral("recentApps"), m_recentApps);
     root.insert(QStringLiteral("behavior"), behavior);
     root.insert(QStringLiteral("places"), m_customPlaces);
+
+    QVariantMap network;
+    network.insert(QStringLiteral("enabled"), m_networkEnabled);
+    network.insert(QStringLiteral("locations"), m_networkLocations);
+    root.insert(QStringLiteral("network"), network);
     root.insert(QStringLiteral("placesOrder"), m_placesOrder);
 
     QVariantMap session;
@@ -288,6 +310,40 @@ void Config::applyJson(const QVariantMap &map)
         place.insert(QStringLiteral("name"), name);
         place.insert(QStringLiteral("path"), path);
         m_customPlaces.append(place);
+    }
+
+    const QVariantMap network = map.value(QStringLiteral("network")).toMap();
+    m_networkEnabled = network.value(QStringLiteral("enabled")).toBool();
+    m_networkLocations.clear();
+    const QVariantList locations = network.value(QStringLiteral("locations")).toList();
+    for (const QVariant &value : locations) {
+        if (m_networkLocations.size() >= kMaxNetworkLocations)
+            break;
+
+        const QVariantMap entry = value.toMap();
+        const QString url = entry.value(QStringLiteral("url")).toString().trimmed();
+        if (!url.contains(QLatin1String("://")) || url.size() > 300)
+            continue;
+
+        bool duplicate = false;
+        for (const QVariant &known : std::as_const(m_networkLocations)) {
+            if (known.toMap().value(QStringLiteral("url")).toString() == url)
+                duplicate = true;
+        }
+        if (duplicate)
+            continue;
+
+        QString name = entry.value(QStringLiteral("name")).toString().trimmed();
+        if (name.isEmpty() || name.size() > 80)
+            name = url;
+
+        QVariantMap location;
+        location.insert(QStringLiteral("name"), name);
+        location.insert(QStringLiteral("url"), url);
+        const QString user = cleanNetworkUser(entry.value(QStringLiteral("user")).toString());
+        if (!user.isEmpty())
+            location.insert(QStringLiteral("user"), user);
+        m_networkLocations.append(location);
     }
 
     m_placesOrder.clear();
@@ -549,6 +605,94 @@ void Config::removePlace(const QString &path)
             if (m_placesOrder.removeAll(clean) > 0)
                 emit placesOrderChanged();
             emit customPlacesChanged();
+            scheduleSave();
+            return;
+        }
+    }
+}
+
+void Config::setNetworkEnabled(bool enabled)
+{
+    if (m_networkEnabled == enabled)
+        return;
+    m_networkEnabled = enabled;
+    emit networkEnabledChanged();
+    scheduleSave();
+}
+
+bool Config::addNetworkLocation(const QString &url, const QString &name, const QString &user)
+{
+    const QString clean = url.trimmed();
+    if (!clean.contains(QLatin1String("://")) || clean.size() > 300
+        || m_networkLocations.size() >= kMaxNetworkLocations)
+        return false;
+
+    for (const QVariant &known : std::as_const(m_networkLocations)) {
+        if (known.toMap().value(QStringLiteral("url")).toString() == clean)
+            return false;
+    }
+
+    QString label = name.trimmed();
+    if (label.isEmpty() || label.size() > 80)
+        label = clean;
+
+    QVariantMap location;
+    location.insert(QStringLiteral("name"), label);
+    location.insert(QStringLiteral("url"), clean);
+    const QString cleanUser = cleanNetworkUser(user);
+    if (!cleanUser.isEmpty())
+        location.insert(QStringLiteral("user"), cleanUser);
+    m_networkLocations.append(location);
+    emit networkLocationsChanged();
+    scheduleSave();
+    return true;
+}
+
+bool Config::hasNetworkLocation(const QString &url) const
+{
+    for (const QVariant &known : m_networkLocations) {
+        if (known.toMap().value(QStringLiteral("url")).toString() == url)
+            return true;
+    }
+    return false;
+}
+
+QString Config::networkLocationUser(const QString &url) const
+{
+    for (const QVariant &known : m_networkLocations) {
+        const QVariantMap entry = known.toMap();
+        if (entry.value(QStringLiteral("url")).toString() == url)
+            return entry.value(QStringLiteral("user")).toString();
+    }
+    return {};
+}
+
+void Config::setNetworkLocationUser(const QString &url, const QString &user)
+{
+    const QString clean = cleanNetworkUser(user);
+    for (int i = 0; i < m_networkLocations.size(); ++i) {
+        QVariantMap entry = m_networkLocations.at(i).toMap();
+        if (entry.value(QStringLiteral("url")).toString() != url)
+            continue;
+        if (entry.value(QStringLiteral("user")).toString() == clean)
+            return;
+        if (clean.isEmpty())
+            entry.remove(QStringLiteral("user"));
+        else
+            entry.insert(QStringLiteral("user"), clean);
+        m_networkLocations[i] = entry;
+        emit networkLocationsChanged();
+        scheduleSave();
+        return;
+    }
+}
+
+void Config::removeNetworkLocation(const QString &url)
+{
+    for (int i = 0; i < m_networkLocations.size(); ++i) {
+        if (m_networkLocations.at(i).toMap().value(QStringLiteral("url")).toString() == url) {
+            m_networkLocations.removeAt(i);
+            emit networkLocationsChanged();
             scheduleSave();
             return;
         }

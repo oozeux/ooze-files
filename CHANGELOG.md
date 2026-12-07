@@ -1,6 +1,40 @@
 # Novedades por versión
 
-## Sin publicar
+## 0.1.54
+
+### Ubicaciones de red (módulo opcional)
+
+- Nuevo módulo para conectar a SMB, NFS, SFTP, WebDAV y FTP mediante GVfs (`gio`), sin dependencias nuevas. Se
+  activa en Ajustes → Avanzado → Red y requiere reiniciar; desactivado no carga ni ejecuta nada.
+- Sección «RED» en la barra lateral, diálogo «Conectar a servidor…» y menú contextual para conectar, desconectar y
+  quitar. Ver [docs/red.md](docs/red.md).
+- Nuevos `NetworkService`, `ConnectDialog` y la prueba `tst_network`.
+
+### Ubicaciones de red: usuario, contraseña y búsqueda
+
+- El usuario se guarda con cada ubicación de la barra lateral (`network.locations[].user`) y se rellena al volver a
+  conectar o cuando el servidor pide credenciales.
+- Nuevo interruptor «Recordar contraseña en el llavero del sistema»: la contraseña se guarda solo en el llavero
+  (Secret Service) con `secret-tool`, por la entrada estándar, después de que el servidor la acepte y nunca en
+  `config.json`. «Quitar de Red» la borra. Sin `secret-tool` el interruptor no aparece. Ver
+  [docs/red.md](docs/red.md) y [docs/security.md](docs/security.md).
+- Abrir una ubicación guardada usa la contraseña recordada sin volver a preguntar.
+- Nuevo botón «Buscar en la red» en «Conectar a un servidor»: lista los equipos de la red local (GVfs `network://`,
+  DNS-SD/Avahi) y rellena la dirección al elegir uno.
+- «Conectar con otro usuario…» abre los campos vacíos; al fallar el acceso, el usuario guardado viene relleno.
+- Nuevos `NetworkSecrets`, `Config::networkLocationUser` y pruebas en `tst_network` y `tst_config`.
+
+### Vista dividida
+
+- El divisor entre los dos paneles se puede arrastrar para cambiar su ancho (mínimo 240 px por panel); doble clic
+  para volver al 50/50.
+
+### Correcciones de interfaz
+
+- Migas: la carpeta actual siempre queda visible; las migas que no caben se ocultan por la izquierda en vez de
+  recortarse, y hay un margen mínimo con el filtro.
+- Pestañas centradas verticalmente en su barra (antes quedaban pegadas arriba) e inactivas con fondo propio, para que no parezcan texto suelto sobre la barra lateral.
+- La ventana de ajustes se centra sobre la ventana principal y se declara como hija (`transientParent`).
 
 ### Panel de información y propiedades
 

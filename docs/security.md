@@ -133,3 +133,13 @@ muestra avisos y errores.
 Los fallos de seguridad deben reportarse en privado al mantenedor antes de
 abrir un issue público. Incluir versión, distribución, sistema de archivos y una
 descripción reproducible sin datos personales.
+
+## Contraseñas de ubicaciones de red
+
+- Nunca se escriben en `config.json` ni en otro archivo de la aplicación, ni se registran.
+- Solo se guardan si el usuario lo pide, en el llavero del sistema (Secret Service) mediante `secret-tool`, y solo
+  después de que el servidor las haya aceptado.
+- Se pasan a `secret-tool` y a `gio` por la entrada estándar, nunca como argumento de línea de comandos.
+- Quitar una ubicación de la barra lateral borra su contraseña del llavero.
+- El llavero decide quién puede leerla: cualquier programa de la sesión desbloqueada con acceso al Secret Service
+  puede pedir un elemento si conoce sus atributos. Es el mismo modelo que usan GVfs y los navegadores.
