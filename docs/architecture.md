@@ -16,7 +16,13 @@ qml/                    interfaz declarativa (Qt Quick puro)
   components/BulkRenameDialog.qml renombrado en lote (Mayús+F2)
   components/InfoPanel.qml       panel lateral de información (F11)
   components/PropertiesDialog.qml diálogo de propiedades (Alt+Intro)
-  components/DetailsList.qml     lista de propiedades compartida
+  components/DetailsList.qml     lista de propiedades de la vista previa
+  components/InfoCard.qml        tarjeta con título y filas (panel F11 y propiedades)
+  components/InfoRow.qml         fila etiqueta y valor
+  components/Chip.qml            etiqueta en cápsula
+  components/PillButton.qml      botón en píldora (principal, normal, peligro)
+  components/PillTabs.qml        pestañas en píldora
+  components/ToggleSwitch.qml    interruptor
   components/PromptDialog.qml    diálogo de texto (renombrar, crear, nombrar capturas)
   pages/SettingsWindow.qml       ventana flotante de configuración con pestañas
 
@@ -44,6 +50,9 @@ src/core/               lógica sin QML
   Places                lugares XDG
   OpenWith              aplicaciones por tipo MIME y lanzamiento (GIO)
   FilePreview           datos de vista previa y propiedades de un archivo local
+  FilePermissions       lectura y cambio de los bits rwx, y texto simbólico y octal
+  FolderSize            tamaño de una carpeta en hilo propio, con progreso y cancelación
+  SelectionSummary      totales, desglose por tipo y fechas de una selección múltiple
   ThumbnailCache        caché freedesktop ~/.cache/thumbnails
   FileOperations        copiar, mover, renombrar, papelera, comprimir y extraer en un
                         hilo serializado

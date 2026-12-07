@@ -17,6 +17,7 @@ class DirectoryLoader;
 class ArchiveOpener;
 class DeviceMonitor;
 class FileOperations;
+class FolderSizeService;
 class PortalSettings;
 class TabController;
 class TabListModel;
@@ -45,6 +46,7 @@ class ApplicationController : public QObject
     Q_PROPERTY(bool canGoForward READ canGoForward NOTIFY historyChanged)
     Q_PROPERTY(int itemCount READ itemCount NOTIFY itemCountChanged)
     Q_PROPERTY(QString freeSpaceText READ freeSpaceText NOTIFY currentUrlChanged)
+    Q_PROPERTY(qreal usedSpaceFraction READ usedSpaceFraction NOTIFY currentUrlChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(int operationPercent READ operationPercent NOTIFY operationPercentChanged)
@@ -128,6 +130,7 @@ public:
     [[nodiscard]] bool canGoForward() const;
     [[nodiscard]] int itemCount() const;
     [[nodiscard]] QString freeSpaceText() const;
+    [[nodiscard]] qreal usedSpaceFraction() const;
     [[nodiscard]] bool loading() const;
     [[nodiscard]] QString statusMessage() const;
     [[nodiscard]] int operationPercent() const { return m_operationPercent; }
@@ -208,6 +211,8 @@ public slots:
 
     void openRow(int row);
     void openRowInTerminal(int row);
+    void executeRow(int row, bool inTerminal);
+    void makeRowExecutable(int row);
     void openCurrentInTerminal();
     void copyPath(int row);
 
@@ -261,12 +266,22 @@ public slots:
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
     Q_INVOKABLE QVariantList openWithApps(int row) const;
+    Q_INVOKABLE QVariantMap executableInfo(int row) const;
     Q_INVOKABLE QVariantList openWithOtherApps(int row) const;
     Q_INVOKABLE QVariantMap openWithCatalog(int row) const;
     Q_INVOKABLE void openRowWith(int row, const QString &appId);
     Q_INVOKABLE void openRowWithApp(int row, const QString &appId, bool remember);
     Q_INVOKABLE QVariantMap previewRow(int row) const;
     Q_INVOKABLE QVariantMap previewRowWithSize(int row) const;
+    Q_INVOKABLE QVariantMap selectionSummary() const;
+    Q_INVOKABLE QVariantMap describePath(const QString &path) const;
+    Q_INVOKABLE QVariantList imageMetadata(const QString &path) const;
+    Q_INVOKABLE QString formatBytes(qint64 bytes) const;
+    Q_INVOKABLE void copyText(const QString &text);
+    Q_INVOKABLE bool setFileMode(const QString &path, int mode);
+    Q_INVOKABLE bool setFileExecutable(const QString &path, bool enabled);
+    Q_INVOKABLE void startFolderSize(const QString &path);
+    Q_INVOKABLE void cancelFolderSize();
     Q_INVOKABLE QVariantList selectedEntries() const;
     Q_INVOKABLE QStringList currentNames() const;
     Q_INVOKABLE void renameEntries(const QVariantList &entries);
@@ -302,6 +317,8 @@ public slots:
     void setFontFamilySetting(const QString &family);
 
     Q_INVOKABLE void openThemesFolder();
+    Q_INVOKABLE void openConfigFile();
+    Q_INVOKABLE void openConfigFolder();
 
     Q_INVOKABLE void clearPendingSelection();
     Q_INVOKABLE int rowForName(const QString &name) const;
@@ -318,6 +335,8 @@ signals:
     void currentUrlChanged();
     void historyChanged();
     void itemCountChanged();
+    void folderSizeProgress(qint64 bytes, qint64 onDisk, int files, int folders);
+    void folderSizeFinished(qint64 bytes, qint64 onDisk, int files, int folders);
     void selectRowRequested(int row);
     void loadingChanged();
     void statusMessageChanged();
@@ -371,6 +390,7 @@ private:
     };
 
     [[nodiscard]] QString openWithMime(int row) const;
+    [[nodiscard]] QString localPathForRow(int row) const;
     TabController *createTab(const QUrl &url = {}, const QString &selectName = {});
     void connectTab(TabController *tab);
     void insertTab(TabController *tab, int index);
@@ -410,6 +430,7 @@ private:
     TerminalLauncher *m_terminal = nullptr;
     ThemeStore *m_theme = nullptr;
     PortalSettings *m_portal = nullptr;
+    FolderSizeService *m_folderSize = nullptr;
     QVariantList m_places;
     DeviceMonitor *m_deviceMonitor = nullptr;
     QString m_pendingDeviceOpen;

@@ -900,6 +900,31 @@
         <source>Archivo</source>
         <translation>File</translation>
     </message>
+    <message>
+        <location filename="../src/app/ActionRegistry.cpp" line="1"/>
+        <source>Ventana</source>
+        <translation>Window</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ActionRegistry.cpp" line="1"/>
+        <source>Pestaña</source>
+        <translation>Tab</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ActionRegistry.cpp" line="1"/>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ActionRegistry.cpp" line="1"/>
+        <source>Sentido</source>
+        <translation>Direction</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ActionRegistry.cpp" line="1"/>
+        <source>Fecha</source>
+        <translation>Date</translation>
+    </message>
 </context>
 <context>
     <name>ApplicationController</name>
@@ -1322,9 +1347,154 @@
 <context>
     <name>InfoPanel</name>
     <message>
-        <location filename="../qml/components/InfoPanel.qml" line="141"/>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Imágenes</source>
+        <translation>Pictures</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Documentos</source>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Vídeos</source>
+        <translation>Videos</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Comprimidos</source>
+        <translation>Archives</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Otros</source>
+        <translation>Other</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>1 archivo</source>
+        <translation>1 file</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>%1 archivos</source>
+        <translation>%1 files</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>1 carpeta</source>
+        <translation>1 folder</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>%1 carpetas</source>
+        <translation>%1 folders</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>1 elemento</source>
+        <translation>1 item</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>%1 elementos</source>
+        <translation>%1 items</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
         <source>%1 elementos seleccionados</source>
         <translation>%1 items selected</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Fechas</source>
+        <translation>Dates</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Modificado</source>
+        <translation>Modified</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Creado</source>
+        <translation>Created</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Ubicación</source>
+        <translation>Location</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Copiar ubicación</source>
+        <translation>Copy location</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Enlace a</source>
+        <translation>Link to</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Permisos y propietario</source>
+        <translation>Permissions and owner</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Permisos</source>
+        <translation>Permissions</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Propietario</source>
+        <translation>Owner</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Contenido</source>
+        <translation>Contents</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Más reciente</source>
+        <translation>Newest</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Más antiguo</source>
+        <translation>Oldest</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Abrir</source>
+        <translation>Open</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Copiar ruta</source>
+        <translation>Copy path</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Copiar</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Comprimir</source>
+        <translation>Compress</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/InfoPanel.qml"/>
+        <source>Eliminar</source>
+        <translation>Delete</translation>
     </message>
 </context>
 <context>
@@ -1683,6 +1853,26 @@
     <message>
         <source>Contraseña de «%1»</source>
         <translation>Password for “%1”</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Ejecutar</source>
+        <translation>Run</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Ejecutar en terminal</source>
+        <translation>Run in terminal</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Marcar como ejecutable</source>
+        <translation>Mark as executable</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Más</source>
+        <translation>More</translation>
     </message>
 </context>
 <context>
@@ -2684,6 +2874,51 @@
         <source>El archivo está cifrado; solo se admiten contraseñas en archivos ZIP</source>
         <translation>The archive is encrypted; passwords are only supported for ZIP files</translation>
     </message>
+    <message>
+        <location filename="../src/core/Executable.cpp" line="1"/>
+        <source>No tiene permiso de ejecución</source>
+        <translation>It has no execute permission</translation>
+    </message>
+    <message>
+        <location filename="../src/core/Executable.cpp" line="1"/>
+        <source>El archivo no existe</source>
+        <translation>The file does not exist</translation>
+    </message>
+    <message>
+        <location filename="../src/core/Executable.cpp" line="1"/>
+        <source>No se pudo cambiar el permiso de %1</source>
+        <translation>Could not change the permissions of %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/Executable.cpp" line="1"/>
+        <source>Terminado con código</source>
+        <translation>Exited with code</translation>
+    </message>
+    <message>
+        <location filename="../src/core/Executable.cpp" line="1"/>
+        <source>No es un programa ni un script ejecutable</source>
+        <translation>Not an executable program or script</translation>
+    </message>
+    <message>
+        <location filename="../src/core/Executable.cpp" line="1"/>
+        <source>Ejecutando %1</source>
+        <translation>Running %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/Executable.cpp" line="1"/>
+        <source>%1 ahora es ejecutable</source>
+        <translation>%1 is now executable</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ApplicationController.cpp" line="1"/>
+        <source>No se pudo abrir config.json</source>
+        <translation>Could not open config.json</translation>
+    </message>
+    <message>
+        <location filename="../src/app/ApplicationController.cpp" line="1"/>
+        <source>No se pudo abrir la carpeta de configuración</source>
+        <translation>Could not open the configuration folder</translation>
+    </message>
 </context>
 <context>
     <name>OpenWithDialog</name>
@@ -2858,7 +3093,207 @@
 <context>
     <name>PropertiesDialog</name>
     <message>
-        <location filename="../qml/components/PropertiesDialog.qml" line="148"/>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>General</source>
+        <translation>General</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Permisos</source>
+        <translation>Permissions</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Detalles</source>
+        <translation>Details</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Propietario</source>
+        <translation>Owner</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Grupo</source>
+        <translation>Group</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Otros</source>
+        <translation>Other</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Leer</source>
+        <translation>Read</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Escribir</source>
+        <translation>Write</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Acceder</source>
+        <translation>Access</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Ejecutar</source>
+        <translation>Execute</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>1 archivo</source>
+        <translation>1 file</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>%1 archivos</source>
+        <translation>%1 files</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Calculando · %1</source>
+        <translation>Calculating · %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Cancelado · %1</source>
+        <translation>Cancelled · %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Calculado · %1</source>
+        <translation>Calculated · %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>1 elemento</source>
+        <translation>1 item</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>%1 elementos</source>
+        <translation>%1 items</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Tamaño</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Contenido</source>
+        <translation>Contents</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>En disco</source>
+        <translation>On disk</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Cancelar</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Fechas</source>
+        <translation>Dates</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Modificado</source>
+        <translation>Modified</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Creado</source>
+        <translation>Created</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Último acceso</source>
+        <translation>Last accessed</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Ubicación</source>
+        <translation>Location</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Copiar</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Acceso</source>
+        <translation>Access</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Solo el propietario puede cambiar los permisos</source>
+        <translation>Only the owner can change permissions</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Modo</source>
+        <translation>Mode</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Programa</source>
+        <translation>Program</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Permitir ejecutar como programa</source>
+        <translation>Allow executing as a program</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Usuario</source>
+        <translation>User</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Tipo</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Tipo MIME</source>
+        <translation>MIME type</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Descripción</source>
+        <translation>Description</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Dimensiones</source>
+        <translation>Dimensions</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Enlace a</source>
+        <translation>Link to</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Ruta</source>
+        <translation>Path</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
+        <source>Metadatos de la imagen</source>
+        <translation>Image metadata</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PropertiesDialog.qml"/>
         <source>Cerrar</source>
         <translation>Close</translation>
     </message>
@@ -3412,6 +3847,56 @@
         <source>Al abrir un .zip, .rar, .7z o .tar se navega por su contenido sin extraerlo. Si lo desactivas se usa la aplicación predeterminada del sistema.</source>
         <translation>Opening a .zip, .rar, .7z or .tar browses its contents without extracting. If disabled, the system default application is used.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Avanzado</source>
+        <translation>Advanced</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Buscar ajuste</source>
+        <translation>Search settings</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Sin resultados</source>
+        <translation>No results</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Abrir config.json</source>
+        <translation>Open config.json</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Mostrar carpeta</source>
+        <translation>Show folder</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>La configuración se guarda en un archivo JSON legible y editable a mano.</source>
+        <translation>Settings are stored in a human-readable JSON file you can edit by hand.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>El veloz murciélago hindú comía feliz cardillo y kiwi</source>
+        <translation>The quick brown fox jumps over the lazy dog</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Rendimiento, terminal, dependencias y archivos de configuración.</source>
+        <translation>Performance, terminal, dependencies and configuration files.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Idioma, archivos, pestañas y ventanas.</source>
+        <translation>Language, files, tabs and windows.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Programa que se usa para «Abrir terminal aquí» y «Ejecutar en terminal».</source>
+        <translation>Program used for “Open terminal here” and “Run in terminal”.</translation>
+    </message>
 </context>
 <context>
     <name>Sidebar</name>
@@ -3439,9 +3924,9 @@
 <context>
     <name>StatusBar</name>
     <message>
-        <location filename="../qml/panels/StatusBar.qml" line="28"/>
-        <source>1 seleccionado</source>
-        <translation>1 selected</translation>
+        <location filename="../qml/panels/StatusBar.qml" line="1"/>
+        <source>Panel de información</source>
+        <translation>Info panel</translation>
     </message>
     <message>
         <location filename="../qml/panels/StatusBar.qml" line="29"/>

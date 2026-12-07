@@ -2,6 +2,47 @@
 
 ## Sin publicar
 
+### Panel de información y propiedades
+
+- Panel de información (`F11`) en tarjetas: vista previa, chips de tipo, tamaño y dimensiones, fechas, ubicación con
+  botón para copiarla, permisos plegados y acciones al pie (abrir, copiar ruta, propiedades).
+- Con varios elementos, el panel muestra el recuento, el tamaño total, el desglose por tipo, las fechas extremas y las
+  acciones copiar, comprimir y eliminar.
+- Propiedades con pestañas General, Permisos y Detalles. El tamaño de las carpetas se calcula en segundo plano, con
+  progreso y cancelación, e incluye el uso real en disco.
+- Los permisos se editan con interruptores y se aplican al momento. «Permitir ejecutar como programa» sustituye al
+  cambio manual del modo.
+- Nuevos componentes `InfoCard`, `InfoRow`, `Chip`, `PillButton`, `PillTabs` y `ToggleSwitch`; nuevos módulos
+  `FilePermissions`, `FolderSize` y `SelectionSummary` con la prueba `tst_properties`. Ver
+  [docs/preview.md](docs/preview.md).
+
+### Menús y ajustes con el diseño nuevo
+
+- `MenuPanel` en píldoras con borde fino, atajos en cápsula, color de peligro e iconos también en el menú principal; nuevas filas `quick`, `segmented` y `toggle`. Ver [docs/menus.md](docs/menus.md).
+- Menú contextual con fila de acciones rápidas (cortar, copiar, pegar, renombrar, eliminar) y submenú «Más».
+- Menú principal con controles segmentados (vista, iconos, densidad, orden, sentido, tema) e interruptores.
+- Ajustes con tarjetas nuevas, paletas con muestras, buscador, iconos en la navegación y página «Avanzado» (modo ligero, terminal, dependencias, `config.json`).
+
+### Ejecutar programas y scripts
+
+- Nuevas entradas «Ejecutar», «Ejecutar en terminal» y «Marcar como ejecutable» en el menú contextual de binarios
+  ELF (`.x86_64`, `.AppImage` o con permiso de ejecución) y scripts con shebang. Ver [docs/menus.md](docs/menus.md).
+- Nuevo módulo `src/core/Executable` y prueba `tst_executable`; `TerminalLauncher::runProgram` ejecuta en el terminal
+  configurado.
+
+### Nuevo diseño de la interfaz
+
+- Cabecera con botones circulares, migas en píldora (la carpeta actual resaltada), buscador en cápsula con halo de
+  foco y selector de vista segmentado (cuadrícula y lista siempre visibles).
+- Barra lateral con filas en píldora y degradado de acento para el lugar actual, rótulos de sección y separadores.
+  Se elimina la barra de acento lateral.
+- Tarjetas más redondeadas y translúcidas, con botón «…» al pasar el puntero o seleccionar. La selección usa
+  degradado y anillo de acento; la lista y las pestañas siguen el mismo estilo.
+- Pie con vista previa del elemento seleccionado (miniatura, nombre, tamaño y tipo), contador, espacio libre con
+  barra de uso y botón para el panel de información.
+- Nuevos componentes `AccentFill` y `SegmentedToggle`, nuevos tokens en `Theme.qml` y propiedad
+  `usedSpaceFraction`. Ver [docs/diseno-ui.md](docs/diseno-ui.md).
+
 ### Gestor de archivos del sistema
 
 - Nuevo servicio `org.freedesktop.FileManager1` (`ShowFolders`, `ShowItems`, `ShowItemProperties`) en el bus de

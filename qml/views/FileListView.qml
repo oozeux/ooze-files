@@ -258,34 +258,31 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: 2
                 anchors.rightMargin: 2
-                radius: Theme.radiusSmall
-                border.width: rowItem.clipMark === 1 ? 1 : 0
-                border.color: Theme.accent
+                anchors.topMargin: 1
+                anchors.bottomMargin: 1
+                radius: Math.min(height / 2, Theme.radiusCard - 2)
+                border.width: rowItem.selected || rowItem.clipMark === 1 ? 1 : 0
+                border.color: rowItem.clipMark === 1 ? Theme.accent : Theme.accentRing
+                gradient: (rowItem.selected && !(rowDrop.containsDrag && rowItem.isDir)) ? rowGradient : null
 
                 color: (rowDrop.containsDrag && rowItem.isDir)
                     ? Theme.selectionBg
-                    : (rowItem.selected
-                        ? Theme.accentSoft
-                        : (list.currentIndex === rowItem.index
-                            ? Theme.surfaceActive
-                            : (rowHover.hovered ? Theme.surfaceHover : "transparent")))
+                    : (list.currentIndex === rowItem.index && !rowItem.selected
+                        ? Theme.surfaceActive
+                        : (rowHover.hovered ? Theme.controlFill : "transparent"))
             }
 
-            Rectangle {
-                visible: rowItem.selected
-                anchors.left: parent.left
-                anchors.leftMargin: 2
-                anchors.verticalCenter: parent.verticalCenter
-                width: 3
-                height: parent.height * 0.6
-                radius: 1.5
-                color: Theme.accent
+            Gradient {
+                id: rowGradient
+
+                GradientStop { position: 0.0; color: Theme.accentFillTop }
+                GradientStop { position: 1.0; color: Theme.accentFillBottom }
             }
 
             FileIcon {
                 id: icon
                 anchors.left: parent.left
-                anchors.leftMargin: 8
+                anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 opacity: rowItem.contentOpacity
                 icon: rowItem.iconName

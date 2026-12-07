@@ -197,6 +197,16 @@ QString TabController::freeSpaceText() const
              PathUtils::formatSize(storage.bytesTotal()));
 }
 
+qreal TabController::usedSpaceFraction() const
+{
+    if (!m_currentUrl.isLocalFile())
+        return -1;
+    const QStorageInfo storage(m_currentUrl.toLocalFile());
+    if (!storage.isValid() || storage.bytesTotal() <= 0 || storage.bytesAvailable() < 0)
+        return -1;
+    return 1.0 - double(storage.bytesAvailable()) / double(storage.bytesTotal());
+}
+
 void TabController::start(const QUrl &url, const QString &selectName)
 {
     if (!selectName.isEmpty())

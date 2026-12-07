@@ -244,6 +244,13 @@ Item {
                 cell.Drag.imageSource = ""
             }
 
+            Gradient {
+                id: selectedGradient
+
+                GradientStop { position: 0.0; color: Theme.accentFillTop }
+                GradientStop { position: 1.0; color: Theme.accentFillBottom }
+            }
+
             Rectangle {
                 anchors.fill: card
                 anchors.margins: -3
@@ -259,21 +266,24 @@ Item {
 
                 anchors.fill: parent
                 anchors.margins: 5
-                radius: Theme.radius
+                radius: Theme.radiusCard
                 border.width: cell.selected ? 2 : ((cell.clipMark === 1 || cell.cards) ? 1 : 0)
                 border.color: (cell.selected || cell.clipMark === 1)
                     ? Theme.accent
-                    : (cellHover.hovered ? Theme.accentHairline : Theme.border)
+                    : (cellHover.hovered ? Theme.accentHairline : Theme.hairline)
+                gradient: (cell.selected && !(cellDrop.containsDrag && cell.isDir)) ? selectedGradient : null
 
                 color: (cellDrop.containsDrag && cell.isDir)
                     ? Theme.selectionBg
-                    : (cell.selected
-                        ? Theme.accentSoft
-                        : (grid.currentIndex === cell.index
-                            ? Theme.surfaceActive
-                            : (cellHover.hovered
-                                ? Theme.surfaceHover
-                                : (cell.cards ? Theme.surfaceAlt : "transparent"))))
+                    : (grid.currentIndex === cell.index && !cell.selected
+                        ? Theme.surfaceActive
+                        : (cellHover.hovered
+                            ? Theme.cardFillHover
+                            : (cell.cards ? Theme.cardFill : "transparent")))
+
+                Behavior on color {
+                    ColorAnimation { duration: 100 }
+                }
             }
 
             Rectangle {
@@ -282,9 +292,9 @@ Item {
                 y: cell.previewTop
                 width: cell.previewWidth
                 height: cell.previewHeight
-                radius: Theme.radiusSmall + 2
+                radius: Theme.radiusCard - 4
                 opacity: cell.contentOpacity
-                color: Theme.withAlpha(Theme.fg, 0.045)
+                color: Theme.withAlpha(Theme.fg, 0.04)
             }
 
             FileIcon {
@@ -486,7 +496,7 @@ Item {
                 y: quickActions.y - 2
                 width: quickActions.width + 6
                 height: quickActions.height + 4
-                radius: Theme.radiusSmall + 2
+                radius: height / 2
                 color: Theme.popup
                 border.width: 1
                 border.color: Theme.accentHairline
@@ -503,11 +513,16 @@ Item {
                 spacing: 2
 
                 Repeater {
-                    model: [
-                        { glyph: "→", kind: "open", tip: qsTr("Abrir") },
-                        { glyph: "↗", kind: "tab", tip: qsTr("Abrir en pestaña nueva") },
-                        { glyph: "⋯", kind: "menu", tip: qsTr("Más acciones") }
-                    ]
+                    model: cell.cards
+                        ? [
+                            { glyph: "→", kind: "open", tip: qsTr("Abrir") },
+                            { glyph: "↗", kind: "tab", tip: qsTr("Abrir en pestaña nueva") }
+                        ]
+                        : [
+                            { glyph: "→", kind: "open", tip: qsTr("Abrir") },
+                            { glyph: "↗", kind: "tab", tip: qsTr("Abrir en pestaña nueva") },
+                            { glyph: "⋯", kind: "menu", tip: qsTr("Más acciones") }
+                        ]
 
                     delegate: Item {
                         id: action
@@ -522,7 +537,7 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: Theme.radiusSmall
+                            radius: height / 2
                             color: actionMouse.containsMouse ? Theme.accentSoft : "transparent"
                         }
 
@@ -543,6 +558,58 @@ Item {
                             onClicked: cell.runAction(action.modelData.kind)
                         }
                     }
+                }
+            }
+
+            Item {
+                id: moreButton
+
+                visible: cell.cards
+                x: 13 + cell.previewWidth - width - 8
+                y: cell.previewTop + 8
+                width: 28
+                height: 28
+                opacity: (cell.isHovered || cell.selected) ? 1 : 0
+
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Más acciones")
+
+                Behavior on opacity {
+                    NumberAnimation { duration: 110 }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: height / 2
+                    color: moreMouse.containsMouse ? Theme.accentSoft : Theme.withAlpha(Theme.bg, 0.55)
+                    border.width: 1
+                    border.color: moreMouse.containsMouse ? Theme.accentHairline : Theme.hairline
+                }
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 3
+
+                    Repeater {
+                        model: 3
+
+                        delegate: Rectangle {
+                            width: 3.5
+                            height: 3.5
+                            radius: 2
+                            color: moreMouse.containsMouse ? Theme.accent : Theme.fg
+                        }
+                    }
+                }
+
+                MouseArea {
+                    id: moreMouse
+
+                    anchors.fill: parent
+                    enabled: moreButton.opacity > 0.5
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: cell.runAction("menu")
                 }
             }
 

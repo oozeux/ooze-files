@@ -111,21 +111,66 @@ Configuración lista las dependencias opcionales y si están instaladas.
 
 ## Panel de información y propiedades
 
-`F11` (o el menú principal) muestra `InfoPanel.qml` a la derecha: una vista previa
-pequeña (imagen, póster de vídeo, primera página de PDF, Markdown renderizado,
-primeras líneas de texto o icono) más las mismas propiedades que la vista previa.
-Muestra la carpeta actual si no hay selección, el elemento si hay uno, y «N
-elementos seleccionados» si hay varios. Se actualiza con un retardo de 120 ms
-para no leer archivos mientras se arrastra una selección, y se oculta si la
-ventana es demasiado estrecha para dejar sitio a la vista.
+### Panel de información (F11)
 
-`Alt+Intro` o «Propiedades» en el menú contextual abren `PropertiesDialog.qml`,
-una tarjeta flotante con las propiedades del elemento (o de la carpeta actual
-desde el menú del fondo). El tamaño de una carpeta se calcula de forma acotada y
-se muestra en el diálogo.
+`F11` (o el menú principal) muestra `InfoPanel.qml` a la derecha. Se actualiza con
+un retardo de 120 ms para no leer archivos mientras se arrastra una selección, y
+se oculta si la ventana es demasiado estrecha para dejar sitio a la vista.
 
-Las tres vistas (panel, diálogo y vista previa) comparten `DetailsList.qml`, que
-construye la lista a partir del mapa de `FilePreview::describe`.
+Con un elemento (o la carpeta actual si no hay selección) agrupa los datos en
+tarjetas:
+
+- vista previa en una tarjeta de 180 px (imagen, póster de vídeo, primera página
+  de PDF, Markdown, primeras líneas de texto o icono);
+- nombre y chips con tipo, tamaño y dimensiones (o número de elementos en una
+  carpeta);
+- tarjeta «Fechas» (modificado y creado) y «Ubicación» (carpeta contenedora, con
+  botón para copiarla y destino del enlace simbólico si lo hay);
+- «Permisos y propietario» plegado: un clic lo despliega;
+- acciones al pie: «Abrir», «Copiar ruta» y un botón que abre las propiedades. No
+  aparecen en ubicaciones virtuales (papelera, recientes, dentro de un archivo).
+
+Con varios elementos muestra una pila con el número seleccionado, chips de archivos,
+carpetas y tamaño total, una tarjeta «Contenido» con el desglose por tipo y otra
+con las fechas más reciente y más antigua, y las acciones «Copiar», «Comprimir» y
+«Eliminar» (papelera). Los datos salen de `App.selectionSummary()`, que usa
+`SelectionSummary`. Las carpetas no suman su contenido, solo los archivos
+seleccionados; si algún tamaño aún no se conoce, el total lleva el prefijo «≥».
+El desglose agrupa por tipo MIME en imágenes, documentos, audio, vídeo, comprimidos
+y otros.
+
+### Propiedades (Alt+Intro)
+
+`Alt+Intro` o «Propiedades» (menú contextual, menú del fondo o botón del panel)
+abren `PropertiesDialog.qml`, con tres pestañas:
+
+| Pestaña | Contenido |
+|---|---|
+| General | Tamaño, fechas (incluido el último acceso) y ubicación. |
+| Permisos | Interruptores de lectura, escritura y ejecución para propietario, grupo y otros; «Permitir ejecutar como programa» (archivos); modo simbólico y octal; usuario y grupo. |
+| Detalles | Tipo MIME, descripción, dimensiones, destino del enlace, ruta completa y metadatos de texto de la imagen. |
+
+Detalles de comportamiento:
+
+- el tamaño de una carpeta lo calcula `FolderSizeService` en un hilo propio al
+  abrir el diálogo. Muestra el total parcial (con «≥») y el número de archivos
+  mientras avanza, y se puede cancelar. Cerrar el diálogo cancela el cálculo.
+  Recorre subcarpetas sin seguir enlaces simbólicos y cuenta una sola vez los
+  archivos con enlaces duros. «En disco» usa los bloques asignados (`st_blocks`);
+- cada interruptor de permisos se aplica al momento con `App.setFileMode()`, que
+  conserva los bits especiales (setuid, setgid y *sticky*). Si falla, el
+  interruptor no cambia y el motivo sale en la barra de estado. Solo el
+  propietario (o root) puede cambiarlos; para los demás la pestaña es de solo
+  lectura;
+- «Permitir ejecutar como programa» activa el bit de ejecución del propietario y,
+  al desactivarlo, quita el de los tres grupos;
+- la pestaña «Permisos» no aparece en elementos que no son archivos locales
+  (por ejemplo, dentro de un archivo comprimido);
+- los metadatos son los campos de texto que expone `QImageReader` (por ejemplo,
+  los de un PNG). No se interpreta EXIF.
+
+El panel y el diálogo comparten `InfoCard`, `InfoRow` y `Chip`. `DetailsList.qml`
+solo lo usa ya la vista previa rápida (`Espacio`).
 
 ## Miniaturas
 

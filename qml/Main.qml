@@ -79,6 +79,7 @@ Window {
     property var openWithItems: []
     property var archiveItems: []
     property bool contextIsArchive: false
+    property var contextExec: ({ kind: "", runnable: false })
     property bool contextIsDirectory: false
 
     property var trashContextItems: [
@@ -131,28 +132,38 @@ Window {
         if (App.inArchive)
             return root.archiveContextItems
 
-        var items = [{ id: "open", label: qsTr("Abrir"), enabled: App.selectionCount > 0 }]
+        var hasSelection = App.selectionCount > 0
+        var writable = !App.inVirtualLocation
+        var items = [
+            { kind: "quick", buttons: [
+                { id: "cut", label: qsTr("Cortar"), enabled: hasSelection && writable },
+                { id: "copy", label: qsTr("Copiar"), enabled: hasSelection },
+                { id: "paste", label: qsTr("Pegar"), enabled: App.canPaste },
+                { id: "rename", label: qsTr("Renombrar"), enabled: App.canRenameSelection },
+                { id: "trash", label: qsTr("Eliminar"), enabled: hasSelection && writable, danger: true }
+            ] },
+            { separator: true },
+            { id: "open", label: qsTr("Abrir"), enabled: hasSelection }
+        ]
+
+        if (root.contextExec.kind !== "") {
+            if (root.contextExec.runnable) {
+                items.push({ id: "execute", label: qsTr("Ejecutar") })
+                if (root.contextExec.kind === "script")
+                    items.push({ id: "executeTerminal", label: qsTr("Ejecutar en terminal") })
+            } else {
+                items.push({ id: "makeExecutable", label: qsTr("Marcar como ejecutable") })
+            }
+        }
 
         if (root.openWithItems.length > 0)
             items.push({ id: "openWith", label: qsTr("Abrir con"), submenu: root.openWithItems })
 
-        items.push(
-            { id: "openTerminal", label: qsTr("Abrir en terminal"), enabled: App.selectedIsDirectory },
-            { id: "preview", label: qsTr("Vista previa"), hint: "Space", enabled: root.contextRow >= 0 },
-            { separator: true },
-            { id: "cut", label: qsTr("Cortar"), hint: "Ctrl+X", enabled: App.selectionCount > 0 && !App.inVirtualLocation },
-            { id: "copy", label: qsTr("Copiar"), hint: "Ctrl+C", enabled: App.selectionCount > 0 },
-            { id: "paste", label: qsTr("Pegar"), hint: "Ctrl+V", enabled: App.canPaste },
-            { separator: true },
-            { id: "rename", label: qsTr("Renombrar"), hint: "F2", enabled: App.canRenameSelection },
-            { id: "bulkRename", label: qsTr("Renombrar en lote…"), hint: "Shift+F2", enabled: App.selectionCount > 0 && !App.inVirtualLocation },
-            { id: "trash", label: qsTr("Eliminar"), hint: qsTr("Supr"), enabled: App.selectionCount > 0 && !App.inVirtualLocation },
-            { id: "delete", label: qsTr("Eliminar permanentemente"), hint: qsTr("Shift+Supr"), enabled: App.selectionCount > 0 && !App.inVirtualLocation },
-            { separator: true },
-            { id: "newFolder", label: qsTr("Nueva carpeta"), hint: "Ctrl+Shift+N", enabled: !App.inVirtualLocation },
-            { id: "newFile", label: qsTr("Nuevo archivo"), enabled: !App.inVirtualLocation },
-            { separator: true }
-        )
+        if (App.selectedIsDirectory)
+            items.push({ id: "openTerminal", label: qsTr("Abrir en terminal") })
+
+        items.push({ id: "preview", label: qsTr("Vista previa"), hint: "Space", enabled: root.contextRow >= 0 })
+        items.push({ separator: true })
 
         if (App.inRecents && App.selectionCount === 1)
             items.push({ id: "showInFolder", label: qsTr("Mostrar carpeta contenedora") })
@@ -163,11 +174,22 @@ Window {
         if (root.contextIsArchive && !App.inVirtualLocation)
             items.push({ id: "extract", label: qsTr("Extraer aquí") })
 
+        items.push({ id: "copyPath", label: qsTr("Copiar ruta"), enabled: hasSelection })
+
+        var more = [
+            { id: "bulkRename", label: qsTr("Renombrar en lote…"), hint: "Shift+F2", enabled: hasSelection && writable },
+            { id: "newFolder", label: qsTr("Nueva carpeta"), hint: "Ctrl+Shift+N", enabled: writable },
+            { id: "newFile", label: qsTr("Nuevo archivo"), enabled: writable }
+        ]
         if (root.contextIsDirectory && App.selectionCount === 1)
-            items.push({ id: "addPlace", label: qsTr("Añadir a Lugares") })
+            more.push({ id: "addPlace", label: qsTr("Añadir a Lugares") })
+        more.push(
+            { separator: true },
+            { id: "delete", label: qsTr("Eliminar permanentemente"), hint: qsTr("Shift+Supr"), enabled: hasSelection && writable, danger: true }
+        )
+        items.push({ id: "more", label: qsTr("Más"), submenu: more })
 
         items.push(
-            { id: "copyPath", label: qsTr("Copiar ruta"), enabled: App.selectionCount > 0 },
             { separator: true },
             { id: "properties", label: qsTr("Propiedades"), hint: "Alt+Return", enabled: root.contextRow >= 0 }
         )
@@ -290,6 +312,15 @@ Window {
         case "openTerminal":
             if (root.contextRow >= 0)
                 App.openRowInTerminal(root.contextRow)
+            break
+        case "execute":
+            App.executeRow(root.contextRow, false)
+            break
+        case "executeTerminal":
+            App.executeRow(root.contextRow, true)
+            break
+        case "makeExecutable":
+            App.makeRowExecutable(root.contextRow)
             break
         case "preview":
             root.openPreview(root.contextRow)
@@ -532,6 +563,8 @@ Window {
         root.archiveItems = row >= 0 ? root.archiveEntries() : []
         root.contextIsArchive = row >= 0 && App.selectionCount === 1 && App.isArchiveRow(row)
         root.contextIsDirectory = row >= 0 && App.selectionCount === 1 && App.selectedIsDirectory
+        root.contextExec = row >= 0 && App.selectionCount === 1 && !App.inVirtualLocation
+            ? App.executableInfo(row) : { kind: "", runnable: false }
         root.contextRow = row
         root.contextX = point.x
         root.contextY = point.y
@@ -754,6 +787,8 @@ Window {
         anchors.bottom: status.top
         width: Math.min(300, Math.max(0, root.width - sidebar.width - 360))
         visible: App.infoPanel && width >= 220
+        onPropertiesRequested: function (row) { root.openProperties(row) }
+        onCompressRequested: root.openCompressDialog()
     }
 
     Item {
@@ -826,7 +861,7 @@ Window {
     PopupMenu {
         id: mainMenu
         z: 151
-        menuWidth: 264
+        menuWidth: 344
         boundsWidth: root.width
         boundsHeight: root.height
         x: Math.max(edgeMargin, root.width - width - 10)
@@ -856,7 +891,7 @@ Window {
     PopupMenu {
         id: contextMenu
         z: 151
-        menuWidth: 296
+        menuWidth: 316
         boundsWidth: root.width
         boundsHeight: root.height
         x: Math.max(edgeMargin, Math.min(root.width - width - edgeMargin, root.contextX))

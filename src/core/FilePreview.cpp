@@ -1,5 +1,8 @@
 #include "core/FilePreview.h"
 
+#include "core/FilePermissions.h"
+#include "core/FolderSize.h"
+
 #include <QDateTime>
 #include <QDirIterator>
 #include <QFile>
@@ -7,6 +10,7 @@
 #include <QImageReader>
 #include <QLocale>
 #include <QMimeDatabase>
+#include <QStringList>
 #include <QCoreApplication>
 
 namespace {
@@ -137,9 +141,18 @@ QVariantMap FilePreview::describe(const QUrl &url, bool includeDirectorySize)
                info.isDir() ? QCoreApplication::translate("Ooze", "Carpeta") : mime.comment());
     out.insert(QStringLiteral("modifiedText"), dateText(info.lastModified()));
     out.insert(QStringLiteral("createdText"), dateText(info.birthTime()));
+    out.insert(QStringLiteral("accessedText"), dateText(info.lastRead()));
+    out.insert(QStringLiteral("parentPath"), info.absolutePath());
     out.insert(QStringLiteral("permissions"), permissionsText(info.permissions()));
     out.insert(QStringLiteral("owner"), info.owner());
     out.insert(QStringLiteral("group"), info.group());
+
+    const int mode = FilePermissions::modeOf(path);
+    if (mode >= 0) {
+        out.insert(QStringLiteral("mode"), mode);
+        out.insert(QStringLiteral("modeOctal"), FilePermissions::octal(mode));
+        out.insert(QStringLiteral("canChangeMode"), FilePermissions::canChange(path));
+    }
 
     if (info.isSymLink())
         out.insert(QStringLiteral("symlinkTarget"), info.symLinkTarget());
@@ -163,6 +176,7 @@ QVariantMap FilePreview::describe(const QUrl &url, bool includeDirectorySize)
     }
 
     out.insert(QStringLiteral("sizeText"), QLocale().formattedDataSize(info.size()));
+    out.insert(QStringLiteral("onDiskText"), QLocale().formattedDataSize(FolderSize::diskUsage(path)));
 
     if (mime.name().startsWith(QLatin1String("video/"))) {
         out.insert(QStringLiteral("kind"), QStringLiteral("video"));
@@ -203,4 +217,31 @@ QVariantMap FilePreview::describe(const QUrl &url, bool includeDirectorySize)
     }
 
     return out;
+}
+
+QVariantList FilePreview::imageMetadata(const QString &path)
+{
+    QVariantList entries;
+
+    QImageReader reader(path);
+    if (!reader.canRead())
+        return entries;
+
+    const QStringList keys = reader.textKeys();
+    for (const QString &key : keys) {
+        if (entries.size() >= kMaxMetadataEntries)
+            break;
+
+        QString value = reader.text(key).simplified();
+        if (value.isEmpty())
+            continue;
+        if (value.size() > kMaxMetadataValueLength)
+            value = value.left(kMaxMetadataValueLength) + QChar(0x2026);
+
+        QVariantMap entry;
+        entry.insert(QStringLiteral("label"), key);
+        entry.insert(QStringLiteral("value"), value);
+        entries.append(entry);
+    }
+    return entries;
 }

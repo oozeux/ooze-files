@@ -483,7 +483,10 @@ struct MenuNode
 {
     QString actionId;
     QString label;
+    QString kind;
+    QString icon;
     bool separator = false;
+    bool toggle = false;
     QVector<MenuNode> children;
 };
 
@@ -495,11 +498,36 @@ MenuNode item(const char *actionId, const QString &label = {})
     return node;
 }
 
-MenuNode group(const QString &label, const QVector<MenuNode> &children)
+MenuNode group(const QString &label, const QVector<MenuNode> &children, const QString &icon = {})
 {
     MenuNode node;
     node.label = label;
+    node.icon = icon;
     node.children = children;
+    return node;
+}
+
+MenuNode quickRow(const QVector<MenuNode> &children)
+{
+    MenuNode node;
+    node.kind = QStringLiteral("quick");
+    node.children = children;
+    return node;
+}
+
+MenuNode segmented(const QString &label, const QVector<MenuNode> &children)
+{
+    MenuNode node;
+    node.kind = QStringLiteral("segmented");
+    node.label = label;
+    node.children = children;
+    return node;
+}
+
+MenuNode toggle(const char *actionId)
+{
+    MenuNode node = item(actionId);
+    node.toggle = true;
     return node;
 }
 
@@ -513,74 +541,64 @@ MenuNode divider()
 QVector<MenuNode> menuLayout()
 {
     const QVector<MenuNode> layout = {
-        item("window.new"),
-        item("tools.terminal"),
-        divider(),
-        item("edit.undo"),
-        item("edit.redo"),
-        divider(),
-        group(QCoreApplication::translate("ActionRegistry", "Pestañas"), {
-            item("tab.new"),
-            item("tab.duplicate"),
-            divider(),
-            item("tab.close"),
-            item("tab.closeOthers"),
-            item("tab.closeRight"),
-            divider(),
-            item("tab.reopen"),
+        quickRow({
+            item("window.new", QCoreApplication::translate("ActionRegistry", "Ventana")),
+            item("tab.new", QCoreApplication::translate("ActionRegistry", "Pestaña")),
+            item("edit.undo", QCoreApplication::translate("ActionRegistry", "Deshacer")),
+            item("edit.redo", QCoreApplication::translate("ActionRegistry", "Rehacer")),
         }),
         divider(),
-        group(QCoreApplication::translate("ActionRegistry", "Vista"), {
-            item("view.auto", QCoreApplication::translate("ActionRegistry", "Automática")),
+        segmented(QCoreApplication::translate("ActionRegistry", "Vista"), {
+            item("view.auto", QCoreApplication::translate("ActionRegistry", "Auto")),
             item("view.grid", QCoreApplication::translate("ActionRegistry", "Cuadrícula")),
             item("view.list", QCoreApplication::translate("ActionRegistry", "Lista")),
         }),
-        group(QCoreApplication::translate("ActionRegistry", "Tamaño de iconos"), {
-            item("icons.small", QCoreApplication::translate("ActionRegistry", "Pequeños")),
-            item("icons.normal", QCoreApplication::translate("ActionRegistry", "Normales")),
-            item("icons.large", QCoreApplication::translate("ActionRegistry", "Grandes")),
-            item("icons.huge", QCoreApplication::translate("ActionRegistry", "Muy grandes")),
+        segmented(QCoreApplication::translate("ActionRegistry", "Iconos"), {
+            item("icons.small", QStringLiteral("S")),
+            item("icons.normal", QStringLiteral("M")),
+            item("icons.large", QStringLiteral("L")),
+            item("icons.huge", QStringLiteral("XL")),
         }),
-        group(QCoreApplication::translate("ActionRegistry", "Densidad"), {
+        segmented(QCoreApplication::translate("ActionRegistry", "Densidad"), {
             item("density.compact", QCoreApplication::translate("ActionRegistry", "Compacta")),
             item("density.normal", QCoreApplication::translate("ActionRegistry", "Normal")),
             item("density.comfortable", QCoreApplication::translate("ActionRegistry", "Cómoda")),
         }),
-        group(QCoreApplication::translate("ActionRegistry", "Ordenar por"), {
+        segmented(QCoreApplication::translate("ActionRegistry", "Orden"), {
             item("sort.name", QCoreApplication::translate("ActionRegistry", "Nombre")),
             item("sort.size", QCoreApplication::translate("ActionRegistry", "Tamaño")),
-            item("sort.modified", QCoreApplication::translate("ActionRegistry", "Modificado")),
+            item("sort.modified", QCoreApplication::translate("ActionRegistry", "Fecha")),
             item("sort.type", QCoreApplication::translate("ActionRegistry", "Tipo")),
-            divider(),
+        }),
+        segmented(QCoreApplication::translate("ActionRegistry", "Sentido"), {
             item("sort.ascending", QCoreApplication::translate("ActionRegistry", "Ascendente")),
             item("sort.descending", QCoreApplication::translate("ActionRegistry", "Descendente")),
         }),
-        group(QCoreApplication::translate("ActionRegistry", "Tema"), {
+        segmented(QCoreApplication::translate("ActionRegistry", "Tema"), {
             item("theme.light", QCoreApplication::translate("ActionRegistry", "Claro")),
             item("theme.dark", QCoreApplication::translate("ActionRegistry", "Oscuro")),
-            item("theme.system", QCoreApplication::translate("ActionRegistry", "Seguir el sistema")),
+            item("theme.system", QCoreApplication::translate("ActionRegistry", "Auto")),
         }),
         divider(),
-        item("view.hidden"),
-        item("view.singleClick"),
-        item("view.thumbnails"),
-        item("view.infoPanel"),
+        toggle("view.hidden"),
+        toggle("view.singleClick"),
+        toggle("view.thumbnails"),
+        toggle("view.infoPanel"),
         divider(),
-        group(QCoreApplication::translate("ActionRegistry", "Nuevo"), {
-            item("file.newFolder", QCoreApplication::translate("ActionRegistry", "Carpeta")),
-            item("file.newFile", QCoreApplication::translate("ActionRegistry", "Archivo")),
-        }),
-        item("selection.paste"),
-        item("select.all"),
+        item("tools.terminal"),
         group(QCoreApplication::translate("ActionRegistry", "Herramientas"), {
+            item("file.newFolder", QCoreApplication::translate("ActionRegistry", "Nueva carpeta")),
+            item("file.newFile", QCoreApplication::translate("ActionRegistry", "Nuevo archivo")),
+            item("selection.paste"),
+            item("select.all"),
+            divider(),
             item("nav.searchRecursive", QCoreApplication::translate("ActionRegistry", "Buscar en subcarpetas…")),
             item("selection.bulkRename", QCoreApplication::translate("ActionRegistry", "Renombrar en lote…")),
             item("selection.copyPath"),
             item("nav.reload"),
             item("palette.open"),
             item("tools.themes"),
-        }),
-        divider(),
+        }, QStringLiteral("applications-utilities")),
         item("view.settings"),
     };
 
@@ -681,9 +699,23 @@ void ActionRegistry::rebuild()
                 continue;
             }
 
+            if (!node.kind.isEmpty()) {
+                QVariantMap rowEntry;
+                rowEntry.insert(QStringLiteral("kind"), node.kind);
+                rowEntry.insert(QStringLiteral("label"), node.label);
+                rowEntry.insert(QStringLiteral("enabled"), true);
+                rowEntry.insert(node.kind == QLatin1String("quick") ? QStringLiteral("buttons")
+                                                                      : QStringLiteral("options"),
+                                build(node.children));
+                entries.append(rowEntry);
+                continue;
+            }
+
             if (!node.children.isEmpty()) {
                 QVariantMap groupEntry;
                 groupEntry.insert(QStringLiteral("label"), node.label);
+                if (!node.icon.isEmpty())
+                    groupEntry.insert(QStringLiteral("icon"), node.icon);
                 groupEntry.insert(QStringLiteral("enabled"), true);
                 groupEntry.insert(QStringLiteral("submenu"), build(node.children));
                 entries.append(groupEntry);
@@ -697,6 +729,8 @@ void ActionRegistry::rebuild()
             QVariantMap entry = entryFor(*action);
             if (!node.label.isEmpty())
                 entry.insert(QStringLiteral("label"), node.label);
+            if (node.toggle)
+                entry.insert(QStringLiteral("toggle"), true);
             entries.append(entry);
         }
 

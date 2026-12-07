@@ -48,6 +48,28 @@ QStringList adapterArgs(const QString &program, const QString &directory)
 
     return {};
 }
+
+QStringList commandArgs(const QString &program, const QString &directory)
+{
+    const QString exe = QFileInfo(program).fileName();
+
+    if (exe == QStringLiteral("foot") || exe == QStringLiteral("footclient"))
+        return {QStringLiteral("--working-directory=") + directory};
+    if (exe == QStringLiteral("kitty"))
+        return {QStringLiteral("--directory"), directory};
+    if (exe == QStringLiteral("ghostty"))
+        return {QStringLiteral("--working-directory=") + directory, QStringLiteral("-e")};
+    if (exe == QStringLiteral("alacritty"))
+        return {QStringLiteral("--working-directory"), directory, QStringLiteral("-e")};
+    if (exe == QStringLiteral("wezterm"))
+        return {QStringLiteral("start"), QStringLiteral("--cwd"), directory, QStringLiteral("--")};
+    if (exe == QStringLiteral("konsole"))
+        return {QStringLiteral("--workdir"), directory, QStringLiteral("-e")};
+    if (exe == QStringLiteral("gnome-terminal"))
+        return {QStringLiteral("--working-directory=") + directory, QStringLiteral("--")};
+
+    return {QStringLiteral("-e")};
+}
 }
 
 TerminalLauncher::TerminalLauncher(QObject *parent)
@@ -121,6 +143,48 @@ bool TerminalLauncher::openAt(const QUrl &target, const QString &configuredTermi
     }
 
     qCInfo(lcTerminal) << "Terminal abierto en" << directory << "con" << program;
+    if (!m_lastError.isEmpty()) {
+        m_lastError.clear();
+        emit lastErrorChanged();
+    }
+    return true;
+}
+
+bool TerminalLauncher::runProgram(const QString &path, const QString &configuredTerminal)
+{
+    const QFileInfo info(path);
+    const QString directory = info.absolutePath();
+
+    const QString program = detect(configuredTerminal);
+    if (program.isEmpty()) {
+        m_lastError = QStringLiteral(
+            "No se encontró ningún emulador de terminal. "
+            "Define \"behavior.terminal\" en config.json o la variable TERMINAL.");
+        emit lastErrorChanged();
+        return false;
+    }
+
+    const QString script = QStringLiteral(
+        "\"$1\"; code=$?; printf '\\n[%s %s] ' \"$2\" \"$code\"; read _");
+
+    QStringList arguments = commandArgs(program, directory);
+    arguments << QStringLiteral("sh") << QStringLiteral("-c") << script << QStringLiteral("ooze-run")
+              << info.absoluteFilePath()
+              << QCoreApplication::translate("Ooze", "Terminado con código");
+
+    QProcess process;
+    process.setProgram(program);
+    process.setArguments(arguments);
+    process.setWorkingDirectory(directory);
+
+    if (!process.startDetached()) {
+        m_lastError = QCoreApplication::translate("Ooze", "No se pudo ejecutar %1: %2")
+                          .arg(program, process.errorString());
+        qCWarning(lcTerminal) << m_lastError;
+        emit lastErrorChanged();
+        return false;
+    }
+
     if (!m_lastError.isEmpty()) {
         m_lastError.clear();
         emit lastErrorChanged();

@@ -92,3 +92,11 @@ add_test(NAME archivevfs COMMAND tst_archivevfs)
 qt_add_executable(tst_filemanagerservice unit/tst_filemanagerservice.cpp)
 target_link_libraries(tst_filemanagerservice PRIVATE ooze_core Qt6::Test)
 add_test(NAME filemanagerservice COMMAND tst_filemanagerservice)
+
+qt_add_executable(tst_executable unit/tst_executable.cpp)
+target_link_libraries(tst_executable PRIVATE ooze_core Qt6::Test)
+add_test(NAME executable COMMAND tst_executable)
+
+qt_add_executable(tst_properties unit/tst_properties.cpp)
+target_link_libraries(tst_properties PRIVATE ooze_core Qt6::Test)
+add_test(NAME properties COMMAND tst_properties)

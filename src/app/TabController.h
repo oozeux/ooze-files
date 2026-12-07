@@ -36,6 +36,7 @@ public:
     [[nodiscard]] bool canGoForward() const;
     [[nodiscard]] int itemCount() const;
     [[nodiscard]] QString freeSpaceText() const;
+    [[nodiscard]] qreal usedSpaceFraction() const;
     [[nodiscard]] bool loading() const { return m_loading; }
     [[nodiscard]] QString statusMessage() const { return m_statusMessage; }
     [[nodiscard]] QString pendingSelection() const { return m_pendingSelection; }

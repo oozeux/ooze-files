@@ -14,16 +14,13 @@ Item {
     visible: App.tabCount > 1 || App.alwaysShowTabBar
 
     Rectangle {
-        anchors.fill: parent
-        color: Theme.surfaceAlt
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: Theme.borderWidth
-            color: Theme.border
-        }
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: Theme.pad
+        anchors.rightMargin: Theme.pad
+        anchors.bottom: parent.bottom
+        height: 1
+        color: Theme.hairline
     }
 
     ListView {
@@ -37,7 +34,10 @@ Item {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: App.tabs
-        spacing: 1
+        spacing: 6
+        leftMargin: Theme.pad + 6
+        topMargin: 3
+        bottomMargin: 5
         currentIndex: App.activeTab
 
         delegate: Rectangle {
@@ -52,24 +52,21 @@ Item {
             readonly property int available: Math.max(0, list.width - addButton.width)
 
             width: Math.max(120, Math.min(220, available / Math.max(1, App.tabCount)))
-            height: list.height
-            color: tab.active
-                ? Theme.surface
-                : (tab.hovered ? Theme.surfaceHover : "transparent")
+            height: list.height - 8
+            radius: height / 2
+            color: tab.active ? "transparent" : (tab.hovered ? Theme.controlFill : "transparent")
 
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: tab.active ? 2 : 0
-                color: Theme.accent
+            AccentFill {
+                anchors.fill: parent
+                radius: height / 2
+                visible: tab.active
             }
 
             FileIcon {
                 id: tabIcon
 
                 anchors.left: parent.left
-                anchors.leftMargin: 10
+                anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "folder"
                 size: Math.max(12, Theme.fontSize)
@@ -94,12 +91,12 @@ Item {
                 z: 2
                 visible: tab.active || tabHover.hovered
                 anchors.right: parent.right
-                anchors.rightMargin: 6
+                anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 width: 18
                 height: 18
-                radius: Theme.radiusSmall
-                color: closeHover.hovered ? Theme.surfaceActive : "transparent"
+                radius: 9
+                color: closeHover.hovered ? Theme.controlFillHover : "transparent"
 
                 Text {
                     anchors.centerIn: parent
@@ -163,7 +160,15 @@ Item {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: Theme.tabHeight
-        color: addHover.hovered ? Theme.surfaceHover : "transparent"
+        color: "transparent"
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: Theme.tabHeight - 10
+            height: width
+            radius: width / 2
+            color: addHover.hovered ? Theme.controlFillHover : Theme.controlFill
+        }
 
         Text {
             anchors.centerIn: parent

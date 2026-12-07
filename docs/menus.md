@@ -44,6 +44,20 @@ dibuja con un «›» y no ejecuta nada por sí misma:
 Las entradas de submenú de «Abrir con» llevan `appId` en lugar de `id`; la
 entrada «Otra aplicación…» usa el `id` `openWithDialog`.
 
+## Tipos de fila
+
+Cada entrada de `items` es una de estas:
+
+| Forma | Resultado |
+|---|---|
+| `{ id, label, hint, enabled, checked, danger, icon, submenu }` | Fila en píldora; `hint` se dibuja en cápsula y `danger` usa `Theme.danger`. |
+| `{ separator: true }` | Línea fina. |
+| `{ kind: "quick", buttons: [...] }` | Botones circulares con rótulo; cierra el menú al pulsar. |
+| `{ kind: "segmented", label, options: [...] }` | Cápsula con opciones; la marcada (`checked`) lleva `AccentFill`. No cierra el menú. |
+| `{ ..., toggle: true }` | Fila con interruptor según `checked`. No cierra el menú. |
+
+El icono sale de `icon` o del mapa `actionIcons` por `id`; `optionIcons` da icono a opciones segmentadas.
+
 ## Cabecera
 
 `MenuPanel` acepta `header: { icon, title, subtitle }`. Solo el menú contextual la
@@ -104,12 +118,13 @@ Señales: `triggered(index)`, `triggeredItem(item)` y `closed()`.
 Se dibuja desde `menuLayout()` en `src/app/ActionRegistry.cpp`. Orden de las
 secciones:
 
-1. Nueva ventana, Abrir terminal aquí (`Shift+F4`)
-2. Deshacer, Rehacer
-3. Pestañas ▸, Vista ▸, Tamaño de iconos ▸, Densidad ▸, Ordenar por ▸, Tema ▸
-4. Mostrar ocultos, Abrir con un clic, Miniaturas, Panel de información
-5. Nuevo ▸, Pegar, Seleccionar todo, Herramientas ▸
-6. Configuración, versión
+1. Fila rápida: Ventana, Pestaña, Deshacer, Rehacer
+2. Controles segmentados: Vista, Iconos, Densidad, Orden, Sentido, Tema
+3. Interruptores: Mostrar ocultos, Abrir con un clic, Miniaturas, Panel de información
+4. Abrir terminal aquí (`Shift+F4`), Herramientas ▸ (Nueva carpeta, Nuevo archivo, Pegar, Seleccionar todo, búsqueda, renombrado en lote, copiar ruta, recargar, paleta de comandos, carpeta de paletas)
+5. Configuración
+
+Los controles segmentados y los interruptores no cierran el menú: el cambio se ve al instante.
 
 «Abrir terminal aquí» es la acción `tools.terminal`: abre el emulador
 configurado en la carpeta de la pestaña activa (`ApplicationController::openCurrentInTerminal`).
@@ -122,12 +137,23 @@ con foco.
 
 Orden de las entradas (las marcadas con * solo aparecen si procede):
 
-1. Abrir, Abrir con ▸ *, Abrir en terminal, Vista previa
-2. Cortar, Copiar, Pegar
-3. Renombrar, Eliminar, Eliminar permanentemente
-4. Nueva carpeta, Nuevo archivo
-5. Comprimir ▸ *, Extraer aquí *, Añadir a Lugares *, Copiar ruta
-6. Propiedades
+1. Fila rápida: Cortar, Copiar, Pegar, Renombrar, Eliminar (en color de peligro)
+2. Abrir, Ejecutar *, Ejecutar en terminal *, Marcar como ejecutable *, Abrir con ▸ *, Abrir en terminal *, Vista previa
+3. Mostrar carpeta contenedora *, Comprimir ▸ *, Extraer aquí *, Copiar ruta
+4. Más ▸: Renombrar en lote, Nueva carpeta, Nuevo archivo, Añadir a Lugares *, Eliminar permanentemente
+5. Propiedades
+
+Las entradas de ejecución salen de `App.executableInfo(row)` (`src/core/Executable.cpp`) y solo se calculan con un
+único elemento local:
+
+| Archivo | Entradas |
+|---|---|
+| Binario ELF con permiso de ejecución, o con extensión `.x86_64` / `.AppImage` | «Ejecutar» |
+| Script con shebang (`#!`) | «Ejecutar» y «Ejecutar en terminal» |
+| Cualquiera de los anteriores sin permiso de ejecución | «Marcar como ejecutable» (añade `u+x`) |
+
+«Ejecutar» lanza el programa desvinculado y con la carpeta del archivo como directorio de trabajo. «Ejecutar en
+terminal» usa el emulador configurado y deja la ventana abierta al terminar. Las bibliotecas (`.so`) se ignoran.
 
 «Abrir con» solo se calcula con un único elemento local seleccionado (archivo o carpeta).
 El submenú muestra como máximo cinco aplicaciones recomendadas para el tipo

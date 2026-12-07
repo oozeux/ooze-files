@@ -36,6 +36,7 @@ QtObject {
 
     readonly property int radius: Palette.radius
     readonly property int radiusSmall: Palette.radiusSmall
+    readonly property int radiusCard: Math.max(14, Palette.radius + 4)
     readonly property int borderWidth: Palette.borderWidth
 
     readonly property real scale: App.uiFontScale
@@ -46,14 +47,19 @@ QtObject {
     readonly property int rowHeight: Math.round((App.density === "compact" ? 28
                                                : App.density === "comfortable" ? 40
                                                : 34) * scale)
-    readonly property int headerHeight: Math.round((App.density === "compact" ? 42
-                                                  : App.density === "comfortable" ? 54
-                                                  : 48) * scale)
-    readonly property int statusHeight: Math.round((App.density === "compact" ? 24 : 28) * scale)
+    readonly property int headerHeight: Math.round((App.density === "compact" ? 48
+                                                  : App.density === "comfortable" ? 68
+                                                  : 58) * scale)
+    readonly property int statusHeight: Math.round((App.density === "compact" ? 40 : 46) * scale)
+    readonly property int controlSize: Math.round((App.density === "compact" ? 30
+                                                 : App.density === "comfortable" ? 40
+                                                 : 36) * scale)
+    readonly property int sidebarRowHeight: rowHeight + 6
+    readonly property int sidebarIconSize: iconSize + 2
     readonly property int tabHeight: Math.round((App.density === "compact" ? 30
                                                : App.density === "comfortable" ? 38
                                                : 34) * scale)
-    readonly property int sidebarWidth: Math.round((App.density === "compact" ? 190 : 212) * scale)
+    readonly property int sidebarWidth: Math.round((App.density === "compact" ? 200 : 228) * scale)
     readonly property int fontSize: Math.max(9, Math.round(App.fontSizeSetting * scale))
     readonly property string fontFamily: App.uiFontFamily
 
@@ -61,6 +67,16 @@ QtObject {
     readonly property color accentGlow: Qt.rgba(accent.r, accent.g, accent.b, dark ? 0.38 : 0.26)
     readonly property color accentHairline: Qt.rgba(accent.r, accent.g, accent.b, dark ? 0.55 : 0.45)
     readonly property color trackColor: Qt.rgba(fg.r, fg.g, fg.b, dark ? 0.07 : 0.06)
+
+    readonly property color hairline: Qt.rgba(fg.r, fg.g, fg.b, dark ? 0.08 : 0.10)
+    readonly property color controlFill: Qt.rgba(fg.r, fg.g, fg.b, dark ? 0.06 : 0.05)
+    readonly property color controlFillHover: Qt.rgba(fg.r, fg.g, fg.b, dark ? 0.12 : 0.09)
+    readonly property color cardFill: Qt.rgba(fg.r, fg.g, fg.b, dark ? 0.05 : 0.035)
+    readonly property color cardFillHover: Qt.rgba(fg.r, fg.g, fg.b, dark ? 0.09 : 0.065)
+    readonly property color sidebarFill: dark ? Qt.rgba(0, 0, 0, 0.16) : Qt.rgba(0, 0, 0, 0.035)
+    readonly property color accentFillTop: Qt.rgba(accent.r, accent.g, accent.b, dark ? 0.40 : 0.30)
+    readonly property color accentFillBottom: Qt.rgba(accent.r, accent.g, accent.b, dark ? 0.20 : 0.16)
+    readonly property color accentRing: Qt.rgba(accent.r, accent.g, accent.b, dark ? 0.50 : 0.42)
 
     readonly property int scrollStep: Math.round(rowHeight * 2.5)
     readonly property int scrollDuration: 170

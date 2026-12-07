@@ -26,9 +26,11 @@ QVariantMap actionById(const QVariantList &actions, const QString &id)
         if (map.value(QStringLiteral("id")).toString() == id)
             return map;
 
-        const QVariantMap nested = actionById(map.value(QStringLiteral("submenu")).toList(), id);
-        if (!nested.isEmpty())
-            return nested;
+        for (const QString &key : {QStringLiteral("submenu"), QStringLiteral("options"), QStringLiteral("buttons")}) {
+            const QVariantMap nested = actionById(map.value(key).toList(), id);
+            if (!nested.isEmpty())
+                return nested;
+        }
     }
     return {};
 }
@@ -365,7 +367,7 @@ void TestController::actionsExposeCommandsAndMenu()
     QVERIFY(menu.size() >= 15);
     QCOMPARE(actionById(menu, QStringLiteral("theme.light")).value(QStringLiteral("label")).toString(),
              QStringLiteral("Claro"));
-    QVERIFY(submenuCount(menu) >= 6);
+    QVERIFY(submenuCount(menu) >= 1);
     QVERIFY(!actionById(menu, QStringLiteral("icons.huge")).isEmpty());
     QVERIFY(!actionById(menu, QStringLiteral("sort.descending")).isEmpty());
     QVERIFY(!actionById(menu, QStringLiteral("view.settings")).isEmpty());

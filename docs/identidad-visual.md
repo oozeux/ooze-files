@@ -156,16 +156,17 @@ Ajustes usan `Palette.*` para enseñar siempre el color real, sin transparencia.
 
 ## Barra lateral (`Sidebar.qml`)
 
-- El lugar o dispositivo actual es una píldora rellena con `Theme.accent`; su texto y
-  su icono usan `Theme.textOnAccent`, que elige texto oscuro o blanco según cuál tenga más contraste
-  con el acento (luminancia relativa, umbral 0,18), para que se lea con cualquier
-  paleta, desde un acento blanco hasta uno negro.
+- El lugar o dispositivo actual es una píldora con el degradado de `AccentFill`; el
+  texto conserva `Theme.fg`, que se lee con cualquier paleta porque el relleno es
+  translúcido. El detalle de las piezas está en [diseno-ui.md](diseno-ui.md).
 - Los demás iconos llevan un tinte suave de acento (50 %); al pasar el puntero, el
-  fondo es `surfaceHover`.
+  fondo es `controlFill`.
+- `Theme.textOnAccent` sigue disponible para texto sobre relleno de acento sólido
+  (selección de texto, por ejemplo).
 
 ## Pendiente
 
 - Personalizar el color de una carpeta de forma manual y recordarlo.
 - Panel de información con vista previa de carpeta (ya existe `InfoPanel`; faltaría
   alinear su diseño con la celda nueva).
-- Barra superior rediseñada (búsqueda, selector de vista y orden).
+- Barra superior rediseñada: hecho, ver [diseno-ui.md](diseno-ui.md).

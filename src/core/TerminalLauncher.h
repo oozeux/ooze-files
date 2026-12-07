@@ -14,6 +14,8 @@ public:
 
     bool openAt(const QUrl &target, const QString &configuredTerminal = {});
 
+    bool runProgram(const QString &path, const QString &configuredTerminal = {});
+
     [[nodiscard]] QString lastError() const { return m_lastError; }
 
     [[nodiscard]] static QString detect(const QString &configuredTerminal = {});

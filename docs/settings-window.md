@@ -14,8 +14,9 @@ principal o desde la paleta; `Esc` o «Cerrar» la cierran.
 |---|---|
 | Apariencia | tema y paleta (con muestras y carpeta de paletas), tipografía (familia y tamaño del texto) y cristal |
 | Vista | vista, densidad, estilo de cuadrícula, tamaño de iconos, miniaturas, panel de información y modo ligero |
-| Comportamiento | idioma, mostrar ocultos, abrir con un clic, pestañas, ventanas, terminal y dependencias opcionales |
+| Comportamiento | idioma, mostrar ocultos, abrir con un clic, pestañas, ventanas y archivos comprimidos |
 | Aplicaciones | aplicación predeterminada por tipo de archivo |
+| Avanzado | modo ligero, terminal, dependencias opcionales y acceso a `config.json` |
 | Acerca de | versión, licencia y enlaces del proyecto |
 
 Los cambios se aplican al momento y se guardan con el retardo habitual de la
@@ -95,3 +96,9 @@ windowrulev2 = center, class:^(ooze-files)$, title:^(Configuración)$
 ```
 
 `ooze-files` es el nombre de archivo de escritorio que fija `main.cpp`.
+
+## Navegación y paletas
+
+- La lista lateral lleva iconos y un buscador «Buscar ajuste»: busca por etiqueta en `searchIndex` y al pulsar un resultado abre su página.
+- Las paletas se muestran como tarjetas con tres muestras (fondo, acento y peligro). `ThemeStore::choices` aporta `swatchDark` y `swatchLight`; las fuentes del sistema (OozeShell, qt6ct, KDE) no tienen muestra hasta que se seleccionan.
+- La tipografía vacía muestra el marcador «Sistema» y una línea de muestra con la familia escrita.

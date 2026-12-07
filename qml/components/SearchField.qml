@@ -16,33 +16,45 @@ Item {
     }
 
     implicitWidth: controlWidth
-    implicitHeight: Theme.rowHeight
+    implicitHeight: Theme.controlSize
     width: controlWidth
-    height: Theme.rowHeight
+    height: Theme.controlSize
+
+    Rectangle {
+        visible: input.activeFocus
+        anchors.fill: parent
+        anchors.margins: -2
+        radius: height / 2
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.accentGlow
+    }
 
     Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: Theme.surface
-        border.width: Theme.borderWidth
-        border.color: input.activeFocus ? Theme.accent : Theme.border
+        color: input.activeFocus ? Theme.cardFillHover : Theme.controlFill
+        border.width: input.activeFocus ? 1 : 0
+        border.color: Theme.accent
 
         FileIcon {
             id: searchIcon
             anchors.left: parent.left
-            anchors.leftMargin: 10
+            anchors.leftMargin: 14
             anchors.verticalCenter: parent.verticalCenter
             icon: "edit-find"
-            size: 14
-            opacity: 0.7
+            size: 16
+            opacity: input.activeFocus ? 1 : 0.65
+            tint: input.activeFocus ? Theme.accent : "transparent"
+            tintStrength: input.activeFocus ? 100 : 0
         }
 
         TextInput {
             id: input
             anchors.left: searchIcon.right
-            anchors.leftMargin: 6
+            anchors.leftMargin: 8
             anchors.right: clearButton.visible ? clearButton.left : parent.right
-            anchors.rightMargin: clearButton.visible ? 0 : 10
+            anchors.rightMargin: clearButton.visible ? 0 : 14
             anchors.verticalCenter: parent.verticalCenter
             clip: true
             color: Theme.fg
@@ -62,7 +74,7 @@ Item {
 
         Text {
             anchors.left: searchIcon.right
-            anchors.leftMargin: 6
+            anchors.leftMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             visible: input.text.length === 0
             text: root.placeholder
@@ -74,9 +86,10 @@ Item {
         IconButton {
             id: clearButton
             anchors.right: parent.right
-            anchors.rightMargin: 2
+            anchors.rightMargin: 4
             anchors.verticalCenter: parent.verticalCenter
             visible: input.text.length > 0
+            circle: true
             icon: "edit-clear"
             buttonSize: root.height - 8
             onClicked: {

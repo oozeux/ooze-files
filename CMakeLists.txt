@@ -59,6 +59,14 @@ qt_add_library(ooze_core STATIC
     src/core/FileIcons.cpp
     src/core/OpenWith.h
     src/core/OpenWith.cpp
+    src/core/Executable.h
+    src/core/Executable.cpp
+    src/core/FilePermissions.h
+    src/core/FilePermissions.cpp
+    src/core/FolderSize.h
+    src/core/FolderSize.cpp
+    src/core/SelectionSummary.h
+    src/core/SelectionSummary.cpp
     src/core/Devices.h
     src/core/Devices.cpp
     src/core/Archive.h
@@ -159,7 +167,15 @@ qt_add_qml_module(ooze-files
         qml/Main.qml
         qml/theme/Theme.qml
         qml/components/FileIcon.qml
+        qml/components/AccentFill.qml
         qml/components/IconButton.qml
+        qml/components/SegmentedToggle.qml
+        qml/components/ToggleSwitch.qml
+        qml/components/PillTabs.qml
+        qml/components/PillButton.qml
+        qml/components/InfoCard.qml
+        qml/components/InfoRow.qml
+        qml/components/Chip.qml
         qml/components/ScrollIndicator.qml
         qml/components/SmoothScroll.qml
         qml/components/SearchField.qml

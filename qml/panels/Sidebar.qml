@@ -6,7 +6,33 @@ import Ooze.Files
 Rectangle {
     id: sidebar
 
-    color: Theme.surfaceAlt
+    color: Theme.sidebarFill
+
+    component SectionLabel: Text {
+        width: parent.width
+        height: 28
+        leftPadding: Theme.pad + 10
+        verticalAlignment: Text.AlignVCenter
+        color: Theme.fgMuted
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontSize - 3
+        font.letterSpacing: 1.4
+        font.weight: Font.DemiBold
+        opacity: 0.85
+    }
+
+    component SectionBreak: Item {
+        width: parent.width
+        height: 17
+
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            x: Theme.pad + 8
+            width: parent.width - (Theme.pad + 8) * 2
+            height: 1
+            color: Theme.hairline
+        }
+    }
 
     signal dropRequested(var urls, string targetUrl, real x, real y)
     signal contextRequested(string kind, var item, real x, real y)
@@ -87,15 +113,16 @@ Rectangle {
 
     Rectangle {
         anchors.right: parent.right
-        width: Theme.borderWidth
+        width: 1
         height: parent.height
-        color: Theme.border
+        color: Theme.hairline
     }
 
     Flickable {
         id: flick
         anchors.fill: parent
-        anchors.topMargin: Theme.pad
+        anchors.topMargin: Theme.pad + 2
+        anchors.bottomMargin: Theme.pad
         clip: true
         contentHeight: column.height
         boundsBehavior: Flickable.StopAtBounds
@@ -105,18 +132,7 @@ Rectangle {
             width: parent.width
             spacing: 2
 
-            Text {
-                height: 26
-                leftPadding: Theme.pad + 4
-                verticalAlignment: Text.AlignVCenter
-                text: qsTr("LUGARES")
-                color: Theme.fgMuted
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSize - 3
-                font.letterSpacing: 1.1
-                font.weight: Font.DemiBold
-                opacity: 0.85
-            }
+            SectionLabel { text: qsTr("LUGARES") }
 
             Repeater {
                 id: placesRepeater
@@ -124,70 +140,33 @@ Rectangle {
                 delegate: placeDelegate
             }
 
-            Item {
-                width: 1
-                height: 8
-            }
+            SectionBreak {}
 
-            Text {
-                height: 26
-                leftPadding: Theme.pad + 4
-                verticalAlignment: Text.AlignVCenter
-                text: qsTr("RECIENTES")
-                color: Theme.fgMuted
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSize - 3
-                font.letterSpacing: 1.1
-                font.weight: Font.DemiBold
-                opacity: 0.85
-            }
+            SectionLabel { text: qsTr("RECIENTES") }
 
             Repeater {
                 model: sidebar.recentItems
                 delegate: placeDelegate
             }
 
-            Item {
-                width: 1
-                height: 8
-            }
+            SectionBreak {}
 
-            Text {
-                height: 26
-                leftPadding: Theme.pad + 4
-                verticalAlignment: Text.AlignVCenter
-                text: qsTr("SISTEMA")
-                color: Theme.fgMuted
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSize - 3
-                font.letterSpacing: 1.1
-                font.weight: Font.DemiBold
-                opacity: 0.85
-            }
+            SectionLabel { text: qsTr("SISTEMA") }
 
             Repeater {
                 model: sidebar.systemItems
                 delegate: placeDelegate
             }
 
-            Item {
+            SectionBreak {
                 visible: sidebar.deviceItems.length > 0
-                width: 1
-                height: visible ? 8 : 0
+                height: visible ? 17 : 0
             }
 
-            Text {
+            SectionLabel {
                 visible: sidebar.deviceItems.length > 0
-                height: visible ? 26 : 0
-                leftPadding: Theme.pad + 4
-                verticalAlignment: Text.AlignVCenter
+                height: visible ? 28 : 0
                 text: qsTr("DISPOSITIVOS")
-                color: Theme.fgMuted
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSize - 3
-                font.letterSpacing: 1.1
-                font.weight: Font.DemiBold
-                opacity: 0.85
             }
 
             Repeater {
@@ -202,8 +181,8 @@ Rectangle {
 
         visible: sidebar.dragPlaceId !== "" && sidebar.dragInsertIndex >= 0
         parent: flick.contentItem
-        x: Theme.pad * 0.5
-        width: sidebar.width - Theme.pad
+        x: Theme.pad
+        width: sidebar.width - Theme.pad * 2
         height: 2
         radius: 1
         y: sidebar.insertLineY(sidebar.dragInsertIndex) - 1
@@ -218,8 +197,8 @@ Rectangle {
         x: Theme.pad * 0.5
         y: sidebar.ghostY
         width: sidebar.width - Theme.pad
-        height: Theme.rowHeight + 2
-        radius: Theme.radiusSmall
+        height: Theme.sidebarRowHeight
+        radius: height / 2
         color: Theme.surfaceActive
         opacity: 0.9
         z: 20
@@ -227,10 +206,10 @@ Rectangle {
         FileIcon {
             id: ghostIconItem
             anchors.left: parent.left
-            anchors.leftMargin: Theme.pad * 0.5 + 4
+            anchors.leftMargin: Theme.pad + 6
             anchors.verticalCenter: parent.verticalCenter
             icon: sidebar.ghostIcon
-            size: Theme.iconSize
+            size: Theme.sidebarIconSize
         }
 
         Text {
@@ -261,41 +240,38 @@ Rectangle {
                     || App.currentUrl.toString().indexOf(modelData.mountUrl + "/") === 0)
 
             width: column.width
-            height: Theme.rowHeight + 2
+            height: Theme.sidebarRowHeight
             Accessible.role: Accessible.ListItem
             Accessible.name: modelData.name
 
             Rectangle {
                 anchors.fill: parent
-                anchors.leftMargin: Theme.pad * 0.5
-                anchors.rightMargin: Theme.pad * 0.5
-                radius: Math.min(height / 2, Theme.radius + 6)
+                anchors.leftMargin: Theme.pad
+                anchors.rightMargin: Theme.pad
+                radius: height / 2
+                visible: !deviceRow.isCurrent || deviceDrop.containsDrag
                 color: deviceDrop.containsDrag
                     ? Theme.selectionBg
-                    : (deviceRow.isCurrent
-                        ? Theme.accentSoft
-                        : (deviceHover.hovered ? Theme.surfaceHover : "transparent"))
+                    : (deviceHover.hovered ? Theme.controlFill : "transparent")
             }
 
-            Rectangle {
-                visible: deviceRow.isCurrent
-                x: Theme.pad * 0.5 + 2
-                anchors.verticalCenter: parent.verticalCenter
-                width: 3
-                height: parent.height * 0.5
-                radius: 2
-                color: Theme.accent
+            AccentFill {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.pad
+                anchors.rightMargin: Theme.pad
+                radius: height / 2
+                visible: deviceRow.isCurrent && !deviceDrop.containsDrag
             }
 
             FileIcon {
                 id: deviceIcon
                 anchors.left: parent.left
-                anchors.leftMargin: Theme.pad + 4
+                anchors.leftMargin: Theme.pad + 12
                 anchors.verticalCenter: parent.verticalCenter
                 icon: deviceRow.modelData.icon
                 tint: Theme.accent
-                tintStrength: deviceRow.isCurrent ? 80 : 50
-                size: Theme.iconSize
+                tintStrength: deviceRow.isCurrent ? 75 : 50
+                size: Theme.sidebarIconSize
                 opacity: deviceRow.mounted ? 1 : Theme.inactiveOpacity
             }
 
@@ -325,14 +301,14 @@ Rectangle {
 
             Text {
                 anchors.left: deviceIcon.right
-                anchors.leftMargin: 10
+                anchors.leftMargin: 12
                 anchors.right: ejectButton.visible ? ejectButton.left : parent.right
                 anchors.rightMargin: Theme.pad
                 anchors.verticalCenter: parent.verticalCenter
                 text: deviceRow.modelData.name
                 font.italic: !deviceRow.mounted
                 color: deviceRow.mounted ? Theme.fg : Theme.fgMuted
-                font.weight: deviceRow.isCurrent ? Font.Medium : Font.Normal
+                font.weight: deviceRow.isCurrent ? Font.DemiBold : Font.Normal
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize
                 elide: Text.ElideRight
@@ -362,15 +338,15 @@ Rectangle {
 
                 visible: deviceRow.mounted
                 anchors.right: parent.right
-                anchors.rightMargin: Theme.pad + 2
+                anchors.rightMargin: Theme.pad + 8
                 anchors.verticalCenter: parent.verticalCenter
-                width: 22
-                height: 22
+                width: 24
+                height: 24
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: Theme.radiusSmall
-                    color: ejectHover.hovered ? Theme.surfaceActive : "transparent"
+                    radius: height / 2
+                    color: ejectHover.hovered ? Theme.controlFillHover : "transparent"
                 }
 
                 FileIcon {
@@ -425,7 +401,7 @@ Rectangle {
             required property var modelData
 
             width: column.width
-            height: Theme.rowHeight + 2
+            height: Theme.sidebarRowHeight
             Accessible.role: Accessible.ListItem
             Accessible.name: modelData.name
 
@@ -438,40 +414,37 @@ Rectangle {
 
             Rectangle {
                 anchors.fill: parent
-                anchors.leftMargin: Theme.pad * 0.5
-                anchors.rightMargin: Theme.pad * 0.5
-                radius: Math.min(height / 2, Theme.radius + 6)
+                anchors.leftMargin: Theme.pad
+                anchors.rightMargin: Theme.pad
+                radius: height / 2
+                visible: !placeRow.isCurrent || placeDrop.containsDrag
                 color: placeDrop.containsDrag
                     ? Theme.selectionBg
-                    : (placeRow.isCurrent
-                        ? Theme.accentSoft
-                        : (placeHover.hovered ? Theme.surfaceHover : "transparent"))
+                    : (placeHover.hovered ? Theme.controlFill : "transparent")
             }
 
-            Rectangle {
-                visible: placeRow.isCurrent
-                x: Theme.pad * 0.5 + 2
-                anchors.verticalCenter: parent.verticalCenter
-                width: 3
-                height: parent.height * 0.5
-                radius: 2
-                color: Theme.accent
+            AccentFill {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.pad
+                anchors.rightMargin: Theme.pad
+                radius: height / 2
+                visible: placeRow.isCurrent && !placeDrop.containsDrag
             }
 
             FileIcon {
                 id: placeIcon
                 anchors.left: parent.left
-                anchors.leftMargin: Theme.pad + 4
+                anchors.leftMargin: Theme.pad + 12
                 anchors.verticalCenter: parent.verticalCenter
                 icon: placeRow.modelData.icon
                 tint: Theme.accent
-                tintStrength: placeRow.isCurrent ? 80 : 50
-                size: Theme.iconSize
+                tintStrength: placeRow.isCurrent ? 75 : 50
+                size: Theme.sidebarIconSize
             }
 
             Text {
                 anchors.left: placeIcon.right
-                anchors.leftMargin: 10
+                anchors.leftMargin: 12
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.pad
                 anchors.verticalCenter: parent.verticalCenter
@@ -479,7 +452,7 @@ Rectangle {
                 color: Theme.fg
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize
-                font.weight: placeRow.isCurrent ? Font.Medium : Font.Normal
+                font.weight: placeRow.isCurrent ? Font.DemiBold : Font.Normal
                 elide: Text.ElideRight
             }
 

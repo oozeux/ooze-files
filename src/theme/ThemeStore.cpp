@@ -322,11 +322,34 @@ QString ThemeStore::oozeShellColorsPath()
         + QStringLiteral("/oozeshell/colors.json");
 }
 
+static QVariantList swatchFromObject(const QJsonObject &object)
+{
+    QVariantList colors;
+    for (const QString &key : {QStringLiteral("bg"), QStringLiteral("accent"), QStringLiteral("danger")}) {
+        const QColor color(object.value(key).toString());
+        if (!color.isValid())
+            return {};
+        colors.append(color.name());
+    }
+    return colors;
+}
+
+static QVariantList swatchFromPalette(const QColor &bg, const QColor &accent, const QColor &danger)
+{
+    return {bg.name(), accent.name(), danger.name()};
+}
+
 void ThemeStore::refreshChoices()
 {
     QVariantList choices;
+    const Palette builtinDark = builtinPalette(true);
+    const Palette builtinLight = builtinPalette(false);
     choices.append(QVariantMap{{QStringLiteral("value"), QStringLiteral("builtin")},
-                               {QStringLiteral("label"), QCoreApplication::translate("Ooze", "Incorporado")}});
+                               {QStringLiteral("label"), QCoreApplication::translate("Ooze", "Incorporado")},
+                               {QStringLiteral("swatchDark"),
+                                swatchFromPalette(builtinDark.bg, builtinDark.accent, builtinDark.danger)},
+                               {QStringLiteral("swatchLight"),
+                                swatchFromPalette(builtinLight.bg, builtinLight.accent, builtinLight.danger)}});
 
     if (QFileInfo::exists(oozeShellColorsPath())) {
         choices.append(QVariantMap{{QStringLiteral("value"), QStringLiteral("system:ooze")},
@@ -354,16 +377,22 @@ void ThemeStore::refreshChoices()
             continue;
 
         QString label = id;
+        QVariantList swatchDark;
+        QVariantList swatchLight;
         QFile themeFile(dir.filePath(file));
         if (themeFile.open(QIODevice::ReadOnly) && themeFile.size() <= kMaxThemeBytes) {
             const QJsonDocument doc = QJsonDocument::fromJson(themeFile.readAll());
             const QString name = doc.object().value(QStringLiteral("name")).toString().trimmed();
             if (!name.isEmpty())
                 label = name;
+            swatchDark = swatchFromObject(doc.object().value(QStringLiteral("dark")).toObject());
+            swatchLight = swatchFromObject(doc.object().value(QStringLiteral("light")).toObject());
         }
 
         choices.append(QVariantMap{{QStringLiteral("value"), id},
-                                   {QStringLiteral("label"), label}});
+                                   {QStringLiteral("label"), label},
+                                   {QStringLiteral("swatchDark"), swatchDark},
+                                   {QStringLiteral("swatchLight"), swatchLight}});
     }
 
     if (choices == m_choices)

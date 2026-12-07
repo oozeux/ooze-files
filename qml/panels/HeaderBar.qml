@@ -22,7 +22,7 @@ Rectangle {
     signal menuRequested()
     signal focusContentRequested()
 
-    color: Theme.bg
+    color: "transparent"
 
     function beginPathEdit() {
         pathEditing = true
@@ -50,18 +50,24 @@ Rectangle {
 
     Rectangle {
         anchors.bottom: parent.bottom
-        width: parent.width
-        height: Theme.borderWidth
-        color: Theme.border
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: Theme.pad
+        anchors.rightMargin: Theme.pad
+        height: 1
+        color: Theme.hairline
     }
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: Theme.pad
-        anchors.rightMargin: Theme.pad
-        spacing: 2
+        anchors.leftMargin: Theme.pad + 6
+        anchors.rightMargin: Theme.pad + 6
+        anchors.bottomMargin: 1
+        spacing: 8
 
         IconButton {
+            circle: true
+            filled: true
             icon: "go-previous"
             label: qsTr("Atrás")
             enabled: App.canGoBack
@@ -69,6 +75,8 @@ Rectangle {
         }
 
         IconButton {
+            circle: true
+            filled: true
             icon: "go-next"
             label: qsTr("Adelante")
             enabled: App.canGoForward
@@ -76,21 +84,44 @@ Rectangle {
         }
 
         IconButton {
+            circle: true
+            filled: true
             icon: "go-up"
             label: qsTr("Subir de carpeta")
             onClicked: App.goUp()
         }
 
         Item {
+            id: pathCapsule
+
             Layout.fillWidth: true
-            Layout.preferredHeight: parent.height
+            Layout.preferredHeight: Theme.controlSize
+            Layout.alignment: Qt.AlignVCenter
             clip: true
+
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                opacity: (header.pathEditing || capsuleHover.hovered) ? 1 : 0
+                color: header.pathEditing ? Theme.cardFillHover : Theme.controlFill
+                border.width: header.pathEditing ? 1 : 0
+                border.color: Theme.accent
+
+                Behavior on opacity {
+                    NumberAnimation { duration: 110 }
+                }
+            }
+
+            HoverHandler {
+                id: capsuleHover
+            }
 
             Row {
                 id: crumbRow
                 z: 1
                 visible: !header.pathEditing
                 anchors.verticalCenter: parent.verticalCenter
+                x: 4
                 spacing: 0
 
                 Repeater {
@@ -102,25 +133,33 @@ Rectangle {
                         required property int index
                         required property var modelData
 
+                        readonly property bool last: index === crumbRepeater.count - 1
+
                         spacing: 0
 
                         Item {
-                            width: crumbContent.implicitWidth + 14
-                            height: Theme.rowHeight
+                            width: crumbContent.implicitWidth + 26
+                            height: Theme.controlSize - 8
 
                             Rectangle {
                                 anchors.fill: parent
-                                anchors.verticalCenter: parent.verticalCenter
-                                radius: Theme.radiusSmall
-                                color: crumbMouse.hovered && modelData.url.length > 0
-                                    ? Theme.surfaceHover
+                                radius: height / 2
+                                visible: !crumbDelegate.last
+                                color: crumbMouse.hovered && crumbDelegate.modelData.url.length > 0
+                                    ? Theme.controlFillHover
                                     : "transparent"
+                            }
+
+                            AccentFill {
+                                anchors.fill: parent
+                                radius: height / 2
+                                visible: crumbDelegate.last
                             }
 
                             Row {
                                 id: crumbContent
                                 anchors.centerIn: parent
-                                spacing: 5
+                                spacing: 6
 
                                 FileIcon {
                                     visible: crumbDelegate.modelData.archive === true
@@ -135,10 +174,10 @@ Rectangle {
                                     id: crumbLabel
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: crumbDelegate.modelData.name
-                                    color: crumbDelegate.index === crumbRepeater.count - 1 ? Theme.fg : Theme.fgMuted
+                                    color: crumbDelegate.last ? Theme.fg : Theme.fgMuted
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Theme.fontSize
-                                    font.weight: crumbDelegate.index === crumbRepeater.count - 1 ? Font.Medium : Font.Normal
+                                    font.weight: crumbDelegate.last ? Font.DemiBold : Font.Normal
                                 }
                             }
 
@@ -148,7 +187,7 @@ Rectangle {
 
                             MouseArea {
                                 anchors.fill: parent
-                                cursorShape: modelData.url.length > 0
+                                cursorShape: crumbDelegate.modelData.url.length > 0
                                     ? Qt.PointingHandCursor
                                     : Qt.ArrowCursor
                                 onClicked: {
@@ -160,11 +199,14 @@ Rectangle {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: index < crumbRepeater.count - 1
+                            width: 12
+                            horizontalAlignment: Text.AlignHCenter
+                            visible: !crumbDelegate.last
                             text: "›"
                             color: Theme.fgMuted
+                            opacity: 0.7
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSize
+                            font.pixelSize: Theme.fontSize + 2
                         }
                     }
                 }
@@ -174,7 +216,8 @@ Rectangle {
                 id: pathInput
                 visible: header.pathEditing
                 anchors.fill: parent
-                anchors.rightMargin: 8
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
                 verticalAlignment: TextInput.AlignVCenter
                 clip: true
                 color: Theme.fg
@@ -201,8 +244,9 @@ Rectangle {
 
         SearchField {
             id: search
-            Layout.preferredWidth: 210
+            Layout.preferredWidth: 230
             Layout.alignment: Qt.AlignVCenter
+            controlWidth: 230
             placeholder: qsTr("Filtrar en esta carpeta")
             onTextChanged: {
                 if (search.text !== App.filterText)
@@ -212,20 +256,25 @@ Rectangle {
             onCancelled: header.focusContentRequested()
         }
 
-        IconButton {
-            icon: App.viewMode === "list" ? "view-grid" : "view-list"
-            label: App.viewMode === "list" ? qsTr("Ver como cuadrícula") : qsTr("Ver como lista")
-            onClicked: App.setViewMode(App.viewMode === "list" ? "grid" : "list")
+        SegmentedToggle {
+            Layout.alignment: Qt.AlignVCenter
+            current: App.viewMode === "list" ? "list" : "grid"
+            options: [
+                { icon: "view-grid", value: "grid", label: qsTr("Ver como cuadrícula") },
+                { icon: "view-list", value: "list", label: qsTr("Ver como lista") }
+            ]
+            onChosen: function (value) { App.setViewMode(value) }
         }
 
         IconButton {
+            circle: true
             icon: App.sortDescending ? "view-sort-descending" : "view-sort-ascending"
             label: qsTr("Ordenar por")
-            active: false
             onClicked: header.sortRequested()
         }
 
         IconButton {
+            circle: true
             icon: "open-menu-symbolic"
             label: qsTr("Menú")
             onClicked: header.menuRequested()

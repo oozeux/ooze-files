@@ -11,10 +11,14 @@
 #include "core/FileListModel.h"
 #include "core/FileListProxyModel.h"
 #include "core/FileOperations.h"
+#include "core/FilePermissions.h"
 #include "core/FilePreview.h"
+#include "core/FolderSize.h"
+#include "core/Executable.h"
 #include "core/OpenWith.h"
 #include "core/PathUtils.h"
 #include "core/Places.h"
+#include "core/SelectionSummary.h"
 #include "core/TrashService.h"
 #include "core/TerminalLauncher.h"
 #include "settings/Config.h"
@@ -75,6 +79,7 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
     , m_terminal(new TerminalLauncher(this))
     , m_theme(new ThemeStore(this))
     , m_portal(new PortalSettings(this))
+    , m_folderSize(new FolderSizeService(this))
     , m_places(Places::build(config->customPlaces(), config->placesOrder()))
 {
     m_activeTab = createTab();
@@ -82,6 +87,9 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
     m_activeIndex = 0;
     m_activeTab->activate();
     rebuildTabModel();
+
+    connect(m_folderSize, &FolderSizeService::progress, this, &ApplicationController::folderSizeProgress);
+    connect(m_folderSize, &FolderSizeService::finished, this, &ApplicationController::folderSizeFinished);
 
     connect(m_archiveOpener, &ArchiveOpener::started, this, [this](const QString &name) {
         setStatus(tr("Extrayendo «%1»…").arg(name));
@@ -726,6 +734,11 @@ int ApplicationController::itemCount() const
 QString ApplicationController::freeSpaceText() const
 {
     return m_activeTab ? m_activeTab->freeSpaceText() : QString();
+}
+
+qreal ApplicationController::usedSpaceFraction() const
+{
+    return m_activeTab ? m_activeTab->usedSpaceFraction() : -1;
 }
 
 bool ApplicationController::loading() const
@@ -1377,6 +1390,86 @@ void ApplicationController::openRowInTerminal(int row)
 
     if (!m_terminal->openAt(url, m_config->terminalCommand()))
         setStatus(m_terminal->lastError());
+}
+
+void ApplicationController::executeRow(int row, bool inTerminal)
+{
+    const QString path = localPathForRow(row);
+    if (path.isEmpty())
+        return;
+
+    if (Executable::kindOf(path) == Executable::Kind::None) {
+        setStatus(QCoreApplication::translate("Ooze", "No es un programa ni un script ejecutable"));
+        return;
+    }
+
+    if (!Executable::isRunnable(path)) {
+        setStatus(QCoreApplication::translate("Ooze", "No tiene permiso de ejecución"));
+        return;
+    }
+
+    QString error;
+    const bool started = inTerminal ? m_terminal->runProgram(path, m_config->terminalCommand())
+                                    : Executable::run(path, &error);
+    if (!started) {
+        setStatus(inTerminal ? m_terminal->lastError() : error);
+        return;
+    }
+
+    setStatus(QCoreApplication::translate("Ooze", "Ejecutando %1").arg(QFileInfo(path).fileName()));
+}
+
+void ApplicationController::makeRowExecutable(int row)
+{
+    const QString path = localPathForRow(row);
+    if (path.isEmpty())
+        return;
+
+    QString error;
+    if (!Executable::makeRunnable(path, &error)) {
+        setStatus(error);
+        return;
+    }
+
+    setStatus(QCoreApplication::translate("Ooze", "%1 ahora es ejecutable").arg(QFileInfo(path).fileName()));
+}
+
+QString ApplicationController::localPathForRow(int row) const
+{
+    if (!m_activeTab)
+        return {};
+
+    const QModelIndex index = m_activeTab->proxy()->index(row, 0);
+    if (!index.isValid() || index.data(FileListModel::IsDirRole).toBool())
+        return {};
+
+    const QUrl url(index.data(FileListModel::UrlRole).toString());
+    return url.isLocalFile() ? url.toLocalFile() : QString();
+}
+
+QVariantMap ApplicationController::executableInfo(int row) const
+{
+    QVariantMap info;
+    info.insert(QStringLiteral("kind"), QString());
+    info.insert(QStringLiteral("runnable"), false);
+
+    const QString path = localPathForRow(row);
+    if (path.isEmpty())
+        return info;
+
+    switch (Executable::kindOf(path)) {
+    case Executable::Kind::Binary:
+        info.insert(QStringLiteral("kind"), QStringLiteral("binary"));
+        break;
+    case Executable::Kind::Script:
+        info.insert(QStringLiteral("kind"), QStringLiteral("script"));
+        break;
+    case Executable::Kind::None:
+        return info;
+    }
+
+    info.insert(QStringLiteral("runnable"), Executable::isRunnable(path));
+    return info;
 }
 
 void ApplicationController::openCurrentInTerminal()
@@ -2099,6 +2192,106 @@ QVariantMap ApplicationController::previewRowWithSize(int row) const
     return FilePreview::describe(QUrl(index.data(FileListModel::UrlRole).toString()), true);
 }
 
+QVariantMap ApplicationController::selectionSummary() const
+{
+    QVariantMap out;
+    if (!m_activeTab)
+        return out;
+
+    QVector<SelectionSummary::Item> items;
+    const QVector<int> rows = m_activeTab->selectedRows();
+    items.reserve(rows.size());
+    for (const int row : rows) {
+        const QModelIndex index = m_activeTab->proxy()->index(row, 0);
+        if (!index.isValid())
+            continue;
+
+        SelectionSummary::Item item;
+        item.isDirectory = index.data(FileListModel::IsDirRole).toBool();
+        item.size = index.data(FileListModel::SizeRole).toLongLong();
+        item.mime = index.data(FileListModel::MimeRole).toString();
+        item.modified = index.data(FileListModel::ModifiedRole).toDateTime();
+        items.append(item);
+    }
+
+    const SelectionSummary::Totals totals = SelectionSummary::summarize(items);
+
+    QVariantList categories;
+    for (int i = 0; i < SelectionSummary::kCategoryCount; ++i) {
+        if (totals.categories[size_t(i)] == 0)
+            continue;
+        QVariantMap entry;
+        entry.insert(QStringLiteral("id"), SelectionSummary::categoryId(SelectionSummary::Category(i)));
+        entry.insert(QStringLiteral("count"), totals.categories[size_t(i)]);
+        categories.append(entry);
+    }
+
+    const auto dateText = [](const QDateTime &value) {
+        return value.isValid() ? QLocale().toString(value, QLocale::ShortFormat) : QString();
+    };
+
+    out.insert(QStringLiteral("files"), totals.files);
+    out.insert(QStringLiteral("folders"), totals.folders);
+    out.insert(QStringLiteral("bytes"), totals.bytes);
+    out.insert(QStringLiteral("sizeText"), QLocale().formattedDataSize(totals.bytes));
+    out.insert(QStringLiteral("incomplete"), totals.incomplete);
+    out.insert(QStringLiteral("categories"), categories);
+    out.insert(QStringLiteral("newestText"), dateText(totals.newest));
+    out.insert(QStringLiteral("oldestText"), dateText(totals.oldest));
+    return out;
+}
+
+QVariantMap ApplicationController::describePath(const QString &path) const
+{
+    return FilePreview::describe(QUrl::fromLocalFile(path));
+}
+
+QVariantList ApplicationController::imageMetadata(const QString &path) const
+{
+    return FilePreview::imageMetadata(path);
+}
+
+QString ApplicationController::formatBytes(qint64 bytes) const
+{
+    return QLocale().formattedDataSize(bytes);
+}
+
+void ApplicationController::copyText(const QString &text)
+{
+    QGuiApplication::clipboard()->setText(text);
+    setStatus(QCoreApplication::translate("Ooze", "Ruta copiada"));
+}
+
+bool ApplicationController::setFileMode(const QString &path, int mode)
+{
+    QString error;
+    if (FilePermissions::setMode(path, mode, &error))
+        return true;
+
+    setStatus(error);
+    return false;
+}
+
+bool ApplicationController::setFileExecutable(const QString &path, bool enabled)
+{
+    QString error;
+    if (FilePermissions::setExecutable(path, enabled, &error))
+        return true;
+
+    setStatus(error);
+    return false;
+}
+
+void ApplicationController::startFolderSize(const QString &path)
+{
+    m_folderSize->start(path);
+}
+
+void ApplicationController::cancelFolderSize()
+{
+    m_folderSize->cancel();
+}
+
 QVariantList ApplicationController::selectedEntries() const
 {
     return m_activeTab ? m_activeTab->selectedEntries() : QVariantList();
@@ -2386,6 +2579,20 @@ void ApplicationController::openThemesFolder()
 
     if (!QDesktopServices::openUrl(QUrl::fromLocalFile(directory)))
         setStatus(QCoreApplication::translate("Ooze", "No se pudo abrir la carpeta de paletas"));
+}
+
+void ApplicationController::openConfigFile()
+{
+    const QString path = m_config->configPath();
+    if (!QFileInfo::exists(path) || !QDesktopServices::openUrl(QUrl::fromLocalFile(path)))
+        setStatus(QCoreApplication::translate("Ooze", "No se pudo abrir config.json"));
+}
+
+void ApplicationController::openConfigFolder()
+{
+    const QString directory = QFileInfo(m_config->configPath()).absolutePath();
+    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(directory)))
+        setStatus(QCoreApplication::translate("Ooze", "No se pudo abrir la carpeta de configuración"));
 }
 
 void ApplicationController::bumpIconRevision()
