@@ -42,7 +42,7 @@ bool parseAccent(const QVariant &raw, QColor *color)
     }
 
     if (value.metaType().id() == qMetaTypeId<QDBusArgument>()) {
-        QDBusArgument argument = value.value<QDBusArgument>();
+        const QDBusArgument argument = value.value<QDBusArgument>();
         if (argument.currentSignature() != QLatin1String("(ddd)"))
             return false;
 
