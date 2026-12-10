@@ -303,6 +303,8 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
 
     connect(m_config, &Config::themeModeChanged,
             this, &ApplicationController::themeModeChanged);
+    connect(m_config, &Config::activeStyleChanged, this, &ApplicationController::activeStyleChanged);
+    connect(m_config, &Config::collapsedSectionsChanged, this, &ApplicationController::collapsedSectionsChanged);
     connect(m_config, &Config::densityChanged,
             this, &ApplicationController::densityChanged);
     connect(m_config, &Config::glassChanged,
@@ -1243,6 +1245,26 @@ bool ApplicationController::effectiveDark() const
     if (mode == QStringLiteral("light"))
         return false;
     return m_systemDark;
+}
+
+QString ApplicationController::activeStyle() const
+{
+    return m_config->activeStyle();
+}
+
+QStringList ApplicationController::collapsedSections() const
+{
+    return m_config->collapsedSections();
+}
+
+void ApplicationController::toggleSection(const QString &key)
+{
+    m_config->toggleSection(key);
+}
+
+void ApplicationController::setActiveStyle(const QString &style)
+{
+    m_config->setActiveStyle(style);
 }
 
 QString ApplicationController::density() const

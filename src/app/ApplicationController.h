@@ -92,6 +92,8 @@ class ApplicationController : public QObject
     Q_PROPERTY(bool systemDark READ systemDark NOTIFY systemDarkChanged)
     Q_PROPERTY(bool effectiveDark READ effectiveDark NOTIFY effectiveDarkChanged)
     Q_PROPERTY(int iconRevision READ iconRevision NOTIFY iconRevisionChanged)
+    Q_PROPERTY(QString activeStyle READ activeStyle WRITE setActiveStyle NOTIFY activeStyleChanged)
+    Q_PROPERTY(QStringList collapsedSections READ collapsedSections NOTIFY collapsedSectionsChanged)
     Q_PROPERTY(QString density READ density WRITE setDensity NOTIFY densityChanged)
     Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY glassChanged)
     Q_PROPERTY(QString glassLevel READ glassLevel WRITE setGlassLevel NOTIFY glassLevelChanged)
@@ -191,6 +193,9 @@ public:
     [[nodiscard]] bool effectiveDark() const;
     [[nodiscard]] int iconRevision() const { return m_iconRevision; }
     [[nodiscard]] QString density() const;
+    [[nodiscard]] QString activeStyle() const;
+    [[nodiscard]] QStringList collapsedSections() const;
+    Q_INVOKABLE void toggleSection(const QString &key);
     [[nodiscard]] bool glass() const;
     [[nodiscard]] QString glassLevel() const;
     [[nodiscard]] QString gridStyle() const;
@@ -345,6 +350,7 @@ public slots:
     void setThemeMode(const QString &mode);
     void setPaletteId(const QString &id);
     void setDensity(const QString &density);
+    void setActiveStyle(const QString &style);
     void setFontSizeSetting(int pixels);
     void setGlass(bool enabled);
     void setGlassLevel(const QString &level);
@@ -403,6 +409,8 @@ signals:
     void effectiveDarkChanged();
     void iconRevisionChanged();
     void densityChanged();
+    void activeStyleChanged();
+    void collapsedSectionsChanged();
     void glassChanged();
     void glassLevelChanged();
     void gridStyleChanged();

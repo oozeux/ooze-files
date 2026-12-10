@@ -9,16 +9,69 @@ Rectangle {
     color: Theme.sidebarFill
 
     component SectionLabel: Text {
+        id: label
+
+        property string key: ""
+        property int count: 0
+        readonly property bool collapsed: App.collapsedSections.indexOf(key) >= 0
+
         width: parent.width
         height: 28
-        leftPadding: Theme.pad + 10
+        leftPadding: Theme.pad + 24
         verticalAlignment: Text.AlignVCenter
         color: Theme.fgMuted
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSize - 3
         font.letterSpacing: 1.4
         font.weight: Font.DemiBold
-        opacity: 0.85
+
+        Text {
+            x: Theme.pad + 8
+            anchors.verticalCenter: parent.verticalCenter
+            text: label.collapsed ? "▸" : "▾"
+            color: Theme.fgMuted
+            font: label.font
+        }
+
+        Text {
+            visible: label.collapsed && label.count > 0
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.pad + 10
+            anchors.verticalCenter: parent.verticalCenter
+            text: label.count
+            color: Theme.fgMuted
+            font: label.font
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: App.toggleSection(label.key)
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.leftMargin: Theme.pad
+            anchors.rightMargin: Theme.pad
+            radius: 10
+            antialiasing: true
+            visible: addDrop.containsDrag
+            color: "transparent"
+            border.width: 1
+            border.color: Theme.accent
+        }
+
+        DropArea {
+            id: addDrop
+            anchors.fill: parent
+            enabled: label.key === "user"
+            onEntered: function (drag) { drag.accepted = drag.hasUrls }
+            onDropped: function (drop) {
+                drop.accept(Qt.CopyAction)
+                for (var i = 0; i < drop.urls.length; ++i)
+                    App.addPlace(drop.urls[i].toString())
+            }
+        }
     }
 
     component SectionBreak: Item {
@@ -46,6 +99,37 @@ Rectangle {
     }
 
     readonly property var placeItems: App.places.filter(function (p) { return p.section === "places" })
+    readonly property var xdgItems: placeItems.filter(function (p) { return p.custom !== true })
+    readonly property var userItems: placeItems.filter(function (p) { return p.custom === true })
+    property var dragRepeater: null
+
+    function isCollapsed(key) {
+        return App.collapsedSections.indexOf(key) >= 0
+    }
+
+    function groupOf(place) {
+        return place.custom === true ? sidebar.userItems : sidebar.xdgItems
+    }
+
+    function globalIndex(group, index) {
+        var target = group[Math.min(index, group.length - 1)].id
+        var found = sidebar.placeItems.findIndex(function (p) { return p.id === target })
+        return index < group.length ? found : found + 1
+    }
+
+    function canShift(place, delta) {
+        var group = sidebar.groupOf(place)
+        var from = group.findIndex(function (p) { return p.id === place.id })
+        return from + delta >= 0 && from + delta < group.length
+    }
+
+    function shift(place, delta) {
+        var group = sidebar.groupOf(place)
+        var from = group.findIndex(function (p) { return p.id === place.id })
+        if (sidebar.canShift(place, delta))
+            App.movePlace(place.id, sidebar.globalIndex(group, delta < 0 ? from - 1 : from + 2))
+    }
+
     readonly property var recentItems: App.places.filter(function (p) { return p.section === "recent" })
     readonly property var systemItems: App.places.filter(function (p) { return p.section === "system" })
     readonly property var deviceItems: App.devices
@@ -58,9 +142,9 @@ Rectangle {
     property string ghostIcon: ""
 
     function insertIndexAt(columnY) {
-        var count = placesRepeater.count
+        var count = sidebar.dragRepeater ? sidebar.dragRepeater.count : 0
         for (var i = 0; i < count; ++i) {
-            var item = placesRepeater.itemAt(i)
+            var item = sidebar.dragRepeater.itemAt(i)
             if (item && columnY < item.y + item.height / 2)
                 return i
         }
@@ -68,18 +152,19 @@ Rectangle {
     }
 
     function insertLineY(index) {
-        var count = placesRepeater.count
+        var count = sidebar.dragRepeater ? sidebar.dragRepeater.count : 0
         if (count === 0)
             return 0
         if (index >= count) {
-            var last = placesRepeater.itemAt(count - 1)
+            var last = sidebar.dragRepeater.itemAt(count - 1)
             return last ? last.y + last.height : 0
         }
-        var item = placesRepeater.itemAt(index)
+        var item = sidebar.dragRepeater.itemAt(index)
         return item ? item.y : 0
     }
 
     function beginPlaceDrag(place) {
+        sidebar.dragRepeater = place.custom === true ? userRepeater : placesRepeater
         sidebar.dragPlaceId = place.id
         sidebar.ghostName = place.name
         sidebar.ghostIcon = place.icon
@@ -109,8 +194,10 @@ Rectangle {
         var index = sidebar.dragInsertIndex
         sidebar.dragPlaceId = ""
         sidebar.dragInsertIndex = -1
-        if (id !== "" && index >= 0)
-            App.movePlace(id, index)
+        if (id !== "" && index >= 0) {
+            var group = sidebar.dragRepeater === userRepeater ? sidebar.userItems : sidebar.xdgItems
+            App.movePlace(id, sidebar.globalIndex(group, index))
+        }
     }
 
     Rectangle {
@@ -134,29 +221,34 @@ Rectangle {
             width: parent.width
             spacing: 2
 
-            SectionLabel { text: qsTr("LUGARES") }
+            SectionLabel { key: "places"; count: sidebar.xdgItems.length; text: qsTr("LUGARES") }
 
             Repeater {
                 id: placesRepeater
-                model: sidebar.placeItems
+                model: sidebar.isCollapsed("places") ? [] : sidebar.xdgItems
                 delegate: placeDelegate
             }
 
             SectionBreak {}
 
-            SectionLabel { text: qsTr("RECIENTES") }
+            SectionLabel { key: "user"; count: sidebar.userItems.length; text: qsTr("MIS LUGARES") }
 
             Repeater {
-                model: sidebar.recentItems
+                id: userRepeater
+                model: sidebar.isCollapsed("user") ? [] : sidebar.userItems
                 delegate: placeDelegate
             }
 
             SectionBreak {}
 
-            SectionLabel { text: qsTr("SISTEMA") }
+            SectionLabel {
+                key: "system"
+                count: sidebar.recentItems.length + sidebar.systemItems.length
+                text: qsTr("SISTEMA")
+            }
 
             Repeater {
-                model: sidebar.systemItems
+                model: sidebar.isCollapsed("system") ? [] : sidebar.recentItems.concat(sidebar.systemItems)
                 delegate: placeDelegate
             }
 
@@ -168,11 +260,13 @@ Rectangle {
             SectionLabel {
                 visible: sidebar.deviceItems.length > 0
                 height: visible ? 28 : 0
+                key: "devices"
+                count: sidebar.deviceItems.length
                 text: qsTr("DISPOSITIVOS")
             }
 
             Repeater {
-                model: sidebar.deviceItems
+                model: sidebar.isCollapsed("devices") ? [] : sidebar.deviceItems
                 delegate: deviceDelegate
             }
 
@@ -184,22 +278,31 @@ Rectangle {
             SectionLabel {
                 visible: App.networkEnabled
                 height: visible ? 28 : 0
+                key: "network"
+                count: sidebar.networkList.length
                 text: qsTr("RED")
             }
 
             Repeater {
-                model: App.networkEnabled ? sidebar.networkList : []
+                model: App.networkEnabled && !sidebar.isCollapsed("network") ? sidebar.networkList : []
                 delegate: networkDelegate
             }
 
             Loader {
-                active: App.networkEnabled
+                active: App.networkEnabled && !sidebar.isCollapsed("network")
                 visible: active
                 width: parent.width
                 height: active ? Theme.sidebarRowHeight : 0
                 sourceComponent: connectRow
             }
         }
+    }
+
+    ScrollIndicator {
+        anchors.top: flick.top
+        anchors.bottom: flick.bottom
+        anchors.right: parent.right
+        flickable: flick
     }
 
     Rectangle {

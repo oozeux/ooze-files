@@ -266,7 +266,7 @@ Item {
                 color: "transparent"
                 border.width: 3
                 border.color: Theme.accentGlow
-                visible: cell.selected
+                visible: cell.selected && App.activeStyle === "gradient"
             }
 
             Rectangle {
@@ -275,14 +275,16 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 5
                 radius: Theme.radiusCard
-                border.width: cell.selected ? 2 : ((cell.clipMark === 1 || cell.cards) ? 1 : 0)
+                border.width: cell.selected ? (App.activeStyle === "flat" ? 0 : 2) : ((cell.clipMark === 1 || cell.cards) ? 1 : 0)
                 border.color: (cell.selected || cell.clipMark === 1)
                     ? Theme.accent
                     : (cellHover.hovered ? Theme.accentHairline : Theme.hairline)
-                gradient: (cell.selected && !(cellDrop.containsDrag && cell.isDir)) ? selectedGradient : null
+                antialiasing: true
+                gradient: (cell.selected && App.activeStyle === "gradient" && !(cellDrop.containsDrag && cell.isDir)) ? selectedGradient : null
 
                 color: (cellDrop.containsDrag && cell.isDir)
                     ? Theme.selectionBg
+                    : cell.selected && App.activeStyle !== "gradient" ? Theme.accentFillTop
                     : (grid.currentIndex === cell.index && !cell.selected
                         ? Theme.surfaceActive
                         : (cellHover.hovered
@@ -318,35 +320,27 @@ Item {
                 size: cell.isDir ? Theme.gridFolderSize : cell.mediaSize
             }
 
-            Rectangle {
+            Item {
                 id: coverFrame
-
-                readonly property real frameWidth: Theme.gridFolderSize * 0.58
-                readonly property real frameHeight: Theme.gridFolderSize * 0.42
 
                 visible: cover.status === Image.Ready
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
-                anchors.topMargin: cell.folderTop + Theme.gridFolderSize * 0.34
-                width: frameWidth
-                height: frameHeight
-                radius: 4
+                anchors.topMargin: cell.folderTop + Theme.gridFolderSize * 0.37
+                width: Theme.gridFolderSize * 0.82
+                height: Theme.gridFolderSize * 0.49
                 opacity: cell.contentOpacity
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.accentHairline
 
                 Image {
                     id: cover
 
                     anchors.fill: parent
-                    anchors.margins: 2
                     clip: true
                     source: (App.thumbnails && cell.isDir && cell.url.indexOf("file:") === 0)
                         ? "image://foldercover/" + encodeURIComponent(cell.url)
                         : ""
-                    sourceSize.width: Theme.gridFolderSize * 2
-                    sourceSize.height: Theme.gridFolderSize * 2
+                    sourceSize.width: Theme.gridCellWidth * 2
+                    sourceSize.height: Theme.gridCellWidth * 2
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     smooth: true
@@ -379,10 +373,31 @@ Item {
                         : cell.url)
                 sourceSize.width: (cell.cards ? Theme.gridCellWidth : Theme.gridIconSize) * 2
                 sourceSize.height: (cell.cards ? Theme.cardPreviewHeight : Theme.gridIconSize) * 2
-                fillMode: Image.PreserveAspectFit
+                fillMode: isVideo && cell.cards ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                clip: true
                 asynchronous: true
                 autoTransform: true
                 smooth: true
+            }
+
+            Rectangle {
+                visible: cell.cards && thumbnail.isVideo && thumbnail.status === Image.Ready && !cell.showActions
+                anchors.right: thumbnail.right
+                anchors.bottom: thumbnail.bottom
+                anchors.margins: 4
+                width: badge.implicitWidth + 12
+                height: badge.implicitHeight + 4
+                radius: height / 2
+                color: Theme.withAlpha(Theme.bg, 0.8)
+
+                Text {
+                    id: badge
+                    anchors.centerIn: parent
+                    text: "▶ " + cell.name.split(".").pop().toUpperCase()
+                    color: Theme.fg
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize - 4
+                }
             }
 
             Row {

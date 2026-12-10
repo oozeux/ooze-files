@@ -74,9 +74,11 @@ QtObject {
     readonly property color cardFill: Qt.rgba(fg.r, fg.g, fg.b, dark ? 0.05 : 0.035)
     readonly property color cardFillHover: Qt.rgba(fg.r, fg.g, fg.b, dark ? 0.09 : 0.065)
     readonly property color sidebarFill: dark ? Qt.rgba(0, 0, 0, 0.16) : Qt.rgba(0, 0, 0, 0.035)
-    readonly property color accentFillTop: Qt.rgba(accent.r, accent.g, accent.b, dark ? 0.40 : 0.30)
-    readonly property color accentFillBottom: Qt.rgba(accent.r, accent.g, accent.b, dark ? 0.20 : 0.16)
-    readonly property color accentRing: Qt.rgba(accent.r, accent.g, accent.b, dark ? 0.50 : 0.42)
+    readonly property color accentFillTop: App.activeStyle === "elegant" ? Qt.rgba(fg.r, fg.g, fg.b, dark ? 0.09 : 0.07)
+        : Qt.rgba(accent.r, accent.g, accent.b, App.activeStyle === "flat" ? (dark ? 0.26 : 0.20) : (dark ? 0.40 : 0.30))
+    readonly property color accentFillBottom: App.activeStyle === "elegant" ? Qt.rgba(fg.r, fg.g, fg.b, dark ? 0.09 : 0.07)
+        : Qt.rgba(accent.r, accent.g, accent.b, App.activeStyle === "flat" ? (dark ? 0.26 : 0.20) : (dark ? 0.20 : 0.16))
+    readonly property color accentRing: Qt.rgba(accent.r, accent.g, accent.b, App.activeStyle === "gradient" ? (dark ? 0.50 : 0.42) : 0)
 
     readonly property int scrollStep: Math.round(rowHeight * 2.5)
     readonly property int scrollDuration: 170

@@ -16,6 +16,8 @@ class Config : public QObject
     Q_PROPERTY(int fontSize READ fontSize WRITE setFontSize NOTIFY fontSizeChanged)
     Q_PROPERTY(QString fontFamily READ fontFamily WRITE setFontFamily NOTIFY fontFamilyChanged)
     Q_PROPERTY(QString iconSize READ iconSize WRITE setIconSize NOTIFY iconSizeChanged)
+    Q_PROPERTY(QString activeStyle READ activeStyle WRITE setActiveStyle NOTIFY activeStyleChanged)
+    Q_PROPERTY(QStringList collapsedSections READ collapsedSections NOTIFY collapsedSectionsChanged)
     Q_PROPERTY(QString density READ density WRITE setDensity NOTIFY densityChanged)
     Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY glassChanged)
     Q_PROPERTY(QString glassLevel READ glassLevel WRITE setGlassLevel NOTIFY glassLevelChanged)
@@ -72,6 +74,10 @@ public:
 
     [[nodiscard]] QString density() const { return m_density; }
     void setDensity(const QString &density);
+    [[nodiscard]] QString activeStyle() const { return m_activeStyle; }
+    void setActiveStyle(const QString &style);
+    [[nodiscard]] QStringList collapsedSections() const { return m_collapsedSections; }
+    void toggleSection(const QString &key);
     [[nodiscard]] bool glass() const { return m_glass; }
     void setGlass(bool enabled);
     [[nodiscard]] QString glassLevel() const { return m_glassLevel; }
@@ -160,6 +166,8 @@ signals:
     void fontFamilyChanged();
     void iconSizeChanged();
     void densityChanged();
+    void activeStyleChanged();
+    void collapsedSectionsChanged();
     void glassChanged();
     void glassLevelChanged();
     void gridStyleChanged();
@@ -198,6 +206,8 @@ private:
     int m_fontSize = 13;
     QString m_fontFamily;
     QString m_iconSize = QStringLiteral("normal");
+    QString m_activeStyle = QStringLiteral("elegant");
+    QStringList m_collapsedSections;
     QString m_density = QStringLiteral("normal");
     bool m_glass = false;
     QString m_glassLevel = QStringLiteral("medium");

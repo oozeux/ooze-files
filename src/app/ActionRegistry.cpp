@@ -130,6 +130,10 @@ QVector<ActionDefinition> buildDefinitions()
         {QStringLiteral("view.settings"), QCoreApplication::translate("ActionRegistry", "Configuración…"), QStringLiteral("Ctrl+,"),
          QCoreApplication::translate("ActionRegistry", "Aplicación"), QCoreApplication::translate("ActionRegistry", "ajustes preferencias opciones"), {}, {}, {}, true},
 
+        {QStringLiteral("tools.addPlace"), QCoreApplication::translate("ActionRegistry", "Añadir esta carpeta a Lugares"), {},
+         QCoreApplication::translate("ActionRegistry", "Herramientas"), QCoreApplication::translate("ActionRegistry", "marcador barra lateral"), {}, {},
+         [](ApplicationController &controller) { controller.addCurrentFolderToPlaces(); }, false},
+
         {QStringLiteral("tools.themes"), QCoreApplication::translate("ActionRegistry", "Abrir la carpeta de paletas"), {},
          QCoreApplication::translate("ActionRegistry", "Aplicación"), QCoreApplication::translate("ActionRegistry", "temas colores carpeta"), {}, {},
          [](ApplicationController &controller) { controller.openThemesFolder(); }, false},
@@ -620,6 +624,7 @@ QVector<MenuNode> menuLayout()
             divider(),
             item("nav.searchRecursive", QCoreApplication::translate("ActionRegistry", "Buscar en subcarpetas…")),
             item("selection.bulkRename", QCoreApplication::translate("ActionRegistry", "Renombrar en lote…")),
+            item("tools.addPlace"),
             item("selection.copyPath"),
             item("nav.reload"),
             item("palette.open"),

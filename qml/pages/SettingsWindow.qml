@@ -25,7 +25,7 @@ Window {
         { label: qsTr("Tema"), tab: 0 }, { label: qsTr("Paleta"), tab: 0 },
         { label: qsTr("Tipografía"), tab: 0 }, { label: qsTr("Tamaño del texto"), tab: 0 },
         { label: qsTr("Cristal"), tab: 0 },
-        { label: qsTr("Vista de archivos"), tab: 1 }, { label: qsTr("Densidad"), tab: 1 },
+        { label: qsTr("Vista de archivos"), tab: 1 }, { label: qsTr("Densidad"), tab: 1 }, { label: qsTr("Estilo de selección"), tab: 1 },
         { label: qsTr("Estilo de cuadrícula"), tab: 1 }, { label: qsTr("Tamaño de iconos"), tab: 1 },
         { label: qsTr("Miniaturas"), tab: 1 }, { label: qsTr("Panel de información"), tab: 1 },
         { label: qsTr("Idioma"), tab: 2 }, { label: qsTr("Mostrar ocultos"), tab: 2 },
@@ -1062,6 +1062,16 @@ Window {
                             { label: qsTr("Automático"), value: "auto" },
                             { label: qsTr("Cuadrícula"), value: "grid" },
                             { label: qsTr("Lista"), value: "list" }
+                        ]
+                    }
+
+                    ChoiceRow {
+                        label: qsTr("Estilo de selección")
+                        group: "activeStyle"
+                        options: [
+                            { label: qsTr("Elegante"), value: "elegant" },
+                            { label: qsTr("Plano"), value: "flat" },
+                            { label: qsTr("Degradado"), value: "gradient" }
                         ]
                     }
 

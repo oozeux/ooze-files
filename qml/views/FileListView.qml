@@ -271,10 +271,12 @@ Item {
                 radius: Math.min(height / 2, Theme.radiusCard - 2)
                 border.width: rowItem.selected || rowItem.clipMark === 1 ? 1 : 0
                 border.color: rowItem.clipMark === 1 ? Theme.accent : Theme.accentRing
-                gradient: (rowItem.selected && !(rowDrop.containsDrag && rowItem.isDir)) ? rowGradient : null
+                antialiasing: true
+                gradient: (rowItem.selected && App.activeStyle === "gradient" && !(rowDrop.containsDrag && rowItem.isDir)) ? rowGradient : null
 
                 color: (rowDrop.containsDrag && rowItem.isDir)
                     ? Theme.selectionBg
+                    : rowItem.selected && App.activeStyle !== "gradient" ? Theme.accentFillTop
                     : (list.currentIndex === rowItem.index && !rowItem.selected
                         ? Theme.surfaceActive
                         : (rowHover.hovered ? Theme.controlFill : "transparent"))

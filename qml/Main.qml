@@ -394,10 +394,10 @@ Window {
             App.removePlace(target.url)
             break
         case "placeUp":
-            App.movePlaceBy(target.id, -1)
+            sidebar.shift(target, -1)
             break
         case "placeDown":
-            App.movePlaceBy(target.id, 1)
+            sidebar.shift(target, 1)
             break
         case "networkOpen":
             App.openNetwork(target.url)
@@ -429,8 +429,8 @@ Window {
     function showPlaceMenu(kind, target, x, y) {
         var items = []
         if (kind === "place") {
-            items.push({ id: "placeUp", label: qsTr("Subir"), enabled: App.canMovePlace(target.id, -1) },
-                       { id: "placeDown", label: qsTr("Bajar"), enabled: App.canMovePlace(target.id, 1) })
+            items.push({ id: "placeUp", label: qsTr("Subir"), enabled: sidebar.canShift(target, -1) },
+                       { id: "placeDown", label: qsTr("Bajar"), enabled: sidebar.canShift(target, 1) })
             if (target.custom === true)
                 items.push({ id: "removePlace", label: qsTr("Quitar de Lugares") })
         } else if (kind === "network") {

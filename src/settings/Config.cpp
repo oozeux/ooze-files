@@ -23,6 +23,8 @@ const QStringList kThemeModes = {QStringLiteral("system"), QStringLiteral("light
                                  QStringLiteral("dark")};
 const QStringList kLanguages = {QStringLiteral("system"), QStringLiteral("es"),
                                 QStringLiteral("en")};
+const QStringList kActiveStyles = {QStringLiteral("elegant"), QStringLiteral("flat"),
+                                   QStringLiteral("gradient")};
 const QStringList kDensities = {QStringLiteral("compact"), QStringLiteral("normal"),
                                 QStringLiteral("comfortable")};
 const QStringList kIconSizes = {QStringLiteral("small"), QStringLiteral("normal"),
@@ -137,6 +139,8 @@ bool Config::save()
     ui.insert(QStringLiteral("infoPanel"), m_infoPanel);
     ui.insert(QStringLiteral("lightweight"), m_lightweight);
     ui.insert(QStringLiteral("density"), m_density);
+    ui.insert(QStringLiteral("activeStyle"), m_activeStyle);
+    ui.insert(QStringLiteral("collapsedSections"), m_collapsedSections);
     ui.insert(QStringLiteral("glass"), m_glass);
     ui.insert(QStringLiteral("glassLevel"), m_glassLevel);
     ui.insert(QStringLiteral("gridStyle"), m_gridStyle);
@@ -243,6 +247,11 @@ void Config::applyJson(const QVariantMap &map)
 
     if (ui.contains(QStringLiteral("thumbnails")))
         m_thumbnails = ui.value(QStringLiteral("thumbnails")).toBool();
+
+    const QString activeStyle = ui.value(QStringLiteral("activeStyle")).toString();
+    if (kActiveStyles.contains(activeStyle))
+        m_activeStyle = activeStyle;
+    m_collapsedSections = ui.value(QStringLiteral("collapsedSections")).toStringList();
 
     const QString density = ui.value(QStringLiteral("density")).toString();
     if (kDensities.contains(density))
@@ -472,6 +481,23 @@ void Config::setIconSize(const QString &size)
         return;
     m_iconSize = size;
     emit iconSizeChanged();
+    scheduleSave();
+}
+
+void Config::setActiveStyle(const QString &style)
+{
+    if (!kActiveStyles.contains(style) || m_activeStyle == style)
+        return;
+    m_activeStyle = style;
+    emit activeStyleChanged();
+    scheduleSave();
+}
+
+void Config::toggleSection(const QString &key)
+{
+    if (!m_collapsedSections.removeOne(key))
+        m_collapsedSections.append(key);
+    emit collapsedSectionsChanged();
     scheduleSave();
 }
 
