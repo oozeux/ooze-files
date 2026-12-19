@@ -21,6 +21,11 @@
 - Ruta larga: se muestran tantas migas como caben (siempre la actual) y las anteriores se agrupan en un «…» clicable,
   sin dejar hueco a la izquierda. Antes se fijaba a cuatro migas y el resto desaparecía.
 
+### Documentación
+
+- El README pasa de 329 a 80 líneas: contenido, instalación y enlaces. Características, atajos, uso, compilación y
+  pruebas, estructura y hoja de ruta tienen documento propio en `docs/`, con un índice en `docs/README.md`.
+
 ### Modo Cristal
 
 - La intensidad (Sutil/Media/Intensa) se sustituye por un deslizador y un campo de porcentaje (30–100 %):
