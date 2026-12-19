@@ -38,9 +38,12 @@ Item {
             delegate: Item {
                 id: segment
 
+                required property int index
                 required property var modelData
 
                 readonly property bool selected: modelData.value === root.current
+                readonly property bool first: index === 0
+                readonly property bool last: index === root.options.length - 1
 
                 width: root.segmentHeight + 10
                 height: root.segmentHeight
@@ -52,13 +55,14 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: height / 2
-                    visible: !segment.selected && segmentHover.hovered
+                    visible: !segment.selected && segmentMouse.containsMouse
                     color: Theme.controlFillHover
                 }
 
                 AccentFill {
                     anchors.fill: parent
                     radius: height / 2
+                    capsule: true
                     visible: segment.selected
                 }
 
@@ -70,12 +74,15 @@ Item {
                     tintStrength: segment.selected ? 75 : 0
                 }
 
-                HoverHandler {
-                    id: segmentHover
-                }
-
                 MouseArea {
+                    id: segmentMouse
+
                     anchors.fill: parent
+                    anchors.topMargin: -root.inset
+                    anchors.bottomMargin: -root.inset
+                    anchors.leftMargin: segment.first ? -root.inset : -1
+                    anchors.rightMargin: segment.last ? -root.inset : -1
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.chosen(segment.modelData.value)
                 }

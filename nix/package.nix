@@ -13,7 +13,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "ooze-files";
-  version = "0.1.54";
+  version = "0.1.55";
 
   src = lib.cleanSourceWith {
     src = ../.;

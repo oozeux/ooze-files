@@ -149,10 +149,66 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
 
+        Rectangle {
+            id: trashBar
+
+            readonly property bool shown: !!root.pane && root.pane.inTrash
+
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: shown ? Theme.rowHeight + Theme.pad : 0
+            visible: shown
+            color: "transparent"
+
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: Theme.pad
+                anchors.rightMargin: Theme.pad
+                height: 1
+                color: Theme.hairline
+            }
+
+            Text {
+                anchors.left: parent.left
+                anchors.leftMargin: Theme.pad + 6
+                anchors.right: emptyButton.left
+                anchors.rightMargin: Theme.pad
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Papelera")
+                color: Theme.fgMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize
+                elide: Text.ElideRight
+            }
+
+            PillButton {
+                id: emptyButton
+
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.pad + 6
+                anchors.verticalCenter: parent.verticalCenter
+                height: Theme.rowHeight
+                icon: "user-trash"
+                text: qsTr("Vaciar papelera")
+                danger: true
+                enabled: !!root.pane && root.pane.itemCount > 0
+                onClicked: {
+                    App.focusPane(root.paneIndex)
+                    App.emptyTrash()
+                }
+            }
+        }
+
         FileGridView {
             id: gridView
 
-            anchors.fill: parent
+            anchors.top: trashBar.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
             pane: root.pane
             paneIndex: root.paneIndex
             visible: App.viewMode !== "list"
@@ -175,7 +231,10 @@ Item {
         FileListView {
             id: listView
 
-            anchors.fill: parent
+            anchors.top: trashBar.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
             pane: root.pane
             paneIndex: root.paneIndex
             visible: App.viewMode === "list"
@@ -196,7 +255,9 @@ Item {
         }
 
         Text {
-            anchors.centerIn: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: trashBar.height / 2
             visible: !!root.pane && !root.pane.loading && root.pane.itemCount === 0
             text: root.pane && root.pane.filterText.length > 0
                 ? qsTr("Sin coincidencias")

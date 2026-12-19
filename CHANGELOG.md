@@ -1,5 +1,31 @@
 # Novedades por versión
 
+## 0.1.55
+
+### Papelera y menús
+
+- Botón «Vaciar papelera» en la vista de Papelera y menú contextual en la barra lateral (Abrir, Abrir en pestaña nueva,
+  Abrir como ventana, Restaurar todo, Vaciar la papelera). El menú contextual de la barra lateral funciona ahora en
+  todos los lugares y dispositivos.
+- «Abrir como ventana» (y «Abrir en pestaña nueva») en el menú de lugares, dispositivos y carpetas.
+- Los rótulos de la fila rápida («Renombrar», «Eliminar») ya no se solapan en español.
+- Las filas con selector del menú principal (Densidad, Ordenar por…) se apilan cuando no caben, en lugar de cortar el
+  rótulo.
+- El atajo `Ctrl+,` abre Configuración (la secuencia estaba mal escrita y nunca se activaba).
+- Las migas de la ruta actual ya no capturan el clic: pulsar en cualquier punto de la barra edita la ruta. Los
+  segmentos del selector de vista ocupan todo el control.
+
+- Los elementos activos dentro de cápsulas (ruta actual, selector de vista, opciones segmentadas de los menús) conservan
+  el redondeo completo y quedan concéntricos con su contenedor; antes el estilo los limitaba a 10 px.
+
+- Ruta larga: se muestran tantas migas como caben (siempre la actual) y las anteriores se agrupan en un «…» clicable,
+  sin dejar hueco a la izquierda. Antes se fijaba a cuatro migas y el resto desaparecía.
+
+### Modo Cristal
+
+- La intensidad (Sutil/Media/Intensa) se sustituye por un deslizador y un campo de porcentaje (30–100 %):
+  `ui.glassOpacity`. `ui.glassLevel` se convierte al leer. Ver [docs/configuration.md](docs/configuration.md).
+
 ## 0.1.54
 
 ### Ubicaciones de red (módulo opcional)

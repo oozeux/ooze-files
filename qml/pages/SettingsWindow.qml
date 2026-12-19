@@ -394,6 +394,186 @@ Window {
         }
     }
 
+    component PercentSliderOption: Item {
+        id: slider
+
+        property string label: ""
+        property string group: ""
+        property int from: 0
+        property int to: 100
+
+        readonly property int current: App[slider.group]
+        readonly property real ratio: (slider.current - slider.from) / Math.max(1, slider.to - slider.from)
+
+        function commit(value) {
+            App[slider.group] = Math.max(slider.from, Math.min(slider.to, Math.round(value)))
+        }
+
+        width: parent.width
+        height: Math.max(Theme.rowHeight, 34)
+
+        Text {
+            anchors.left: parent.left
+            anchors.right: sliderControls.left
+            anchors.rightMargin: Theme.pad
+            anchors.verticalCenter: parent.verticalCenter
+            text: slider.label
+            color: Theme.fg
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+            elide: Text.ElideRight
+        }
+
+        Row {
+            id: sliderControls
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 12
+
+            Item {
+                id: track
+
+                width: 180
+                height: 24
+                anchors.verticalCenter: parent.verticalCenter
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Slider
+                Accessible.name: slider.label
+
+                Keys.onLeftPressed: slider.commit(slider.current - 1)
+                Keys.onRightPressed: slider.commit(slider.current + 1)
+                Keys.onDownPressed: slider.commit(slider.current - 1)
+                Keys.onUpPressed: slider.commit(slider.current + 1)
+
+                Rectangle {
+                    id: rail
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    height: 6
+                    radius: 3
+                    color: Theme.controlFillHover
+
+                    Rectangle {
+                        width: Math.max(handle.width / 2, slider.ratio * (rail.width - handle.width) + handle.width / 2)
+                        height: parent.height
+                        radius: parent.radius
+                        color: Theme.accent
+                    }
+                }
+
+                Rectangle {
+                    id: handle
+
+                    width: 16
+                    height: 16
+                    radius: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: slider.ratio * (track.width - width)
+                    color: Theme.textOnAccent
+                    border.width: 2
+                    border.color: Theme.accent
+                    scale: dragArea.pressed || trackHover.hovered ? 1.12 : 1
+                    Behavior on scale { NumberAnimation { duration: 90 } }
+                }
+
+                HoverHandler {
+                    id: trackHover
+                }
+
+                MouseArea {
+                    id: dragArea
+
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    preventStealing: true
+
+                    function setFrom(mouseX) {
+                        var usable = Math.max(1, track.width - handle.width)
+                        var r = Math.max(0, Math.min(1, (mouseX - handle.width / 2) / usable))
+                        slider.commit(slider.from + r * (slider.to - slider.from))
+                    }
+
+                    onPressed: function (mouse) {
+                        track.forceActiveFocus()
+                        setFrom(mouse.x)
+                    }
+                    onPositionChanged: function (mouse) {
+                        if (pressed)
+                            setFrom(mouse.x)
+                    }
+                }
+            }
+
+            Rectangle {
+                width: 64
+                height: Theme.rowHeight - 8
+                anchors.verticalCenter: parent.verticalCenter
+                radius: height / 2
+                color: Theme.controlFill
+                border.width: 1
+                border.color: percentInput.activeFocus ? Theme.accent : Theme.hairline
+
+                TextInput {
+                    id: percentInput
+
+                    anchors.left: parent.left
+                    anchors.right: percentSign.left
+                    anchors.rightMargin: 2
+                    anchors.leftMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    horizontalAlignment: TextInput.AlignRight
+                    color: Theme.fg
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.textOnAccent
+                    selectByMouse: true
+                    inputMethodHints: Qt.ImhDigitsOnly
+                    validator: IntValidator { bottom: 0; top: 999 }
+                    text: String(slider.current)
+                    Accessible.name: slider.label
+
+                    function apply() {
+                        var value = parseInt(text)
+                        if (!isNaN(value))
+                            slider.commit(value)
+                        text = String(slider.current)
+                    }
+
+                    onAccepted: {
+                        apply()
+                        track.forceActiveFocus()
+                    }
+                    onActiveFocusChanged: {
+                        if (!activeFocus)
+                            apply()
+                    }
+                    Connections {
+                        target: slider
+                        function onCurrentChanged() {
+                            if (!percentInput.activeFocus)
+                                percentInput.text = String(slider.current)
+                        }
+                    }
+                }
+
+                Text {
+                    id: percentSign
+
+                    anchors.right: parent.right
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "%"
+                    color: Theme.fgMuted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize
+                }
+            }
+        }
+    }
+
     component ChoiceOption: Item {
         id: option
 
@@ -1023,15 +1203,12 @@ Window {
                         group: "glass"
                     }
 
-                    ChoiceRow {
+                    PercentSliderOption {
                         visible: App.glass
-                        label: qsTr("Intensidad")
-                        group: "glassLevel"
-                        options: [
-                            { label: qsTr("Sutil"), value: "subtle" },
-                            { label: qsTr("Media"), value: "medium" },
-                            { label: qsTr("Intensa"), value: "strong" }
-                        ]
+                        label: qsTr("Opacidad del fondo")
+                        group: "glassOpacity"
+                        from: 30
+                        to: 100
                     }
 
                     Hint {

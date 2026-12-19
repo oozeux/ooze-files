@@ -20,7 +20,7 @@ class Config : public QObject
     Q_PROPERTY(QStringList collapsedSections READ collapsedSections NOTIFY collapsedSectionsChanged)
     Q_PROPERTY(QString density READ density WRITE setDensity NOTIFY densityChanged)
     Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY glassChanged)
-    Q_PROPERTY(QString glassLevel READ glassLevel WRITE setGlassLevel NOTIFY glassLevelChanged)
+    Q_PROPERTY(int glassOpacity READ glassOpacity WRITE setGlassOpacity NOTIFY glassOpacityChanged)
     Q_PROPERTY(QString gridStyle READ gridStyle WRITE setGridStyle NOTIFY gridStyleChanged)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
     Q_PROPERTY(QString viewMode READ viewMode WRITE setViewMode NOTIFY viewModeChanged)
@@ -80,8 +80,10 @@ public:
     void toggleSection(const QString &key);
     [[nodiscard]] bool glass() const { return m_glass; }
     void setGlass(bool enabled);
-    [[nodiscard]] QString glassLevel() const { return m_glassLevel; }
-    void setGlassLevel(const QString &level);
+    static constexpr int kMinGlassOpacity = 30;
+    static constexpr int kMaxGlassOpacity = 100;
+    [[nodiscard]] int glassOpacity() const { return m_glassOpacity; }
+    void setGlassOpacity(int percent);
     [[nodiscard]] QString gridStyle() const { return m_gridStyle; }
     void setGridStyle(const QString &style);
     [[nodiscard]] QString language() const { return m_language; }
@@ -169,7 +171,7 @@ signals:
     void activeStyleChanged();
     void collapsedSectionsChanged();
     void glassChanged();
-    void glassLevelChanged();
+    void glassOpacityChanged();
     void gridStyleChanged();
     void languageChanged();
     void viewModeChanged();
@@ -210,7 +212,7 @@ private:
     QStringList m_collapsedSections;
     QString m_density = QStringLiteral("normal");
     bool m_glass = false;
-    QString m_glassLevel = QStringLiteral("medium");
+    int m_glassOpacity = 78;
     QString m_gridStyle = QStringLiteral("cards");
     QString m_language = QStringLiteral("system");
     QString m_viewMode = QStringLiteral("auto");

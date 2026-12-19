@@ -136,7 +136,7 @@ Las medidas salen de `Theme.cards`, `cardPreviewHeight`, `gridCellWidth`,
 conteo de elementos se pide a todas las carpetas visibles (con el mismo retardo de
 140 ms) porque la línea de datos siempre se muestra.
 
-## Estilo cristal (`ui.glass`, `ui.glassLevel`)
+## Estilo cristal (`ui.glass`, `ui.glassOpacity`)
 
 Ajustes → Apariencia → Cristal. El efecto tiene tres piezas:
 
@@ -146,8 +146,9 @@ Ajustes → Apariencia → Cristal. El efecto tiene tres piezas:
 - **Colores con transparencia**: `Theme.bg`, `Theme.surface` y `Theme.surfaceAlt`
   aplican `glassAlpha` a la paleta activa. Menús y diálogos usan `Theme.popup`, con
   `popupAlpha`, más opaco que el fondo para que el texto se lea bien.
-- **Intensidad**: `subtle`, `medium` y `strong` fijan esas opacidades (tabla en
-  [configuration.md](configuration.md)).
+- **Opacidad**: `glassOpacity` (30–100 %) fija `glassAlpha`; `popupAlpha` es ese
+  valor más 0,12, con tope en 1 (detalles en [configuration.md](configuration.md)).
+  En Ajustes se cambia con un deslizador o un campo de porcentaje.
 
 El desenfoque de lo que hay detrás no lo hace Ooze Files: lo aplica el compositor.
 En Hyprland hace falta `decoration:blur` activo y, si se quiere solo para esta

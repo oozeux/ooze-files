@@ -52,8 +52,8 @@ Cada entrada de `items` es una de estas:
 |---|---|
 | `{ id, label, hint, enabled, checked, danger, icon, submenu }` | Fila en píldora; `hint` se dibuja en cápsula y `danger` usa `Theme.danger`. |
 | `{ separator: true }` | Línea fina. |
-| `{ kind: "quick", buttons: [...] }` | Botones circulares con rótulo; cierra el menú al pulsar. |
-| `{ kind: "segmented", label, options: [...] }` | Cápsula con opciones; la marcada (`checked`) lleva `AccentFill`. No cierra el menú. |
+| `{ kind: "quick", buttons: [...] }` | Botones circulares con rótulo, que se reduce o se recorta para no solaparse; cierra el menú al pulsar. |
+| `{ kind: "segmented", label, options: [...] }` | Cápsula con opciones; la marcada (`checked`) lleva `AccentFill`. No cierra el menú. Si el rótulo y la cápsula no caben en una línea, la fila se apila (rótulo arriba, cápsula debajo). |
 | `{ ..., toggle: true }` | Fila con interruptor según `checked`. No cierra el menú. |
 
 El icono sale de `icon` o del mapa `actionIcons` por `id`; `optionIcons` da icono a opciones segmentadas.
@@ -109,7 +109,7 @@ Señales: `triggered(index)`, `triggeredItem(item)` y `closed()`.
 |---|---|
 | `mainMenu` | `id` de acción, vía `triggeredItem`; la estructura sale de `ActionRegistry` (`menuLayout()`). |
 | `contextMenu` | Campo `id` propio de cada entrada (`handleMenuItem`), `appId` para «Abrir con» y `format` para «Comprimir». Se construye como binding, así `enabled` sigue al estado de `App`. |
-| `placeMenu` | Menú de la barra lateral: «Quitar de Lugares» para carpetas propias; «Montar y abrir», «Abrir», «Desmontar» y «Expulsar» para dispositivos (`handlePlaceMenu`). |
+| `placeMenu` | Menú de la barra lateral, disponible en todos los lugares. Lugares: «Abrir», «Abrir en pestaña nueva», «Abrir como ventana»; en Papelera además «Restaurar todo» y «Vaciar la papelera»; en Lugares y Mis Lugares, «Subir», «Bajar» y «Quitar de Lugares» (propios). Dispositivos montados: «Abrir», «Abrir en pestaña nueva», «Abrir como ventana», «Desmontar» y «Expulsar»; sin montar, «Montar y abrir» (`handlePlaceMenu`). |
 | `tabMenu` | Menú contextual de una pestaña: nueva, duplicar, cerrar, cerrar las demás, cerrar las de la derecha, reabrir y copiar ruta (`handleTabMenu`). Guarda el índice en `tabMenuIndex`. |
 | `sortMenu`, `dropMenu` | Índice (`triggered`), sin submenús. |
 
@@ -138,7 +138,7 @@ con foco.
 Orden de las entradas (las marcadas con * solo aparecen si procede):
 
 1. Fila rápida: Cortar, Copiar, Pegar, Renombrar, Eliminar (en color de peligro)
-2. Abrir, Ejecutar *, Ejecutar en terminal *, Marcar como ejecutable *, Abrir con ▸ *, Abrir en terminal *, Vista previa
+2. Abrir, Ejecutar *, Ejecutar en terminal *, Marcar como ejecutable *, Abrir con ▸ *, Abrir en pestaña nueva *, Abrir como ventana *, Abrir en terminal *, Vista previa
 3. Mostrar carpeta contenedora *, Comprimir ▸ *, Extraer aquí *, Copiar ruta
 4. Más ▸: Renombrar en lote, Nueva carpeta, Nuevo archivo, Añadir a Lugares *, Eliminar permanentemente
 5. Propiedades
@@ -161,8 +161,8 @@ El submenú muestra como máximo cinco aplicaciones recomendadas para el tipo
 `OpenWithDialog`. El resto de aplicaciones del sistema ya no se vuelca en el
 menú: solo se consulta al abrir el diálogo.
 «Comprimir» lista únicamente los formatos cuya herramienta está instalada.
-«Extraer aquí» aparece con un único archivo comprimido, y «Añadir a Lugares»
-con una única carpeta. El menú del fondo ofrece «Añadir esta carpeta a
+«Extraer aquí» aparece con un único archivo comprimido; «Añadir a Lugares»,
+«Abrir en pestaña nueva» y «Abrir como ventana» con una única carpeta. El menú del fondo ofrece «Añadir esta carpeta a
 Lugares» y «Propiedades» de la carpeta actual.
 
 ## Menú contextual de una pestaña

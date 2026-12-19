@@ -29,8 +29,6 @@ const QStringList kDensities = {QStringLiteral("compact"), QStringLiteral("norma
                                 QStringLiteral("comfortable")};
 const QStringList kIconSizes = {QStringLiteral("small"), QStringLiteral("normal"),
                                 QStringLiteral("large"), QStringLiteral("huge")};
-const QStringList kGlassLevels = {QStringLiteral("subtle"), QStringLiteral("medium"),
-                                  QStringLiteral("strong")};
 const QStringList kGridStyles = {QStringLiteral("cards"), QStringLiteral("classic")};
 const QStringList kViewModes = {QStringLiteral("auto"), QStringLiteral("grid"),
                                 QStringLiteral("list")};
@@ -142,7 +140,7 @@ bool Config::save()
     ui.insert(QStringLiteral("activeStyle"), m_activeStyle);
     ui.insert(QStringLiteral("collapsedSections"), m_collapsedSections);
     ui.insert(QStringLiteral("glass"), m_glass);
-    ui.insert(QStringLiteral("glassLevel"), m_glassLevel);
+    ui.insert(QStringLiteral("glassOpacity"), m_glassOpacity);
     ui.insert(QStringLiteral("gridStyle"), m_gridStyle);
     ui.insert(QStringLiteral("language"), m_language);
     ui.insert(QStringLiteral("viewMode"), m_viewMode);
@@ -260,9 +258,17 @@ void Config::applyJson(const QVariantMap &map)
     if (ui.contains(QStringLiteral("glass")))
         m_glass = ui.value(QStringLiteral("glass")).toBool();
 
-    const QString glassLevel = ui.value(QStringLiteral("glassLevel")).toString();
-    if (kGlassLevels.contains(glassLevel))
-        m_glassLevel = glassLevel;
+    bool glassOpacityOk = false;
+    const int glassOpacity = ui.value(QStringLiteral("glassOpacity")).toInt(&glassOpacityOk);
+    if (glassOpacityOk) {
+        m_glassOpacity = qBound(kMinGlassOpacity, glassOpacity, kMaxGlassOpacity);
+    } else {
+        const QString legacyLevel = ui.value(QStringLiteral("glassLevel")).toString();
+        if (legacyLevel == QLatin1String("subtle"))
+            m_glassOpacity = 92;
+        else if (legacyLevel == QLatin1String("strong"))
+            m_glassOpacity = 62;
+    }
 
     const QString gridStyle = ui.value(QStringLiteral("gridStyle")).toString();
     if (kGridStyles.contains(gridStyle))
@@ -519,12 +525,13 @@ void Config::setGlass(bool enabled)
     scheduleSave();
 }
 
-void Config::setGlassLevel(const QString &level)
+void Config::setGlassOpacity(int percent)
 {
-    if (!kGlassLevels.contains(level) || m_glassLevel == level)
+    const int clamped = qBound(kMinGlassOpacity, percent, kMaxGlassOpacity);
+    if (m_glassOpacity == clamped)
         return;
-    m_glassLevel = level;
-    emit glassLevelChanged();
+    m_glassOpacity = clamped;
+    emit glassOpacityChanged();
     scheduleSave();
 }
 

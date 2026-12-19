@@ -309,8 +309,8 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
             this, &ApplicationController::densityChanged);
     connect(m_config, &Config::glassChanged,
             this, &ApplicationController::glassChanged);
-    connect(m_config, &Config::glassLevelChanged,
-            this, &ApplicationController::glassLevelChanged);
+    connect(m_config, &Config::glassOpacityChanged,
+            this, &ApplicationController::glassOpacityChanged);
     connect(m_config, &Config::gridStyleChanged,
             this, &ApplicationController::gridStyleChanged);
     connect(m_config, &Config::languageChanged, this, [this] {
@@ -906,11 +906,18 @@ void ApplicationController::setSingleInstance(bool enabled)
 
 bool ApplicationController::openNewWindow()
 {
+    return openUrlInNewWindow(currentUrl().toString());
+}
+
+bool ApplicationController::openUrlInNewWindow(const QString &target)
+{
     QStringList arguments{QStringLiteral("--new-window")};
 
-    const QUrl url = currentUrl();
+    const QUrl url(target);
     if (url.isLocalFile())
         arguments << QStringLiteral("--") << url.toLocalFile();
+    else if (url.isValid() && !url.scheme().isEmpty())
+        arguments << QStringLiteral("--") << url.toString();
 
     if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) {
         setStatus(tr("No se pudo abrir una ventana nueva"));
@@ -1093,10 +1100,29 @@ void ApplicationController::requestTrashDeletion()
                                QCoreApplication::translate("Ooze", "Eliminar"));
 }
 
+bool ApplicationController::trashHasItems() const
+{
+    return TrashService::hasItems();
+}
+
+void ApplicationController::restoreAllTrash()
+{
+    QVector<QUrl> urls;
+    for (const TrashItem &item : TrashService::allItems())
+        urls.append(TrashService::virtualUrlForPath(item.path));
+    if (urls.isEmpty())
+        return;
+
+    m_operations->restoreTrashItems(urls);
+    setStatus(QCoreApplication::translate("Ooze", "Restaurando…"));
+}
+
 void ApplicationController::emptyTrash()
 {
-    if (!inTrash())
+    if (!TrashService::hasItems()) {
+        setStatus(QCoreApplication::translate("Ooze", "La papelera está vacía"));
         return;
+    }
 
     emit confirmationRequested(QStringLiteral("trashEmpty"),
                                QCoreApplication::translate("Ooze", "¿Vaciar la papelera?"),
@@ -1277,9 +1303,9 @@ bool ApplicationController::glass() const
     return m_config->glass();
 }
 
-QString ApplicationController::glassLevel() const
+int ApplicationController::glassOpacity() const
 {
-    return m_config->glassLevel();
+    return m_config->glassOpacity();
 }
 
 QString ApplicationController::gridStyle() const
@@ -1477,6 +1503,18 @@ void ApplicationController::openRowInNewTab(int row)
         return;
 
     openInNewTab(index.data(FileListModel::UrlRole).toString());
+}
+
+void ApplicationController::openRowInNewWindow(int row)
+{
+    if (!m_activeTab)
+        return;
+
+    const QModelIndex index = m_activeTab->proxy()->index(row, 0);
+    if (!index.isValid())
+        return;
+
+    openUrlInNewWindow(index.data(FileListModel::UrlRole).toString());
 }
 
 void ApplicationController::activateTab(int index)
@@ -2908,9 +2946,9 @@ void ApplicationController::setGlass(bool enabled)
     m_config->setGlass(enabled);
 }
 
-void ApplicationController::setGlassLevel(const QString &level)
+void ApplicationController::setGlassOpacity(int percent)
 {
-    m_config->setGlassLevel(level);
+    m_config->setGlassOpacity(percent);
 }
 
 void ApplicationController::setGridStyle(const QString &style)

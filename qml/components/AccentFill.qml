@@ -5,6 +5,7 @@ Item {
     id: root
 
     property real radius: 0
+    property bool capsule: false
 
     Gradient {
         id: shade
@@ -15,7 +16,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: App.activeStyle === "gradient" ? root.radius : Math.min(root.radius, 10)
+        radius: (App.activeStyle === "gradient" || root.capsule) ? root.radius : Math.min(root.radius, 10)
         antialiasing: true
         color: Theme.accentFillTop
         gradient: App.activeStyle === "gradient" ? shade : null

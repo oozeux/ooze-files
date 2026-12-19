@@ -96,7 +96,7 @@ class ApplicationController : public QObject
     Q_PROPERTY(QStringList collapsedSections READ collapsedSections NOTIFY collapsedSectionsChanged)
     Q_PROPERTY(QString density READ density WRITE setDensity NOTIFY densityChanged)
     Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY glassChanged)
-    Q_PROPERTY(QString glassLevel READ glassLevel WRITE setGlassLevel NOTIFY glassLevelChanged)
+    Q_PROPERTY(int glassOpacity READ glassOpacity WRITE setGlassOpacity NOTIFY glassOpacityChanged)
     Q_PROPERTY(QString gridStyle READ gridStyle WRITE setGridStyle NOTIFY gridStyleChanged)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
     Q_PROPERTY(QString iconSize READ iconSize WRITE setIconSize NOTIFY iconSizeChanged)
@@ -197,7 +197,7 @@ public:
     [[nodiscard]] QStringList collapsedSections() const;
     Q_INVOKABLE void toggleSection(const QString &key);
     [[nodiscard]] bool glass() const;
-    [[nodiscard]] QString glassLevel() const;
+    [[nodiscard]] int glassOpacity() const;
     [[nodiscard]] QString gridStyle() const;
     [[nodiscard]] QString language() const;
     [[nodiscard]] QString iconSize() const;
@@ -239,8 +239,10 @@ public slots:
 
     void newTab();
     Q_INVOKABLE bool openNewWindow();
+    Q_INVOKABLE bool openUrlInNewWindow(const QString &url);
     void openInNewTab(const QString &url);
     void openRowInNewTab(int row);
+    Q_INVOKABLE void openRowInNewWindow(int row);
     void activateTab(int index);
     void duplicateTab(int index);
     void closeTab(int index);
@@ -293,6 +295,8 @@ public slots:
     Q_INVOKABLE void showInFolder(int row);
     Q_INVOKABLE void restoreSelection();
     Q_INVOKABLE void emptyTrash();
+    Q_INVOKABLE void restoreAllTrash();
+    Q_INVOKABLE bool trashHasItems() const;
     Q_INVOKABLE void confirmAction(const QString &id);
     Q_INVOKABLE void trashUrls(const QList<QUrl> &urls);
     Q_INVOKABLE bool movePlaceBy(const QString &id, int delta);
@@ -353,7 +357,7 @@ public slots:
     void setActiveStyle(const QString &style);
     void setFontSizeSetting(int pixels);
     void setGlass(bool enabled);
-    void setGlassLevel(const QString &level);
+    void setGlassOpacity(int percent);
     void setGridStyle(const QString &style);
     void setLanguage(const QString &language);
     void setIconSize(const QString &size);
@@ -412,7 +416,7 @@ signals:
     void activeStyleChanged();
     void collapsedSectionsChanged();
     void glassChanged();
-    void glassLevelChanged();
+    void glassOpacityChanged();
     void gridStyleChanged();
     void languageChanged();
     void iconSizeChanged();

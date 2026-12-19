@@ -84,7 +84,7 @@ Píldora de `controlSize` de alto. Con foco muestra borde de acento y un halo
 HeaderBar
 ├── IconButton ×3        atrás, adelante, subir (circulares con relleno)
 ├── pathCapsule          migas o campo de ruta; se rellena al pasar el puntero o al editar
-│   ├── crumbRow         una píldora por miga; la última usa AccentFill
+│   ├── crumbRow         «…» si hay migas ocultas y una píldora por miga visible; la última usa AccentFill
 │   └── pathInput        edición de ruta (clic en el espacio libre)
 ├── SearchField          filtro de la carpeta
 ├── SegmentedToggle      cuadrícula / lista
@@ -92,7 +92,7 @@ HeaderBar
 └── IconButton           menú (circular, sin relleno)
 ```
 
-Lógica sin cambios: truncado de migas a cuatro, edición de ruta, sincronización del
+Las migas que no caben se sustituyen por un «…» clicable (lleva a la carpeta anterior a la primera visible), edición de ruta, sincronización del
 filtro y las señales `sortRequested`, `menuRequested` y `focusContentRequested`.
 
 ## Barra lateral (`Sidebar.qml`)

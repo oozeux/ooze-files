@@ -798,10 +798,8 @@ Rectangle {
                         return
 
                     if (mouse.button === Qt.RightButton) {
-                        if (placeRow.reorderable) {
-                            var scene = mapToItem(null, mouse.x, mouse.y)
-                            sidebar.contextRequested("place", placeRow.modelData, scene.x, scene.y)
-                        }
+                        var scene = mapToItem(null, mouse.x, mouse.y)
+                        sidebar.contextRequested("place", placeRow.modelData, scene.x, scene.y)
                         return
                     }
 

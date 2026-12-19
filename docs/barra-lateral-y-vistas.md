@@ -3,6 +3,7 @@
 ## Barra lateral
 - Secciones colapsables: Lugares, Mis Lugares, Sistema (incluye Recientes), Dispositivos y Red.
 - Mis Lugares: arrastra carpetas sobre su título para añadirlas.
+- Todas las filas tienen menú contextual (ver [menus.md](menus.md)).
 - El reordenamiento se limita a cada sección.
 
 ## Estilo de selección

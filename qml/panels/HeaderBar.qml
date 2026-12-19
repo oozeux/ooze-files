@@ -8,15 +8,7 @@ Rectangle {
     id: header
 
     property bool pathEditing: false
-    property var crumbs: {
-        var all = App.breadcrumb
-        if (all.length <= 4)
-            return all
-        var out = [all[0], { name: "…", url: "" }]
-        for (var i = all.length - 3; i < all.length; ++i)
-            out.push(all[i])
-        return out
-    }
+    property var crumbs: App.breadcrumb
 
     signal sortRequested()
     signal menuRequested()
@@ -101,6 +93,39 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
             clip: true
 
+            readonly property real ellipsisWidth: 28
+            property int firstShown: 0
+            property var crumbWidths: []
+
+            function setWidth(index, value) {
+                if (crumbWidths[index] === value)
+                    return
+                var next = crumbWidths.slice()
+                next[index] = value
+                crumbWidths = next
+                recompute()
+            }
+
+            function recompute() {
+                var count = crumbRepeater.count
+                var avail = pathCapsule.width - 12
+                var total = 0
+                var first = count - 1
+                for (var i = count - 1; i >= 0; i--) {
+                    var itemWidth = crumbWidths[i]
+                    if (itemWidth === undefined)
+                        break
+                    var need = total + itemWidth + (i > 0 ? pathCapsule.ellipsisWidth : 0)
+                    if (i < count - 1 && need > avail)
+                        break
+                    total += itemWidth
+                    first = i
+                }
+                pathCapsule.firstShown = Math.max(0, first)
+            }
+
+            onWidthChanged: recompute()
+
             Rectangle {
                 anchors.fill: parent
                 radius: height / 2
@@ -123,12 +148,47 @@ Rectangle {
                 z: 1
                 visible: !header.pathEditing
                 anchors.verticalCenter: parent.verticalCenter
-                x: Math.min(4, pathCapsule.width - crumbRow.width - 8)
+                x: 4
                 spacing: 0
+
+                Item {
+                    visible: pathCapsule.firstShown > 0
+                    width: visible ? pathCapsule.ellipsisWidth : 0
+                    height: Theme.controlSize - 8
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: height / 2
+                        color: ellipsisMouse.containsMouse ? Theme.controlFillHover : "transparent"
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "…"
+                        color: Theme.fgMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize
+                    }
+
+                    MouseArea {
+                        id: ellipsisMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            var hidden = header.crumbs[Math.max(0, pathCapsule.firstShown - 1)]
+                            if (hidden && hidden.url.length > 0)
+                                App.goTo(hidden.url)
+                        }
+                    }
+                }
 
                 Repeater {
                     id: crumbRepeater
                     model: header.crumbs
+                    onItemAdded: pathCapsule.recompute()
+                    onItemRemoved: pathCapsule.recompute()
 
                     delegate: Row {
                         id: crumbDelegate
@@ -136,10 +196,11 @@ Rectangle {
                         required property var modelData
 
                         readonly property bool last: index === crumbRepeater.count - 1
-                        readonly property bool clipped: crumbRow.x + x < 0 && !last
+                        onImplicitWidthChanged: pathCapsule.setWidth(index, implicitWidth)
+                        Component.onCompleted: pathCapsule.setWidth(index, implicitWidth)
 
                         spacing: 0
-                        opacity: clipped ? 0 : 1
+                        visible: index >= pathCapsule.firstShown
 
                         Item {
                             width: crumbContent.implicitWidth + 26
@@ -157,6 +218,7 @@ Rectangle {
                             AccentFill {
                                 anchors.fill: parent
                                 radius: height / 2
+                                capsule: true
                                 visible: crumbDelegate.last
                             }
 
@@ -191,9 +253,8 @@ Rectangle {
 
                             MouseArea {
                                 anchors.fill: parent
-                                cursorShape: crumbDelegate.modelData.url.length > 0
-                                    ? Qt.PointingHandCursor
-                                    : Qt.ArrowCursor
+                                enabled: !crumbDelegate.last && crumbDelegate.modelData.url.length > 0
+                                cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     if (crumbDelegate.modelData.url.length > 0)
                                         App.goTo(crumbDelegate.modelData.url)

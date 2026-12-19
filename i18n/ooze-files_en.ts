@@ -1261,6 +1261,19 @@
     </message>
 </context>
 <context>
+    <name>FilePane</name>
+    <message>
+        <location filename="../qml/panels/FilePane.qml" line="1"/>
+        <source>Papelera</source>
+        <translation>Trash</translation>
+    </message>
+    <message>
+        <location filename="../qml/panels/FilePane.qml" line="1"/>
+        <source>Vaciar papelera</source>
+        <translation>Empty trash</translation>
+    </message>
+</context>
+<context>
     <name>FileGridView</name>
     <message>
         <source>1 elemento</source>
@@ -1913,6 +1926,21 @@
         <location filename="../qml/Main.qml" line="1"/>
         <source>Quitar de Red</source>
         <translation>Remove from Network</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Abrir como ventana</source>
+        <translation>Open as window</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Restaurar todo</source>
+        <translation>Restore all</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1"/>
+        <source>Abrir en pestaña nueva</source>
+        <translation>Open in new tab</translation>
     </message>
 </context>
 <context>
@@ -3728,22 +3756,6 @@
         <translation>Translucent background and menus</translation>
     </message>
     <message>
-        <source>Intensidad</source>
-        <translation>Intensity</translation>
-    </message>
-    <message>
-        <source>Sutil</source>
-        <translation>Subtle</translation>
-    </message>
-    <message>
-        <source>Media</source>
-        <translation>Medium</translation>
-    </message>
-    <message>
-        <source>Intensa</source>
-        <translation>Strong</translation>
-    </message>
-    <message>
         <source>Hace translúcida la ventana. El desenfoque del fondo lo aplica tu compositor (por ejemplo, el blur de Hyprland).</source>
         <translation>Makes the window translucent. Background blur is applied by your compositor (for example, Hyprland blur).</translation>
     </message>
@@ -3976,6 +3988,11 @@
         <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
         <source>SMB / NFS / SFTP / WebDAV / FTP</source>
         <translation>SMB / NFS / SFTP / WebDAV / FTP</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsWindow.qml" line="1"/>
+        <source>Opacidad del fondo</source>
+        <translation>Background opacity</translation>
     </message>
 </context>
 <context>

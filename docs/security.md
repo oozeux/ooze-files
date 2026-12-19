@@ -117,17 +117,6 @@ El registro detallado (`--debug`) puede incluir rutas. No se registran contenido
 de archivos ni variables de entorno. En producción el nivel por defecto solo
 muestra avisos y errores.
 
-## Límites conocidos
-
-- No hay sandbox: la aplicación puede leer todo lo que el usuario puede leer.
-- `rename` solo es atómico dentro del mismo montaje; entre montajes se usa copia
-  más renombrado final.
-- La vista previa y las miniaturas son la superficie que interpreta contenido de
-  terceros; se ejecutan fuera del hilo principal y con límites de tamaño (ver
-  [preview.md](preview.md)).
-- El bus de sesión no autentica más allá del usuario: cualquier proceso suyo
-  puede pedir navegar. Es el mismo nivel de confianza que abrir el gestor a mano.
-
 ## Reportar problemas
 
 Los fallos de seguridad deben reportarse en privado al mantenedor antes de

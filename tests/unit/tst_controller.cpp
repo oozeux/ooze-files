@@ -270,10 +270,10 @@ void TestController::settingTogglesNotifyTheInterface()
     QVERIFY(controller.glass());
     controller.setGlass(false);
 
-    QSignalSpy glassLevel(&controller, &ApplicationController::glassLevelChanged);
-    controller.setGlassLevel(QStringLiteral("strong"));
-    QCOMPARE(glassLevel.count(), 1);
-    QCOMPARE(controller.glassLevel(), QStringLiteral("strong"));
+    QSignalSpy glassOpacity(&controller, &ApplicationController::glassOpacityChanged);
+    controller.setGlassOpacity(60);
+    QCOMPARE(glassOpacity.count(), 1);
+    QCOMPARE(controller.glassOpacity(), 60);
 
     QSignalSpy gridStyle(&controller, &ApplicationController::gridStyleChanged);
     controller.setGridStyle(QStringLiteral("classic"));

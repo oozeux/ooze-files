@@ -32,7 +32,7 @@ Estructura completa:
         "fontFamily": "",
         "density": "normal",
         "glass": false,
-        "glassLevel": "medium",
+        "glassOpacity": 78,
         "gridStyle": "cards",
         "language": "system",
         "iconSize": "normal",
@@ -157,21 +157,20 @@ Se aplica al momento, sin reiniciar. Ver [idiomas](i18n.md).
 
 Afecta a cabecera, barra lateral, barra de estado y vistas.
 
-### `ui.glass` y `ui.glassLevel`
+### `ui.glass` y `ui.glassOpacity`
 
 Estilo cristal: con `glass` en `true` el fondo de la ventana y de los paneles se
 vuelve translúcido y los menús emergentes también. Por defecto `false`.
 
-| `glassLevel` | Opacidad del fondo | Opacidad de menús |
-| --- | --- | --- |
-| `subtle` | 92 % | 100 % |
-| `medium` (por defecto) | 78 % | 90 % |
-| `strong` | 62 % | 74 % |
+`glassOpacity` es un entero de 30 a 100 (por defecto 78) con la opacidad del
+fondo en porcentaje; los menús usan ese valor más 12 puntos (máximo 100). Se
+ajusta con un deslizador o escribiendo el porcentaje en Ajustes → Apariencia →
+Cristal. Los valores fuera de rango se acotan. Si el archivo solo trae el antiguo
+`glassLevel`, se convierte: `subtle` → 92, `medium` → 78, `strong` → 62.
 
 Ooze Files solo hace translúcida la ventana; el desenfoque de lo que hay detrás lo
 aplica el compositor (en Hyprland, `decoration:blur` y una regla de ventana para
-`ooze-files`). Sin compositor con transparencia el efecto no se ve. Un valor de
-`glassLevel` desconocido vuelve a `medium`. Detalles en
+`ooze-files`). Sin compositor con transparencia el efecto no se ve. Detalles en
 [identidad-visual.md](identidad-visual.md).
 
 ### `ui.gridStyle`

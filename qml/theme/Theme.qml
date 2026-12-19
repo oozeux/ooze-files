@@ -7,12 +7,8 @@ QtObject {
     readonly property bool dark: App.effectiveDark
 
     readonly property bool glass: App.glass
-    readonly property real glassAlpha: !glass ? 1.0
-                                       : (App.glassLevel === "subtle" ? 0.92
-                                          : (App.glassLevel === "strong" ? 0.62 : 0.78))
-    readonly property real popupAlpha: !glass ? 1.0
-                                       : (App.glassLevel === "subtle" ? 1.0
-                                          : (App.glassLevel === "strong" ? 0.74 : 0.90))
+    readonly property real glassAlpha: !glass ? 1.0 : App.glassOpacity / 100
+    readonly property real popupAlpha: !glass ? 1.0 : Math.min(1.0, glassAlpha + 0.12)
 
     function withAlpha(color, alpha) {
         return Qt.rgba(color.r, color.g, color.b, alpha)

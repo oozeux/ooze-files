@@ -232,32 +232,46 @@ void TestConfig::glassAndGridStyleDefaultsAndPersist()
     Config defaults;
     QVERIFY(defaults.load());
     QCOMPARE(defaults.glass(), false);
-    QCOMPARE(defaults.glassLevel(), QStringLiteral("medium"));
+    QCOMPARE(defaults.glassOpacity(), 78);
     QCOMPARE(defaults.gridStyle(), QStringLiteral("cards"));
 
     defaults.setGlass(true);
-    defaults.setGlassLevel(QStringLiteral("strong"));
+    defaults.setGlassOpacity(55);
     defaults.setGridStyle(QStringLiteral("classic"));
-    defaults.setGlassLevel(QStringLiteral("cristal"));
+    defaults.setGlassOpacity(5);
+    QCOMPARE(defaults.glassOpacity(), Config::kMinGlassOpacity);
+    defaults.setGlassOpacity(500);
+    QCOMPARE(defaults.glassOpacity(), Config::kMaxGlassOpacity);
+    defaults.setGlassOpacity(55);
     defaults.setGridStyle(QStringLiteral("mosaico"));
-    QCOMPARE(defaults.glassLevel(), QStringLiteral("strong"));
+    QCOMPARE(defaults.glassOpacity(), 55);
     QCOMPARE(defaults.gridStyle(), QStringLiteral("classic"));
     QVERIFY(defaults.save());
 
     Config reader;
     QVERIFY(reader.load());
     QCOMPARE(reader.glass(), true);
-    QCOMPARE(reader.glassLevel(), QStringLiteral("strong"));
+    QCOMPARE(reader.glassOpacity(), 55);
     QCOMPARE(reader.gridStyle(), QStringLiteral("classic"));
 
     writeConfig(QByteArrayLiteral(
-        "{ \"ui\": { \"glass\": true, \"glassLevel\": \"x\", \"gridStyle\": \"y\" } }"));
+        "{ \"ui\": { \"glass\": true, \"glassOpacity\": \"x\", \"gridStyle\": \"y\" } }"));
 
     Config invalid;
     QVERIFY(invalid.load());
     QCOMPARE(invalid.glass(), true);
-    QCOMPARE(invalid.glassLevel(), QStringLiteral("medium"));
+    QCOMPARE(invalid.glassOpacity(), 78);
     QCOMPARE(invalid.gridStyle(), QStringLiteral("cards"));
+
+    writeConfig(QByteArrayLiteral("{ \"ui\": { \"glassLevel\": \"strong\" } }"));
+    Config legacy;
+    QVERIFY(legacy.load());
+    QCOMPARE(legacy.glassOpacity(), 62);
+
+    writeConfig(QByteArrayLiteral("{ \"ui\": { \"glassOpacity\": 1 } }"));
+    Config clamped;
+    QVERIFY(clamped.load());
+    QCOMPARE(clamped.glassOpacity(), Config::kMinGlassOpacity);
 }
 
 void TestConfig::customPlacesAreValidatedAndPersisted()

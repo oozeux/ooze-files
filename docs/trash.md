@@ -51,6 +51,10 @@ volúmenes reales.
 - Menú contextual: Abrir, Restaurar, Eliminar permanentemente, Copiar, Copiar
   ruta y Propiedades. Menú de fondo: Vaciar la papelera. También están en la paleta
   de comandos («Restaurar de la papelera», «Vaciar la papelera»).
+- Franja superior con el botón «Vaciar papelera» (`FilePane.qml`), desactivado si no hay elementos. Pide confirmación.
+- Clic derecho sobre «Papelera» en la barra lateral: Abrir, Abrir en pestaña nueva, Abrir como ventana,
+  Restaurar todo y Vaciar la papelera (`App.restoreAllTrash()`, `App.emptyTrash()`; ambos funcionan desde cualquier
+  carpeta y se desactivan con la papelera vacía).
 - Cortar, renombrar, crear, pegar, comprimir y extraer están desactivados.
 - `Supr` y `Shift+Supr` eliminan permanentemente, siempre con confirmación, igual
   que vaciar. Soltar archivos sobre «Papelera» en la barra lateral los envía a la

@@ -159,6 +159,11 @@ Window {
         if (root.openWithItems.length > 0)
             items.push({ id: "openWith", label: qsTr("Abrir con"), submenu: root.openWithItems })
 
+        if (App.selectedIsDirectory && App.selectionCount === 1) {
+            items.push({ id: "openInTab", label: qsTr("Abrir en pestaña nueva") })
+            items.push({ id: "openInWindow", label: qsTr("Abrir como ventana") })
+        }
+
         if (App.selectedIsDirectory)
             items.push({ id: "openTerminal", label: qsTr("Abrir en terminal") })
 
@@ -309,6 +314,14 @@ Window {
             if (root.contextRow >= 0)
                 App.openRow(root.contextRow)
             break
+        case "openInTab":
+            if (root.contextRow >= 0)
+                App.openRowInNewTab(root.contextRow)
+            break
+        case "openInWindow":
+            if (root.contextRow >= 0)
+                App.openRowInNewWindow(root.contextRow)
+            break
         case "openTerminal":
             if (root.contextRow >= 0)
                 App.openRowInTerminal(root.contextRow)
@@ -390,6 +403,21 @@ Window {
     function handlePlaceMenu(item) {
         var target = root.placeMenuTarget
         switch (item.id) {
+        case "placeOpen":
+            App.goTo(target.url)
+            break
+        case "placeOpenTab":
+            App.openInNewTab(root.placeTargetUrl(target))
+            break
+        case "placeOpenWindow":
+            App.openUrlInNewWindow(root.placeTargetUrl(target))
+            break
+        case "placeRestoreAll":
+            App.restoreAllTrash()
+            break
+        case "placeEmptyTrash":
+            App.emptyTrash()
+            break
         case "removePlace":
             App.removePlace(target.url)
             break
@@ -426,13 +454,48 @@ Window {
         }
     }
 
+    function placeTargetUrl(target) {
+        if (target && target.url !== undefined && String(target.url).length > 0)
+            return String(target.url)
+        if (target && target.mountUrl !== undefined && String(target.mountUrl).length > 0)
+            return String(target.mountUrl)
+        return ""
+    }
+
+    function placeUrlString(target) {
+        return target && target.url !== undefined ? String(target.url) : ""
+    }
+
+    function isTrashPlace(target) {
+        return root.placeUrlString(target).indexOf("trash:") === 0
+    }
+
     function showPlaceMenu(kind, target, x, y) {
         var items = []
+        var url = root.placeUrlString(target)
+        var openItems = [
+            { id: "placeOpenTab", label: qsTr("Abrir en pestaña nueva") },
+            { id: "placeOpenWindow", label: qsTr("Abrir como ventana") }
+        ]
+
         if (kind === "place") {
-            items.push({ id: "placeUp", label: qsTr("Subir"), enabled: sidebar.canShift(target, -1) },
-                       { id: "placeDown", label: qsTr("Bajar"), enabled: sidebar.canShift(target, 1) })
-            if (target.custom === true)
-                items.push({ id: "removePlace", label: qsTr("Quitar de Lugares") })
+            items.push({ id: "placeOpen", label: qsTr("Abrir") })
+            items = items.concat(openItems)
+
+            if (root.isTrashPlace(target)) {
+                var hasTrash = App.trashHasItems()
+                items.push({ separator: true },
+                           { id: "placeRestoreAll", label: qsTr("Restaurar todo"), enabled: hasTrash },
+                           { id: "placeEmptyTrash", label: qsTr("Vaciar la papelera"), enabled: hasTrash, danger: true })
+            }
+
+            if (target.section === "places") {
+                items.push({ separator: true },
+                           { id: "placeUp", label: qsTr("Subir"), enabled: sidebar.canShift(target, -1) },
+                           { id: "placeDown", label: qsTr("Bajar"), enabled: sidebar.canShift(target, 1) })
+                if (target.custom === true)
+                    items.push({ id: "removePlace", label: qsTr("Quitar de Lugares") })
+            }
         } else if (kind === "network") {
             items.push({ id: "networkOpen", label: target.mounted ? qsTr("Abrir") : qsTr("Conectar y abrir") })
             if (target.mounted)
@@ -443,6 +506,7 @@ Window {
                 items.push({ id: "networkForget", label: qsTr("Quitar de Red") })
         } else if (target.mounted) {
             items.push({ id: "deviceOpen", label: qsTr("Abrir") },
+                       openItems[0], openItems[1],
                        { id: "deviceUnmount", label: qsTr("Desmontar") })
             if (target.removable)
                 items.push({ id: "deviceEject", label: qsTr("Expulsar") })
@@ -1181,7 +1245,7 @@ Window {
     }
 
     Shortcut {
-        sequence: "Ctrl+Comma"
+        sequence: "Ctrl+,"
         onActivated: root.openSettings()
     }
 

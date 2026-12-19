@@ -33,7 +33,11 @@ Rectangle {
         "settings": "preferences-system", "addPlace": "bookmark-new",
         "addCurrentPlace": "bookmark-new", "tabNew": "tab-new",
         "tabDuplicate": "tab-new", "tabReopen": "edit-undo",
-        "deviceOpen": "document-open",
+        "deviceOpen": "document-open", "placeOpen": "document-open",
+        "placeOpenTab": "tab-new", "openInTab": "tab-new",
+        "placeOpenWindow": "window-new", "openInWindow": "window-new",
+        "placeRestoreAll": "edit-undo", "placeEmptyTrash": "user-trash",
+        "removePlace": "list-remove", "placeUp": "go-up", "placeDown": "go-down",
         "execute": "system-run", "executeTerminal": "utilities-terminal",
         "makeExecutable": "application-x-executable",
         "window.new": "window-new", "tab.new": "tab-new",
@@ -258,11 +262,16 @@ Rectangle {
                     readonly property bool hasSubmenu: valid
                         && modelData.submenu !== undefined && modelData.submenu.length > 0
 
+                    readonly property bool stacked: kind === "segmented"
+                        && segmentLabelMetrics.advanceWidth + segmentTrack.width + 36 > column.width
+
                     readonly property bool lit: isPlain && isEnabled
                         && (rowMouse.hovered || (hasSubmenu && root.openSubIndex === index))
 
                     width: column.width
-                    height: isSeparator ? 9 : (kind === "quick" ? root.quickHeight : Theme.rowHeight)
+                    height: isSeparator ? 9
+                        : (kind === "quick" ? root.quickHeight
+                           : (stacked ? Math.round(Theme.rowHeight * 1.8) : Theme.rowHeight))
                     visible: valid
 
                     Rectangle {
@@ -280,6 +289,7 @@ Rectangle {
                         visible: row.lit
                         anchors.fill: parent
                         radius: height / 2
+                        capsule: true
                     }
 
                     FileIcon {
@@ -433,10 +443,15 @@ Rectangle {
 
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
+                                        width: quick.width - 6
+                                        horizontalAlignment: Text.AlignHCenter
                                         text: quick.modelData.label || ""
                                         color: Theme.fgMuted
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Theme.fontSize - 2
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: 8
+                                        elide: Text.ElideRight
                                     }
                                 }
 
@@ -461,13 +476,21 @@ Rectangle {
                         }
                     }
 
+                    TextMetrics {
+                        id: segmentLabelMetrics
+
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize
+                        text: row.valid && row.kind === "segmented" ? (row.modelData.label || "") : ""
+                    }
+
                     Text {
                         visible: row.kind === "segmented"
                         anchors.left: parent.left
                         anchors.leftMargin: 12
-                        anchors.right: segmentTrack.left
+                        anchors.right: row.stacked ? parent.right : segmentTrack.left
                         anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
+                        y: row.stacked ? 4 : Math.round((parent.height - height) / 2)
                         text: row.valid ? (row.modelData.label || "") : ""
                         color: Theme.fg
                         font.family: Theme.fontFamily
@@ -481,7 +504,7 @@ Rectangle {
                         visible: row.kind === "segmented"
                         anchors.right: parent.right
                         anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
+                        y: row.stacked ? parent.height - height - 2 : Math.round((parent.height - height) / 2)
                         width: segmentRow.implicitWidth + 6
                         height: Theme.rowHeight - 6
                         radius: height / 2
@@ -521,6 +544,7 @@ Rectangle {
                                     AccentFill {
                                         anchors.fill: parent
                                         radius: height / 2
+                                        capsule: true
                                         visible: option.selected
                                     }
 
