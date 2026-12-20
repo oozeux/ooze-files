@@ -21,6 +21,16 @@
 - Ruta larga: se muestran tantas migas como caben (siempre la actual) y las anteriores se agrupan en un «…» clicable,
   sin dejar hueco a la izquierda. Antes se fijaba a cuatro migas y el resto desaparecía.
 
+### Comprimir
+
+- La ventana Comprimir tiene un interruptor y un campo (con confirmación) para proteger `.zip` y `.7z` con contraseña
+  (AES-256). La contraseña viaja por la entrada estándar de `7z`, no por la línea de comandos.
+
+### Progreso de operaciones
+
+- Tarjeta flotante con porcentaje real al copiar, mover, comprimir y extraer: título, elemento actual, barra, bytes
+  procesados y tiempo restante. Comprimir ahora también informa porcentaje. Ver [docs/progreso.md](docs/progreso.md).
+
 ### Documentación
 
 - El README pasa de 329 a 80 líneas: contenido, instalación y enlaces. Características, atajos, uso, compilación y

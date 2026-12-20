@@ -977,6 +977,14 @@ Window {
         }
     }
 
+    OperationCard {
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.pad * 2
+        anchors.bottom: status.top
+        anchors.bottomMargin: Theme.pad * 2
+        z: 20
+    }
+
     StatusBar {
         id: status
         anchors.bottom: parent.bottom
@@ -1131,8 +1139,8 @@ Window {
     CompressDialog {
         id: compressDialog
 
-        onAccepted: function (name, formatId) {
-            App.compressSelectionAs(formatId, name)
+        onAccepted: function (name, formatId, password) {
+            App.compressSelectionAs(formatId, name, password)
             root.activeView.focusFirst()
         }
 

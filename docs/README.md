@@ -37,7 +37,7 @@
 - [Renombrado en lote](bulk-rename.md).
 - [Plan: pruebas de Abrir con](plan-tst-openwith.md).
 - [Deshacer y rehacer](undo.md).
-- [Progreso de copiar y mover](progreso.md): cálculo del porcentaje y su visualizador.
+- [Progreso de copiar, mover y comprimir](progreso.md): cálculo del porcentaje y su visualizador.
 - [Recientes](recents.md): origen de datos y qué significa «reciente».
 - [Papelera](trash.md): integración con la papelera de freedesktop.
 - [Comprimir y extraer](archives.md).

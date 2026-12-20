@@ -65,6 +65,10 @@ class ApplicationController : public QObject
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(int operationPercent READ operationPercent NOTIFY operationPercentChanged)
+    Q_PROPERTY(QString operationTitle READ operationTitle NOTIFY operationDetailsChanged)
+    Q_PROPERTY(QString operationItem READ operationItem NOTIFY operationDetailsChanged)
+    Q_PROPERTY(qlonglong operationDoneBytes READ operationDoneBytes NOTIFY operationDetailsChanged)
+    Q_PROPERTY(qlonglong operationTotalBytes READ operationTotalBytes NOTIFY operationDetailsChanged)
     Q_PROPERTY(QString pendingSelection READ pendingSelection NOTIFY pendingSelectionChanged)
     Q_PROPERTY(int selectionCount READ selectionCount NOTIFY selectionChanged)
     Q_PROPERTY(int selectionRevision READ selectionRevision NOTIFY selectionChanged)
@@ -164,6 +168,10 @@ public:
     [[nodiscard]] bool loading() const;
     [[nodiscard]] QString statusMessage() const;
     [[nodiscard]] int operationPercent() const { return m_operationPercent; }
+    [[nodiscard]] QString operationTitle() const { return m_operationTitle; }
+    [[nodiscard]] QString operationItem() const { return m_operationItem; }
+    [[nodiscard]] qlonglong operationDoneBytes() const { return m_operationDone; }
+    [[nodiscard]] qlonglong operationTotalBytes() const { return m_operationTotal; }
     [[nodiscard]] QString pendingSelection() const;
     [[nodiscard]] int selectionCount() const;
     [[nodiscard]] int selectionRevision() const;
@@ -278,7 +286,8 @@ public slots:
     Q_INVOKABLE QVariantList compressFormats();
     Q_INVOKABLE bool isArchiveRow(int row) const;
     Q_INVOKABLE void compressSelection(const QString &formatId);
-    Q_INVOKABLE void compressSelectionAs(const QString &formatId, const QString &name);
+    Q_INVOKABLE void compressSelectionAs(const QString &formatId, const QString &name,
+                                         const QString &password = QString());
     Q_INVOKABLE QString suggestedArchiveName() const;
     Q_INVOKABLE QVariantMap archiveTarget(const QString &name, const QString &formatId) const;
     Q_INVOKABLE void extractRow(int row);
@@ -402,6 +411,7 @@ signals:
     void loadingChanged();
     void statusMessageChanged();
     void operationPercentChanged();
+    void operationDetailsChanged();
     void pendingSelectionChanged();
     void themeModeChanged();
     void paletteIdChanged();
@@ -540,5 +550,9 @@ private:
     bool m_publishingClipboard = false;
     bool m_pendingCutPaste = false;
     int m_operationPercent = -1;
+    QString m_operationTitle;
+    QString m_operationItem;
+    qlonglong m_operationDone = 0;
+    qlonglong m_operationTotal = 0;
     QPointer<TabController> m_operationTab;
 };

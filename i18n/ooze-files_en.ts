@@ -1206,6 +1206,26 @@
         <source>Cancelar</source>
         <translation>Cancel</translation>
     </message>
+    <message>
+        <source>Proteger con contraseña</source>
+        <translation>Protect with password</translation>
+    </message>
+    <message>
+        <source>Proteger con contraseña (solo .zip y .7z)</source>
+        <translation>Protect with password (.zip and .7z only)</translation>
+    </message>
+    <message>
+        <source>Contraseña</source>
+        <translation>Password</translation>
+    </message>
+    <message>
+        <source>Repetir contraseña</source>
+        <translation>Repeat password</translation>
+    </message>
+    <message>
+        <source>Las contraseñas no coinciden</source>
+        <translation>Passwords do not match</translation>
+    </message>
 </context>
 <context>
     <name>DetailsList</name>
@@ -2986,6 +3006,14 @@
         <location filename="../src/app/ApplicationController.cpp" line="1"/>
         <source>No se pudo abrir la carpeta de configuración</source>
         <translation>Could not open the configuration folder</translation>
+    </message>
+    <message>
+        <source>Este formato no admite contraseña</source>
+        <translation>This format does not support a password</translation>
+    </message>
+    <message>
+        <source>La contraseña no puede contener saltos de línea</source>
+        <translation>The password cannot contain line breaks</translation>
     </message>
 </context>
 <context>

@@ -555,6 +555,7 @@ protected:
         m_percentTimer.restart();
         m_lastPercent = value;
         emit m_owner->operationPercent(value);
+        emit m_owner->operationBytes(std::min(done, total), total);
     }
 
     void note(JournalEntry::Kind kind, const QString &label, const QByteArray &first,
@@ -1774,11 +1775,13 @@ QByteArray freeName(const QByteArray &directory, const QString &base, const QStr
 class ArchiveTask : public OperationTask
 {
 public:
-    ArchiveTask(FileOperations *owner, QVector<QUrl> sources, QString formatId, QString baseName)
+    ArchiveTask(FileOperations *owner, QVector<QUrl> sources, QString formatId, QString baseName,
+                QString password = QString())
         : OperationTask(owner, FileOperations::Compress)
         , m_sources(std::move(sources))
         , m_format(std::move(formatId))
         , m_name(std::move(baseName))
+        , m_password(std::move(password))
     {
     }
 
@@ -1804,7 +1807,52 @@ private:
         return all.section(QLatin1Char('\n'), 0, 0).trimmed();
     }
 
-    bool execute(const Archive::Command &command, QString *error)
+    static qint64 readChars(qint64 pid)
+    {
+        QFile io(QStringLiteral("/proc/%1/io").arg(pid));
+        if (!io.open(QIODevice::ReadOnly))
+            return -1;
+        const QList<QByteArray> lines = io.readAll().split('\n');
+        for (const QByteArray &line : lines) {
+            if (line.startsWith("rchar:"))
+                return line.mid(6).trimmed().toLongLong();
+        }
+        return -1;
+    }
+
+    static void collectProcesses(qint64 pid, QList<qint64> &pids, int depth = 0)
+    {
+        pids.append(pid);
+        if (depth >= 4)
+            return;
+
+        const QDir tasks(QStringLiteral("/proc/%1/task").arg(pid));
+        const QStringList threads = tasks.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        for (const QString &thread : threads) {
+            QFile children(tasks.filePath(thread + QStringLiteral("/children")));
+            if (!children.open(QIODevice::ReadOnly))
+                continue;
+            const QList<QByteArray> ids = children.readAll().simplified().split(' ');
+            for (const QByteArray &id : ids) {
+                bool ok = false;
+                const qint64 child = id.toLongLong(&ok);
+                if (ok)
+                    collectProcesses(child, pids, depth + 1);
+            }
+        }
+    }
+
+    static qint64 bytesRead(qint64 pid)
+    {
+        QList<qint64> pids;
+        collectProcesses(pid, pids);
+        qint64 best = -1;
+        for (const qint64 current : std::as_const(pids))
+            best = std::max(best, readChars(current));
+        return best;
+    }
+
+    bool execute(const Archive::Command &command, QString *error, qint64 inputBytes = 0)
     {
         QProcess process;
         process.setProgram(command.program);
@@ -1818,7 +1866,19 @@ private:
             return false;
         }
 
-        process.waitForFinished(-1);
+        if (!command.input.isEmpty())
+            process.write(command.input);
+        process.closeWriteChannel();
+
+        if (inputBytes > 0) {
+            while (!process.waitForFinished(150)) {
+                const qint64 done = bytesRead(process.processId());
+                if (done >= 0)
+                    percent(done, inputBytes);
+            }
+        } else {
+            process.waitForFinished(-1);
+        }
 
         const bool tolerant = command.program.endsWith(QLatin1String("unzip"))
             || command.program.endsWith(QLatin1String("tar"));
@@ -1870,13 +1930,19 @@ private:
 
         QString error;
         const Archive::Command command = Archive::compressCommand(
-            m_format, QString::fromUtf8(archivePath), names, QString::fromUtf8(directory), &error);
+            m_format, QString::fromUtf8(archivePath), names, QString::fromUtf8(directory), &error, m_password);
         if (!command.isValid()) {
             finish(false, error);
             return;
         }
 
-        if (!execute(command, &error)) {
+        qint64 inputBytes = 0;
+        for (const QString &name : names)
+            inputBytes += treeSize(PathUtils::childBytes(directory, name.toUtf8()));
+
+        emit m_owner->operationProgress(QString::fromUtf8(archiveName));
+
+        if (!execute(command, &error, inputBytes)) {
             OperationContext cleanup;
             removeEntry(archivePath, cleanup);
             finish(false, QCoreApplication::translate("Ooze", "No se pudo comprimir: %1").arg(error));
@@ -2005,6 +2071,7 @@ private:
     QVector<QUrl> m_sources;
     QString m_format;
     QString m_name;
+    QString m_password;
     QUrl m_archive;
     bool m_extract = false;
 };
@@ -2368,11 +2435,11 @@ void FileOperations::saveImage(const QUrl &directory, const QString &name, const
 }
 
 void FileOperations::compress(const QVector<QUrl> &sources, const QString &formatId,
-                              const QString &baseName)
+                              const QString &baseName, const QString &password)
 {
     if (sources.isEmpty())
         return;
-    m_pool.start(new ArchiveTask(this, sources, formatId, baseName));
+    m_pool.start(new ArchiveTask(this, sources, formatId, baseName, password));
 }
 
 QString FileOperations::suggestedArchiveBase(const QVector<QUrl> &sources)

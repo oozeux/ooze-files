@@ -57,6 +57,7 @@ Lista completa de lo que hace Ooze Files hoy. El detalle por versión está en [
 - Pegar capturas: `Ctrl+V` con una imagen en el portapapeles pide un nombre y la
   guarda en la carpeta actual (PNG por defecto; también `jpg`, `webp` y `bmp`).
 - Papelera de freedesktop (ver, restaurar, vaciar) y vista de Recientes.
+- Tarjeta flotante con porcentaje, bytes y tiempo restante al copiar, mover, comprimir y extraer.
 - Diálogo de conflictos al copiar o mover (sobrescribir, otro nombre, combinar
   carpetas) con «Aplicar a todos».
 - Comprimir (zip, tar.gz, tar.xz, tar.zst, 7z) y extraer desde el menú

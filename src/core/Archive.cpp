@@ -123,6 +123,12 @@ QString suffixForFormat(const QString &formatId)
     return {};
 }
 
+bool supportsPassword(const QString &formatId)
+{
+    return (formatId == QLatin1String("zip") || formatId == QLatin1String("7z"))
+        && !sevenZip().isEmpty();
+}
+
 QVariantList availableFormats()
 {
     QVariantList list;
@@ -135,6 +141,7 @@ QVariantList availableFormats()
         entry.insert(QStringLiteral("id"), id);
         entry.insert(QStringLiteral("label"), QString::fromUtf8(format.label));
         entry.insert(QStringLiteral("suffix"), QLatin1String(format.suffix));
+        entry.insert(QStringLiteral("encryptable"), supportsPassword(id));
         list.append(entry);
     }
     return list;
@@ -142,7 +149,7 @@ QVariantList availableFormats()
 
 Command compressCommand(const QString &formatId, const QString &archivePath,
                         const QStringList &names, const QString &workingDirectory,
-                        QString *error)
+                        QString *error, const QString &password)
 {
     const auto fail = [error](const QString &message) {
         if (error)
@@ -157,7 +164,24 @@ Command compressCommand(const QString &formatId, const QString &archivePath,
     command.workingDirectory = workingDirectory;
     const QStringList items = safeNames(names);
 
-    if (formatId == QLatin1String("zip")) {
+    if (!password.isEmpty()) {
+        if (!supportsPassword(formatId))
+            return fail(QCoreApplication::translate("Ooze", "Este formato no admite contraseña"));
+        if (password.contains(QLatin1Char('\n')) || password.contains(QLatin1Char('\r')))
+            return fail(QCoreApplication::translate("Ooze", "La contraseña no puede contener saltos de línea"));
+
+        command.program = sevenZip();
+        command.arguments = QStringList{QStringLiteral("a"), QStringLiteral("-bso0"),
+                                        QStringLiteral("-bsp0")};
+        if (formatId == QLatin1String("zip"))
+            command.arguments << QStringLiteral("-tzip") << QStringLiteral("-mem=AES256");
+        else
+            command.arguments << QStringLiteral("-mhe=on");
+        command.arguments << QStringLiteral("-p") << archivePath << QStringLiteral("--") ;
+        command.arguments += items;
+        const QByteArray line = password.toUtf8() + '\n';
+        command.input = line + line;
+    } else if (formatId == QLatin1String("zip")) {
         if (const QString zip = find({QStringLiteral("zip")}); !zip.isEmpty()) {
             command.program = zip;
             command.arguments = QStringList{QStringLiteral("-r"), QStringLiteral("-q"),

@@ -1,11 +1,11 @@
 # Ooze Files 0.1.55
 
-Administrador de archivos para Wayland, escrito en C++20 y Qt 6/QML.
+Administrador de archivos minimalista para Wayland, escrito en C++20 y Qt 6/QML.
 Pensado como gestor de archivos diario: rápido, sin dependencias de escritorio y
 con una interfaz que respeta el tema del sistema.
 
-Estado: **Beta**. La navegación y las operaciones de archivos locales son
-funcionales; los backends remotos son funciones experimentales.
+Estado: **Alfa**. La navegación y las operaciones de archivos locales son
+funcionales; los backends remotos llegan en fases posteriores
 ([hoja de ruta](docs/hoja-de-ruta.md)).
 
 ## Contenido

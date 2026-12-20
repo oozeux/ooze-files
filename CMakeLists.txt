@@ -182,6 +182,7 @@ qt_add_qml_module(ooze-files
         qml/components/SmoothScroll.qml
         qml/components/SearchField.qml
         qml/components/MenuPanel.qml
+        qml/components/OperationCard.qml
         qml/components/PopupMenu.qml
         qml/components/DetailsList.qml
         qml/components/InfoPanel.qml

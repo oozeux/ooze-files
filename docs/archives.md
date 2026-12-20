@@ -69,6 +69,17 @@ La última entrada del submenú abre `CompressDialog.qml`: nombre editable, form
 (chips con la extensión) y una vista previa del nombre final. Si ya existe un
 archivo con ese nombre se avisa y se numera igual que arriba.
 
+### Contraseña
+
+El interruptor «Proteger con contraseña» solo se activa en `.zip` y `.7z` y requiere `7z`/`7zz`/`7za`. Pide la
+contraseña dos veces y no deja comprimir si no coinciden.
+
+- `.7z`: cifrado AES-256 con nombres de archivo también cifrados (`-mhe=on`).
+- `.zip`: cifrado AES-256 (no el ZipCrypto clásico); algunos extractores antiguos no lo abren.
+- La contraseña se entrega a `7z` por la entrada estándar, nunca como argumento, para que no aparezca en la lista de
+  procesos.
+- Los `.tar.*` no tienen cifrado y el interruptor queda desactivado.
+
 - `App.suggestedArchiveName()` propone el nombre por defecto.
 - `App.archiveTarget(nombre, formato)` devuelve `fileName`, `error` y `exists`; la
   vista previa y la tarea usan el mismo código (`FileOperations::archiveTargetName`),

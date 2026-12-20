@@ -141,20 +141,45 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
         m_operationPercent = percent;
         emit operationPercentChanged();
     };
+    const auto setOperationDetails = [this](const QString &title, const QString &item,
+                                            qlonglong done, qlonglong total) {
+        if (m_operationTitle == title && m_operationItem == item && m_operationDone == done
+            && m_operationTotal == total)
+            return;
+        m_operationTitle = title;
+        m_operationItem = item;
+        m_operationDone = done;
+        m_operationTotal = total;
+        emit operationDetailsChanged();
+    };
     connect(m_operations, &FileOperations::operationStarted, this,
-            [this, setOperationPercent](const QString &description) {
+            [this, setOperationPercent, setOperationDetails](const QString &description) {
                 setOperationPercent(-1);
+                QString title = description;
+                if (title.endsWith(QChar(0x2026)))
+                    title.chop(1);
+                setOperationDetails(title, QString(), 0, 0);
                 if (m_operationTab.isNull())
                     m_operationTab = m_activeTab;
                 setStatus(description);
             });
     connect(m_operations, &FileOperations::operationProgress, this,
-            [this](const QString &description) { setStatus(description); });
+            [this, setOperationDetails](const QString &description) {
+                setStatus(description);
+                setOperationDetails(m_operationTitle, description, m_operationDone, m_operationTotal);
+            });
     connect(m_operations, &FileOperations::operationPercent, this, setOperationPercent);
+    connect(m_operations, &FileOperations::operationBytes, this,
+            [this, setOperationDetails](qint64 done, qint64 total) {
+                setOperationDetails(m_operationTitle, m_operationItem, done, total);
+            });
     connect(m_operations, &FileOperations::operationFinished, this,
-            [this, setOperationPercent](int action, bool success, const QString &message,
-                                        const QString &createdName, bool createdIsDirectory) {
+            [this, setOperationPercent, setOperationDetails](int action, bool success,
+                                                             const QString &message,
+                                                             const QString &createdName,
+                                                             bool createdIsDirectory) {
                 setOperationPercent(-1);
+                setOperationDetails(QString(), QString(), 0, 0);
                 setStatus(message);
 
                 QPointer<TabController> origin = m_operationTab;
@@ -2398,7 +2423,8 @@ void ApplicationController::compressSelection(const QString &formatId)
     compressSelectionAs(formatId, QString());
 }
 
-void ApplicationController::compressSelectionAs(const QString &formatId, const QString &name)
+void ApplicationController::compressSelectionAs(const QString &formatId, const QString &name,
+                                                const QString &password)
 {
     if (!m_activeTab)
         return;
@@ -2411,7 +2437,7 @@ void ApplicationController::compressSelectionAs(const QString &formatId, const Q
     if (urls.isEmpty())
         return;
 
-    m_operations->compress(urls, formatId, name);
+    m_operations->compress(urls, formatId, name, password);
     setStatus(tr("Comprimiendo…"));
 }
 

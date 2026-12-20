@@ -2,6 +2,8 @@
 #include "core/FileOperations.h"
 
 #include <QDir>
+#include <QProcess>
+#include <QRandomGenerator>
 #include <QFile>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -34,6 +36,8 @@ private slots:
     void namesAreMadeUnique();
     void corruptArchiveLeavesNothingBehind();
     void compressionCanBeUndone();
+    void compressionReportsPercent();
+    void passwordProtectsArchives();
 
 private:
     QTemporaryDir m_dataDir;
@@ -458,4 +462,94 @@ void TestArchive::compressionCanBeUndone()
 }
 
 QTEST_GUILESS_MAIN(TestArchive)
+
+void TestArchive::compressionReportsPercent()
+{
+    if (!has("tar") || !has("gzip"))
+        QSKIP("tar/gzip no están instalados");
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QByteArray payload(96 * 1024 * 1024, '\0');
+    QRandomGenerator generator(7);
+    for (qsizetype i = 0; i < payload.size(); i += 4)
+        *reinterpret_cast<quint32 *>(payload.data() + i) = generator.generate();
+    write(dir.filePath(QStringLiteral("datos/grande.bin")), payload);
+
+    FileOperations ops;
+    QSignalSpy percentSpy(&ops, &FileOperations::operationPercent);
+    QSignalSpy bytesSpy(&ops, &FileOperations::operationBytes);
+    QString created;
+    QVERIFY(run(ops, [&] {
+        ops.compress({QUrl::fromLocalFile(dir.filePath(QStringLiteral("datos")))},
+                     QStringLiteral("tar.gz"));
+    }, &created));
+
+    QVERIFY(!percentSpy.isEmpty());
+    int previous = -1;
+    for (const QList<QVariant> &emission : std::as_const(percentSpy)) {
+        const int value = emission.at(0).toInt();
+        QVERIFY(value >= 0 && value <= 99);
+        QVERIFY(value >= previous);
+        previous = value;
+    }
+    QVERIFY(!bytesSpy.isEmpty());
+    QCOMPARE(bytesSpy.last().at(1).toLongLong(), qint64(payload.size()));
+}
+
+void TestArchive::passwordProtectsArchives()
+{
+    QString seven;
+    for (const char *name : {"7zz", "7z", "7za", "7zr"}) {
+        seven = QStandardPaths::findExecutable(QLatin1String(name));
+        if (!seven.isEmpty())
+            break;
+    }
+    if (seven.isEmpty())
+        QSKIP("7-Zip no está instalado");
+
+    QVERIFY(Archive::supportsPassword(QStringLiteral("zip")));
+    QVERIFY(Archive::supportsPassword(QStringLiteral("7z")));
+    QVERIFY(!Archive::supportsPassword(QStringLiteral("tar.gz")));
+
+    QString error;
+    const Archive::Command rejected = Archive::compressCommand(
+        QStringLiteral("tar.gz"), QStringLiteral("/tmp/x.tar.gz"), {QStringLiteral("a")},
+        QStringLiteral("/tmp"), &error, QStringLiteral("clave"));
+    QVERIFY(!rejected.isValid());
+
+    const Archive::Command command = Archive::compressCommand(
+        QStringLiteral("7z"), QStringLiteral("/tmp/x.7z"), {QStringLiteral("a")},
+        QStringLiteral("/tmp"), &error, QStringLiteral("clave"));
+    QVERIFY(command.isValid());
+    QVERIFY(!command.arguments.join(QLatin1Char(' ')).contains(QLatin1String("clave")));
+    QVERIFY(command.input.contains("clave"));
+
+    for (const QString &format : {QStringLiteral("7z"), QStringLiteral("zip")}) {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        write(dir.filePath(QStringLiteral("datos/nota.txt")), "secreto");
+
+        FileOperations ops;
+        QString created;
+        QVERIFY(run(ops, [&] {
+            ops.compress({QUrl::fromLocalFile(dir.filePath(QStringLiteral("datos")))}, format,
+                         QString(), QStringLiteral("clave segura"));
+        }, &created));
+
+        const QString archive = dir.filePath(created);
+        QVERIFY(QFileInfo::exists(archive));
+
+        QProcess good;
+        good.start(seven, QStringList{QStringLiteral("t"), QStringLiteral("-pclave segura"), archive});
+        QVERIFY(good.waitForFinished(10000));
+        QCOMPARE(good.exitCode(), 0);
+
+        QProcess bad;
+        bad.start(seven, QStringList{QStringLiteral("t"), QStringLiteral("-pincorrecta"), archive});
+        QVERIFY(bad.waitForFinished(10000));
+        QVERIFY(bad.exitCode() != 0);
+    }
+}
+
 #include "tst_archive.moc"

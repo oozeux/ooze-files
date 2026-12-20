@@ -221,6 +221,7 @@ void TestFileOperations::reportsTransferPercent()
 
     FileOperations operations;
     QSignalSpy percentSpy(&operations, &FileOperations::operationPercent);
+    QSignalSpy bytesSpy(&operations, &FileOperations::operationBytes);
     QSignalSpy spy(&operations, &FileOperations::operationFinished);
 
     operations.copy({QUrl::fromLocalFile(sourceDirectory + QStringLiteral("/grande.bin"))},
@@ -236,6 +237,11 @@ void TestFileOperations::reportsTransferPercent()
         QVERIFY(value >= 0 && value <= 99);
         QVERIFY(value >= previous);
         previous = value;
+    }
+
+    for (const QList<QVariant> &emission : std::as_const(bytesSpy)) {
+        QCOMPARE(emission.at(1).toLongLong(), qint64(payload.size()));
+        QVERIFY(emission.at(0).toLongLong() <= payload.size());
     }
 }
 
