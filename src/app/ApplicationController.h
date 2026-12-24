@@ -69,6 +69,7 @@ class ApplicationController : public QObject
     Q_PROPERTY(QString operationItem READ operationItem NOTIFY operationDetailsChanged)
     Q_PROPERTY(qlonglong operationDoneBytes READ operationDoneBytes NOTIFY operationDetailsChanged)
     Q_PROPERTY(qlonglong operationTotalBytes READ operationTotalBytes NOTIFY operationDetailsChanged)
+    Q_PROPERTY(bool operationCountsItems READ operationCountsItems NOTIFY operationDetailsChanged)
     Q_PROPERTY(QString pendingSelection READ pendingSelection NOTIFY pendingSelectionChanged)
     Q_PROPERTY(int selectionCount READ selectionCount NOTIFY selectionChanged)
     Q_PROPERTY(int selectionRevision READ selectionRevision NOTIFY selectionChanged)
@@ -168,6 +169,7 @@ public:
     [[nodiscard]] bool loading() const;
     [[nodiscard]] QString statusMessage() const;
     [[nodiscard]] int operationPercent() const { return m_operationPercent; }
+    [[nodiscard]] bool operationCountsItems() const { return m_operationCounting; }
     [[nodiscard]] QString operationTitle() const { return m_operationTitle; }
     [[nodiscard]] QString operationItem() const { return m_operationItem; }
     [[nodiscard]] qlonglong operationDoneBytes() const { return m_operationDone; }
@@ -287,9 +289,10 @@ public slots:
     Q_INVOKABLE bool isArchiveRow(int row) const;
     Q_INVOKABLE void compressSelection(const QString &formatId);
     Q_INVOKABLE void compressSelectionAs(const QString &formatId, const QString &name,
-                                         const QString &password = QString());
+                                         const QString &password = QString(), int volumeMegabytes = 0);
     Q_INVOKABLE QString suggestedArchiveName() const;
-    Q_INVOKABLE QVariantMap archiveTarget(const QString &name, const QString &formatId) const;
+    Q_INVOKABLE QVariantMap archiveTarget(const QString &name, const QString &formatId,
+                                          bool split = false) const;
     Q_INVOKABLE void extractRow(int row);
     Q_INVOKABLE void extractSelectionHere();
     Q_INVOKABLE void extractArchiveHere();
@@ -455,7 +458,7 @@ signals:
     void openArchivesInsideChanged();
     void alwaysShowTabBarChanged();
     void errorOccurred(const QString &message);
-    void archivePassphraseRequested(const QString &archiveName);
+    void archivePassphraseRequested(const QString &archiveName, bool rejected = false);
     void conflictRequested(const QVariantMap &info);
     void confirmationRequested(const QString &id, const QString &title, const QString &message,
                                const QString &acceptLabel);
@@ -509,6 +512,7 @@ private:
     ArchiveOpener *m_archiveOpener = nullptr;
     QUrl m_pendingOpen;
     QUrl m_pendingBase;
+    QUrl m_pendingExtract;
     QVector<QUrl> m_pendingMembers;
     bool m_pendingWrap = false;
     TerminalLauncher *m_terminal = nullptr;
@@ -550,6 +554,7 @@ private:
     bool m_publishingClipboard = false;
     bool m_pendingCutPaste = false;
     int m_operationPercent = -1;
+    bool m_operationCounting = false;
     QString m_operationTitle;
     QString m_operationItem;
     qlonglong m_operationDone = 0;

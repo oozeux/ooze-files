@@ -30,6 +30,7 @@ pkgs.mkShell {
     pkgs.ffmpeg
     pkgs.squashfsTools
     pkgs.poppler-utils
+    pkgs._7zz
   ] ++ pkgs.lib.optional (pkgs ? libsysprof-capture) pkgs.libsysprof-capture;
 
   shellHook = ''

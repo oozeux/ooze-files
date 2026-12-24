@@ -135,7 +135,7 @@ La opción no aparece en `--help`.
 
 | Instalación | Qué escribe | Dónde |
 |---|---|---|
-| `./install-desktop.sh --set-default` | `.desktop`, icono, asociación MIME y el servicio D-Bus | `~/.local/share/…` |
+| `./Scripts/install-desktop.sh --set-default` | `.desktop`, icono, asociación MIME y el servicio D-Bus | `~/.local/share/…` |
 | `cmake -DOOZE_FILES_INSTALL_DBUS_SERVICE=ON` + `cmake --install` | El servicio D-Bus con la ruta absoluta del binario | `<prefijo>/share/dbus-1/services/` |
 | Paquete Nix | Igual que la anterior, activada en `nix/package.nix` | Almacén de Nix |
 
@@ -170,7 +170,7 @@ Con el instalador de usuario no hace falta.
 
 ## Para que sea el único gestor
 
-1. Instalar el servicio y fijar el predeterminado: `./install-desktop.sh --set-default`.
+1. Instalar el servicio y fijar el predeterminado: `./Scripts/install-desktop.sh --set-default`.
 2. Quitar o enmascarar los demás gestores que declaran `FileManager1`. Mientras
    exista otro `.service` con el mismo nombre en una ruta que el bus lea antes, o
    un gestor en marcha que ya lo posea, ganará ese.

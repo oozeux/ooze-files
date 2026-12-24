@@ -6,6 +6,8 @@
 #include <QUrl>
 #include <QVector>
 
+#include <functional>
+
 struct TrashDir
 {
     QByteArray root;
@@ -53,6 +55,6 @@ bool resolve(const QUrl &url, Location *location);
 QVector<QByteArray> watchPaths();
 
 bool forget(const TrashItem &item);
-bool removeItem(const TrashItem &item, QString *error);
+bool removeItem(const TrashItem &item, QString *error, const std::function<void()> &removed = {});
 int purgeOrphans(const TrashDir &dir);
 }

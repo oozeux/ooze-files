@@ -1139,8 +1139,8 @@ Window {
     CompressDialog {
         id: compressDialog
 
-        onAccepted: function (name, formatId, password) {
-            App.compressSelectionAs(formatId, name, password)
+        onAccepted: function (name, formatId, password, volumeMegabytes) {
+            App.compressSelectionAs(formatId, name, password, volumeMegabytes)
             root.activeView.focusFirst()
         }
 
@@ -1159,11 +1159,12 @@ Window {
     Connections {
         target: App
 
-        function onArchivePassphraseRequested(archiveName) {
+        function onArchivePassphraseRequested(archiveName, rejected) {
             root.openMenu = ""
             root.promptMode = "passphrase"
             prompt.password = true
-            prompt.open(qsTr("Contraseña de «%1»").arg(archiveName), "", qsTr("Aceptar"))
+            var title = rejected ? qsTr("Contraseña incorrecta para «%1»") : qsTr("Contraseña de «%1»")
+            prompt.open(title.arg(archiveName), "", qsTr("Aceptar"))
         }
 
         function onConflictRequested(info) {

@@ -19,7 +19,7 @@ nuevo por otra vía.
 ### Con el script
 
 ```sh
-./install.sh --deps
+./Scripts/install.sh --deps
 ```
 
 Instala con `pacman` lo necesario para compilar (`base-devel`, `cmake`, `ninja`,
@@ -30,7 +30,7 @@ Instala con `pacman` lo necesario para compilar (`base-devel`, `cmake`, `ninja`,
 Para instalar en todo el sistema:
 
 ```sh
-./install.sh --deps --system
+./Scripts/install.sh --deps --system
 ```
 
 ### Con paquete de pacman
@@ -112,7 +112,7 @@ el de la sesión, y el lanzador apunta al binario envuelto:
 mkdir -p ~/.local/share/ooze-files
 nix-build -E 'with import <nixpkgs> { }; callPackage ./nix/package.nix { poppler_utils = poppler-utils; }' \
     -o ~/.local/share/ooze-files/result
-./install-desktop.sh --binary ~/.local/share/ooze-files/result/bin/ooze-files
+./Scripts/install-desktop.sh --binary ~/.local/share/ooze-files/result/bin/ooze-files
 ```
 
 El enlace `result` es una raíz del recolector de basura, así que `nix-collect-garbage`
@@ -124,11 +124,11 @@ el `PATH`, así que las vistas previas de vídeo y PDF funcionan sin instalar na
 ## Otras distribuciones
 
 ```sh
-./install.sh --deps
+./Scripts/install.sh --deps
 ```
 
 El script detecta la familia por `/etc/os-release` y usa `apt` (Debian y derivadas),
-`dnf` (Fedora) o `zypper` (openSUSE). `./install.sh --print-deps` muestra los
+`dnf` (Fedora) o `zypper` (openSUSE). `./Scripts/install.sh --print-deps` muestra los
 paquetes sin instalar nada y `--family` fuerza la familia en una derivada que no se
 detecte. En una distribución no reconocida el script lo dice y pide instalar a mano
 Qt 6.5+ (base, declarative, svg, tools y wayland), glib2, cmake, ninja, pkg-config y
@@ -187,9 +187,9 @@ Instalar no depende de las pruebas. Para investigar un fallo, compilar con prueb
 ver la salida completa:
 
 ```sh
-./install.sh --check
+./Scripts/install.sh --check
 ```
 
-o, sin instalar, `./build.sh -t` en un entorno con las dependencias. Adjuntar la
+o, sin instalar, `./Scripts/build.sh -t` en un entorno con las dependencias. Adjuntar la
 salida de `ctest --output-on-failure` es lo que permite saber qué prueba falla y por
 qué.

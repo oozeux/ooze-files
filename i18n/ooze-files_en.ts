@@ -1226,6 +1226,34 @@
         <source>Las contraseñas no coinciden</source>
         <translation>Passwords do not match</translation>
     </message>
+    <message>
+        <source>Guardar en varios archivos</source>
+        <translation>Save as multiple files</translation>
+    </message>
+    <message>
+        <source>Guardar en varios archivos (solo .zip y .7z)</source>
+        <translation>Save as multiple files (.zip and .7z only)</translation>
+    </message>
+    <message>
+        <source>Tamaño de cada parte en MB</source>
+        <translation>Size of each part in MB</translation>
+    </message>
+    <message>
+        <source>100 MB</source>
+        <translation>100 MB</translation>
+    </message>
+    <message>
+        <source>700 MB</source>
+        <translation>700 MB</translation>
+    </message>
+    <message>
+        <source>4 GB (FAT32)</source>
+        <translation>4 GB (FAT32)</translation>
+    </message>
+    <message>
+        <source>Otro</source>
+        <translation>Other</translation>
+    </message>
 </context>
 <context>
     <name>DetailsList</name>
@@ -1961,6 +1989,10 @@
         <location filename="../qml/Main.qml" line="1"/>
         <source>Abrir en pestaña nueva</source>
         <translation>Open in new tab</translation>
+    </message>
+    <message>
+        <source>Contraseña incorrecta para «%1»</source>
+        <translation>Wrong password for “%1”</translation>
     </message>
 </context>
 <context>
@@ -3014,6 +3046,22 @@
     <message>
         <source>La contraseña no puede contener saltos de línea</source>
         <translation>The password cannot contain line breaks</translation>
+    </message>
+    <message>
+        <source>Este formato no se puede dividir en varios archivos</source>
+        <translation>This format cannot be split into multiple files</translation>
+    </message>
+    <message>
+        <source>Hace falta 7-Zip para extraer archivos cifrados o divididos</source>
+        <translation>7-Zip is required to extract encrypted or split archives</translation>
+    </message>
+    <message>
+        <source>Contraseña incorrecta</source>
+        <translation>Wrong password</translation>
+    </message>
+    <message>
+        <source>Contraseña necesaria</source>
+        <translation>Password required</translation>
     </message>
 </context>
 <context>
@@ -4208,6 +4256,10 @@
         <source>Escribir dentro</source>
         <translation>Write inside</translation>
     </message>
+    <message>
+        <source>Conservar ambos</source>
+        <translation>Keep both</translation>
+    </message>
 </context>
 <context>
     <name>ConfirmDialog</name>
@@ -4399,6 +4451,20 @@
         <location filename="../qml/components/ConnectDialog.qml" line="1"/>
         <source>Buscar en la red</source>
         <translation>Search the network</translation>
+    </message>
+</context>
+<context>
+    <name>ArchiveReader</name>
+    <message>
+        <source>El archivo está cifrado; usa «Extraer aquí» para descomprimirlo con su contraseña</source>
+        <translation>The archive is encrypted; use “Extract here” to unpack it with its password</translation>
+    </message>
+</context>
+<context>
+    <name>OperationCard</name>
+    <message>
+        <source>%1 elementos</source>
+        <translation>%1 items</translation>
     </message>
 </context>
 </TS>

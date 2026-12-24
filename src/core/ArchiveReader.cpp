@@ -88,7 +88,7 @@ QString messageFor(struct archive *handle)
             t_needsPassphrase = true;
             return tr("Contraseña necesaria o incorrecta");
         }
-        return tr("El archivo está cifrado; solo se admiten contraseñas en archivos ZIP");
+        return tr("El archivo está cifrado; usa «Extraer aquí» para descomprimirlo con su contraseña");
     }
     if (detail.contains(QLatin1String("nrecognized"), Qt::CaseInsensitive))
         return tr("Formato de archivo comprimido no reconocido");
@@ -290,7 +290,7 @@ bool encryptionBlocked(struct archive_entry *entry, QString *error)
         return false;
 
     if (!t_zip) {
-        *error = tr("El archivo está cifrado; solo se admiten contraseñas en archivos ZIP");
+        *error = tr("El archivo está cifrado; usa «Extraer aquí» para descomprimirlo con su contraseña");
         return true;
     }
 

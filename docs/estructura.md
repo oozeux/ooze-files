@@ -14,5 +14,6 @@ qml/             interfaz (Qt Quick sin QtQuick Controls)
 i18n/            traducciones
 tests/unit/      pruebas unitarias y de integración
 nix/             devshell y paquete
+Scripts/         compilación, ejecución e instalación
 packaging/       archivo .desktop e iconos
 ```

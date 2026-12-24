@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # raiz
-cd "$(dirname "$(readlink -f "$0")")"
+cd "$(dirname "$(readlink -f "$0")")/.."
 root="$PWD"
 
 # argumentos
@@ -16,7 +16,7 @@ setdefault=""
 
 usage() {
     cat <<USAGE
-Uso: ./install-desktop.sh [opciones]
+Uso: ./Scripts/install-desktop.sh [opciones]
 
   -d, --debug         lanza build/debug con run.sh
   -r, --release       lanza build/release con run.sh (por defecto)
@@ -84,7 +84,7 @@ if [ -z "$binary" ]; then
 fi
 
 if [ ! -x "$binary" ]; then
-    echo "no existe $binary; compila antes con ./build.sh o usa --binary" >&2
+    echo "no existe $binary; compila antes con ./Scripts/build.sh o usa --binary" >&2
     exit 1
 fi
 
@@ -94,9 +94,9 @@ if [ -n "$custom" ]; then
     command_line="$(exec_path "$binary")"
     sep=""
 elif [ "$mode" = debug ]; then
-    command_line="$(exec_path "$root/run.sh") --debug"
+    command_line="$(exec_path "$root/Scripts/run.sh") --debug"
 else
-    command_line="$(exec_path "$root/run.sh")"
+    command_line="$(exec_path "$root/Scripts/run.sh")"
 fi
 
 mkdir -p "$apps" "$icons"

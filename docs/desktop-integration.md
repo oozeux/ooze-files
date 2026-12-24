@@ -23,11 +23,11 @@ launcher se abría con normalidad.
 Causa: `install-desktop.sh` escribía la ruta entre comillas.
 
 ```
-Exec="/ruta/run.sh" -- --new-window %U
+Exec="/ruta/Scripts/run.sh" -- --new-window %U
 ```
 
 `xdg-open` obtiene el binario cogiendo la primera palabra del `Exec` sin quitar
-las comillas y se la pasa a `which`. `which "\"/ruta/run.sh\""` no encuentra
+las comillas y se la pasa a `which`. `which "\"/ruta/Scripts/run.sh\""` no encuentra
 nada, `xdg-open` considera que no hay aplicación asociada y cae a su último
 recurso, `$BROWSER`.
 
@@ -35,7 +35,7 @@ Corrección: el script solo entrecomilla cuando la ruta contiene caracteres que
 lo exigen.
 
 ```
-Exec=/ruta/run.sh -- --new-window %U
+Exec=/ruta/Scripts/run.sh -- --new-window %U
 ```
 
 ## Estructura de `install-desktop.sh`
@@ -90,7 +90,7 @@ el mismo `command_line` y `--dbus-activated`. Detalle completo en
 ## Comprobar que funciona
 
 ```sh
-./install-desktop.sh --set-default
+./Scripts/install-desktop.sh --set-default
 gio mime inode/directory
 xdg-open ~/Descargas
 ```

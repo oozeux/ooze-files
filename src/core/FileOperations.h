@@ -60,8 +60,9 @@ public:
     void createFile(const QUrl &directory, const QString &name);
     void saveImage(const QUrl &directory, const QString &name, const QImage &image);
     void compress(const QVector<QUrl> &sources, const QString &formatId,
-                  const QString &baseName = QString(), const QString &password = QString());
-    void extract(const QUrl &archive);
+                  const QString &baseName = QString(), const QString &password = QString(),
+                  int volumeMegabytes = 0);
+    void extract(const QUrl &archive, const QString &password = QString());
     void extractMembers(const QUrl &base, const QVector<QUrl> &members, bool wrapInFolder = false);
     void restoreTrashItems(const QVector<QUrl> &items);
     void deleteTrashItems(const QVector<QUrl> &items);
@@ -79,17 +80,20 @@ public:
     [[nodiscard]] static QString archiveTargetName(const QVector<QUrl> &sources,
                                                    const QString &baseName,
                                                    const QString &formatId,
-                                                   QString *error = nullptr);
+                                                   QString *error = nullptr,
+                                                   bool split = false);
 
 signals:
     void operationStarted(const QString &description);
     void operationProgress(const QString &description);
     void operationPercent(int percent);
     void operationBytes(qint64 done, qint64 total);
+    void operationItems(qint64 done, qint64 total);
     void operationFinished(int action, bool success, const QString &message,
                            const QString &createdName, bool createdIsDirectory);
     void errorOccurred(const QString &message);
     void archivePassphraseRequested(const QString &archivePath);
+    void extractPassphraseRequested(const QString &archivePath, bool rejected);
     void conflictRequested(const QVariantMap &info);
     void changeRecorded(int kind, const QString &label, const QStringList &firsts,
                         const QStringList &seconds);

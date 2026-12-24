@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(ooze-files
-    VERSION 0.1.55
+    VERSION 0.1.56
     DESCRIPTION "Administrador de archivos minimalista para Wayland"
     HOMEPAGE_URL "https://github.com/oozeux/ooze-files"
     LANGUAGES CXX

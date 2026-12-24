@@ -418,12 +418,12 @@ también se muestra claro.
 ### Instalación
 
 ```sh
-./install-themes.sh                # copia todos a ~/.config/ooze-files/themes
-./install-themes.sh nord dracula   # solo algunos
-./install-themes.sh --list         # ids y nombres
-./install-themes.sh --link         # enlaces en vez de copias (para editarlos aquí)
-./install-themes.sh --remove nord  # quitar uno
-./install.sh --themes              # los instala junto con la aplicación
+./Scripts/install-themes.sh                # copia todos a ~/.config/ooze-files/themes
+./Scripts/install-themes.sh nord dracula   # solo algunos
+./Scripts/install-themes.sh --list         # ids y nombres
+./Scripts/install-themes.sh --link         # enlaces en vez de copias (para editarlos aquí)
+./Scripts/install-themes.sh --remove nord  # quitar uno
+./Scripts/install.sh --themes              # los instala junto con la aplicación
 ```
 
 Respeta `XDG_CONFIG_HOME`, y `--dest RUTA` cambia la carpeta. Después se elige el tema

@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # raiz
-cd "$(dirname "$(readlink -f "$0")")"
+cd "$(dirname "$(readlink -f "$0")")/.."
 
 # argumentos
 prefix=""
@@ -21,7 +21,7 @@ jobs=""
 
 usage() {
     cat <<USAGE
-Uso: ./install.sh [opciones]
+Uso: ./Scripts/install.sh [opciones]
 
   --deps            instala las dependencias de compilacion con el gestor de paquetes
   --optional        con --deps, instala tambien las herramientas opcionales
@@ -91,10 +91,10 @@ detect_family() {
 
 build_packages() {
     case "$1" in
-        arch) echo "base-devel cmake ninja pkgconf qt6-base qt6-declarative qt6-svg qt6-tools qt6-wayland glib2" ;;
-        debian) echo "build-essential cmake ninja-build pkg-config qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-tools-dev qt6-tools-dev-tools qt6-wayland libglib2.0-dev qml6-module-qtquick qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml-workerscript" ;;
-        fedora) echo "gcc-c++ cmake ninja-build pkgconf-pkg-config qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg-devel qt6-qttools-devel qt6-qtwayland glib2-devel" ;;
-        suse) echo "gcc-c++ cmake ninja pkgconf-pkg-config qt6-base-devel qt6-declarative-devel qt6-svg-devel qt6-tools-devel qt6-linguist-devel qt6-wayland glib2-devel" ;;
+        arch) echo "base-devel cmake ninja pkgconf qt6-base qt6-declarative qt6-svg qt6-tools qt6-wayland glib2 libarchive" ;;
+        debian) echo "build-essential cmake ninja-build pkg-config qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-tools-dev qt6-tools-dev-tools qt6-wayland libglib2.0-dev libarchive-dev qml6-module-qtquick qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml-workerscript" ;;
+        fedora) echo "gcc-c++ cmake ninja-build pkgconf-pkg-config qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg-devel qt6-qttools-devel qt6-qtwayland glib2-devel libarchive-devel" ;;
+        suse) echo "gcc-c++ cmake ninja pkgconf-pkg-config qt6-base-devel qt6-declarative-devel qt6-svg-devel qt6-tools-devel qt6-linguist-devel qt6-wayland glib2-devel libarchive-devel" ;;
         *) return 1 ;;
     esac
 }
@@ -153,7 +153,7 @@ fi
 
 # dependencias
 if [ "$family" = nixos ]; then
-    echo "NixOS: usa el flake (nix run .#default, nix profile install .#default) o ./build.sh" >&2
+    echo "NixOS: usa el flake (nix run .#default, nix profile install .#default) o ./Scripts/build.sh" >&2
     exit 1
 fi
 
@@ -176,7 +176,7 @@ fi
 
 for tool in cmake pkg-config; do
     command -v "$tool" >/dev/null 2>&1 || {
-        echo "falta '$tool'; ejecuta ./install.sh --deps o mira ./install.sh --print-deps" >&2
+        echo "falta '$tool'; ejecuta ./Scripts/install.sh --deps o mira ./Scripts/install.sh --print-deps" >&2
         exit 1
     }
 done
@@ -261,7 +261,7 @@ if [ "$set_default" = 1 ]; then
 fi
 
 if [ "$themes" = 1 ]; then
-    ./install-themes.sh
+    ./Scripts/install-themes.sh
 fi
 
 case ":$PATH:" in

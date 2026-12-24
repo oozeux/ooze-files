@@ -1,4 +1,5 @@
 #include "app/ApplicationController.h"
+#include "core/FileOperations.h"
 #include "app/ActionRegistry.h"
 #include "settings/Config.h"
 #include "theme/ThemeStore.h"
@@ -72,7 +73,7 @@ private slots:
     void clipboardMarkReflectsCopyAndCut();
     void selectedRowsFollowsOrder();
     void pasteImageRequestsNameAndSaves();
-    void pasteImageKeepsExtensionAndRejectsDuplicates();
+    void pasteImageKeepsExtensionAndAsksBeforeReplacing();
     void settingTogglesNotifyTheInterface();
     void fontSizeIsIndependentOfDensity();
     void aboutInformationIsExposed();
@@ -786,7 +787,7 @@ void TestController::pasteImageRequestsNameAndSaves()
     QCOMPARE(saved.size(), image.size());
 }
 
-void TestController::pasteImageKeepsExtensionAndRejectsDuplicates()
+void TestController::pasteImageKeepsExtensionAndAsksBeforeReplacing()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -804,9 +805,12 @@ void TestController::pasteImageKeepsExtensionAndRejectsDuplicates()
     controller.pasteImage(QStringLiteral("foto.jpg"));
     QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(dir.filePath(QStringLiteral("foto.jpg"))), 5000);
 
-    QSignalSpy errors(&controller, &ApplicationController::errorOccurred);
+    QSignalSpy conflicts(&controller, &ApplicationController::conflictRequested);
     controller.pasteImage(QStringLiteral("foto.jpg"));
-    QTRY_VERIFY_WITH_TIMEOUT(errors.count() >= 1, 5000);
+    QTRY_COMPARE_WITH_TIMEOUT(conflicts.count(), 1, 5000);
+    const QVariantMap info = conflicts.at(0).at(0).toMap();
+    QCOMPARE(info.value(QStringLiteral("name")).toString(), QStringLiteral("foto.jpg"));
+    controller.resolveConflict(info.value(QStringLiteral("id")).toInt(), FileOperations::ConflictCancel, false);
 }
 
 QTEST_MAIN(TestController)

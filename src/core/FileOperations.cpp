@@ -8,6 +8,7 @@
 #include "core/TrashService.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -321,6 +322,29 @@ qint64 treeSize(const QByteArray &path)
     return total;
 }
 
+qint64 entryCount(const QByteArray &path)
+{
+    struct stat st {};
+    if (::lstat(path.constData(), &st) != 0)
+        return 0;
+    if (!S_ISDIR(st.st_mode))
+        return 1;
+
+    DIR *dir = ::opendir(path.constData());
+    if (!dir)
+        return 1;
+
+    qint64 total = 1;
+    while (struct dirent *entry = ::readdir(dir)) {
+        const QByteArray name(entry->d_name);
+        if (name == "." || name == "..")
+            continue;
+        total += entryCount(PathUtils::childBytes(path, name));
+    }
+    ::closedir(dir);
+    return total;
+}
+
 bool removeEntry(const QByteArray &path, OperationContext &context)
 {
     if (isRootPath(path)) {
@@ -541,7 +565,7 @@ protected:
         emit m_owner->operationProgress(description);
     }
 
-    void percent(qint64 done, qint64 total)
+    void percent(qint64 done, qint64 total, bool countsItems = false)
     {
         if (total <= 0)
             return;
@@ -555,7 +579,10 @@ protected:
         m_percentTimer.restart();
         m_lastPercent = value;
         emit m_owner->operationPercent(value);
-        emit m_owner->operationBytes(std::min(done, total), total);
+        if (countsItems)
+            emit m_owner->operationItems(std::min(done, total), total);
+        else
+            emit m_owner->operationBytes(std::min(done, total), total);
     }
 
     void note(JournalEntry::Kind kind, const QString &label, const QByteArray &first,
@@ -1150,12 +1177,20 @@ public:
             }
         }
 
+        qint64 entries = 0;
+        for (const TrashItem &item : std::as_const(items))
+            entries += entryCount(item.path);
+
+        qint64 removed = 0;
+        percent(removed, entries, true);
+        const auto advance = [this, &removed, entries] { percent(++removed, entries, true); };
+
         int done = 0;
         for (const TrashItem &item : std::as_const(items)) {
             progress(QStringLiteral("%1 %2…").arg(QCoreApplication::translate("Ooze", "Eliminando"),
                                                     PathUtils::displayName(item.displayBytes())));
             QString error;
-            if (!TrashService::removeItem(item, &error)) {
+            if (!TrashService::removeItem(item, &error, advance)) {
                 finish(false, error);
                 return;
             }
@@ -1266,6 +1301,19 @@ public:
         start(m_permanent ? QCoreApplication::translate("Ooze", "Eliminando…")
                           : QCoreApplication::translate("Ooze", "Enviando a la papelera…"));
 
+        qint64 total = m_permanent ? 0 : m_sources.size();
+        if (m_permanent) {
+            for (const QUrl &url : m_sources) {
+                const QByteArray path = url.isLocalFile()
+                    ? PathUtils::toLocalBytes(PathUtils::normalized(url))
+                    : QByteArray();
+                if (!path.isEmpty() && !isRootPath(path))
+                    total += entryCount(path);
+            }
+        }
+        qint64 processed = 0;
+        percent(processed, total, true);
+
         int done = 0;
         for (const QUrl &url : m_sources) {
             if (!url.isLocalFile()) {
@@ -1279,7 +1327,9 @@ public:
                 return;
             }
             OperationContext context;
-            context.progress = [this](const QString &name) {
+            context.progress = [this, &processed, total](const QString &name) {
+                if (m_permanent)
+                    percent(++processed, total, true);
                 progress(QStringLiteral("%1 %2…")
                              .arg(m_permanent ? QCoreApplication::translate("Ooze", "Eliminando")
                                               : QCoreApplication::translate("Ooze", "Enviando a la papelera"),
@@ -1299,6 +1349,8 @@ public:
                      inTrash.toUtf8());
             }
             ++done;
+            if (!m_permanent)
+                percent(done, total, true);
         }
 
         finish(true, countText(done,
@@ -1312,6 +1364,51 @@ private:
     QVector<QUrl> m_sources;
     bool m_permanent = false;
 };
+
+bool replaceFile(const QByteArray &source, const QByteArray &target, QString *error)
+{
+    OperationContext trashContext;
+    QString inTrash;
+    if (trashEntry(target, trashContext, &inTrash)) {
+        int code = 0;
+        if (renameNoReplace(source, target, &code))
+            return true;
+        *error = QStringLiteral("%1 (%2)").arg(errorFor(target, code),
+                                               QCoreApplication::translate("Ooze", "el original está en la papelera"));
+        return false;
+    }
+
+    if (::rename(source.constData(), target.constData()) == 0)
+        return true;
+    *error = errorFor(target, errno);
+    return false;
+}
+
+int askReplace(FileOperations *owner, const QString &kind, const QByteArray &target,
+               qint64 sourceSize, qint64 sourceModified)
+{
+    struct stat st {};
+    if (::lstat(target.constData(), &st) != 0)
+        return FileOperations::ConflictCancel;
+    const bool directory = S_ISDIR(st.st_mode);
+
+    QVariantMap info;
+    info.insert(QStringLiteral("kind"), kind);
+    info.insert(QStringLiteral("name"), PathUtils::displayName(baseName(target)));
+    info.insert(QStringLiteral("folder"), QString::fromUtf8(parentPath(target)));
+    info.insert(QStringLiteral("sourceIsDirectory"), false);
+    info.insert(QStringLiteral("targetIsDirectory"), directory);
+    info.insert(QStringLiteral("sourceSize"), sourceSize);
+    info.insert(QStringLiteral("targetSize"), qint64(st.st_size));
+    info.insert(QStringLiteral("sourceModified"), sourceModified);
+    info.insert(QStringLiteral("targetModified"), qint64(st.st_mtime) * 1000);
+    info.insert(QStringLiteral("canOverwrite"), !directory);
+    info.insert(QStringLiteral("canMerge"), false);
+    info.insert(QStringLiteral("multiple"), false);
+
+    bool applyToAll = false;
+    return owner->awaitConflictDecision(info, &applyToAll);
+}
 
 class RenameTask : public OperationTask
 {
@@ -1343,8 +1440,7 @@ public:
             finish(false, QCoreApplication::translate("Ooze", "No se puede renombrar la raíz del sistema"));
             return;
         }
-        const QByteArray target = PathUtils::childBytes(parentPath(source),
-                                                        m_newName.toUtf8());
+        QByteArray target = PathUtils::childBytes(parentPath(source), m_newName.toUtf8());
 
         if (source == target) {
             finish(true, QCoreApplication::translate("Ooze", "Sin cambios"), m_newName);
@@ -1357,12 +1453,38 @@ public:
             return;
         }
 
+        bool replace = false;
         if (pathExists(target)) {
-            finish(false, QCoreApplication::translate("Ooze", "Ya existe un elemento con ese nombre"));
-            return;
+            struct stat existing {};
+            const bool sameFile = ::lstat(target.constData(), &existing) == 0
+                && existing.st_dev == st.st_dev && existing.st_ino == st.st_ino;
+            if (sameFile || !m_owner->hasConflictHandler()) {
+                finish(false, QCoreApplication::translate("Ooze", "Ya existe un elemento con ese nombre"));
+                return;
+            }
+
+            const int decision = askReplace(m_owner, QStringLiteral("rename"), target,
+                                            qint64(st.st_size), qint64(st.st_mtime) * 1000);
+            if (decision == FileOperations::ConflictRename) {
+                m_newName = QString::fromUtf8(
+                    uniqueName(parentPath(source), m_newName.toUtf8(), S_ISDIR(st.st_mode)));
+                target = PathUtils::childBytes(parentPath(source), m_newName.toUtf8());
+            } else if (decision == FileOperations::ConflictOverwrite && !S_ISDIR(st.st_mode)
+                       && !S_ISDIR(existing.st_mode)) {
+                replace = true;
+            } else {
+                finish(true, QCoreApplication::translate("Ooze", "Operación cancelada"));
+                return;
+            }
         }
 
-        if (::rename(source.constData(), target.constData()) != 0) {
+        if (replace) {
+            QString error;
+            if (!replaceFile(source, target, &error)) {
+                finish(false, error);
+                return;
+            }
+        } else if (::rename(source.constData(), target.constData()) != 0) {
             finish(false, errorFor(source, errno));
             return;
         }
@@ -1651,7 +1773,7 @@ public:
         }
 
         QByteArray format;
-        const QString fileName = imageFileName(m_name, &format);
+        QString fileName = imageFileName(m_name, &format);
         if (!validName(fileName, &nameError)) {
             finish(false, nameError);
             return;
@@ -1659,14 +1781,32 @@ public:
 
         const QByteArray directory = PathUtils::toLocalBytes(
             PathUtils::normalized(m_directory));
-        const QByteArray target = PathUtils::childBytes(directory, fileName.toUtf8());
+        QByteArray target = PathUtils::childBytes(directory, fileName.toUtf8());
 
+        bool replace = false;
         if (pathExists(target)) {
-            finish(false, QCoreApplication::translate("Ooze", "Ya existe un elemento con ese nombre"));
-            return;
+            if (!m_owner->hasConflictHandler()) {
+                finish(false, QCoreApplication::translate("Ooze", "Ya existe un elemento con ese nombre"));
+                return;
+            }
+
+            const int decision = askReplace(m_owner, QStringLiteral("save"), target, -1,
+                                            QDateTime::currentMSecsSinceEpoch());
+            struct stat existing {};
+            if (decision == FileOperations::ConflictRename) {
+                fileName = QString::fromUtf8(uniqueName(directory, fileName.toUtf8(), false));
+                target = PathUtils::childBytes(directory, fileName.toUtf8());
+            } else if (decision == FileOperations::ConflictOverwrite
+                       && ::lstat(target.constData(), &existing) == 0 && !S_ISDIR(existing.st_mode)) {
+                replace = true;
+            } else {
+                finish(true, QCoreApplication::translate("Ooze", "Operación cancelada"));
+                return;
+            }
         }
 
-        QFile file(QFile::decodeName(target));
+        const QByteArray output = replace ? temporaryPath(directory) : target;
+        QFile file(QFile::decodeName(output));
         if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
             finish(false, errorFor(target, errno));
             return;
@@ -1678,6 +1818,15 @@ public:
             QFile::remove(file.fileName());
             finish(false, QCoreApplication::translate("Ooze", "No se pudo guardar la imagen"));
             return;
+        }
+
+        if (replace) {
+            QString error;
+            if (!replaceFile(output, target, &error)) {
+                discardEntry(output);
+                finish(false, error);
+                return;
+            }
         }
 
         note(JournalEntry::Created, QCoreApplication::translate("Ooze", "Pegar imagen"), target);
@@ -1764,10 +1913,37 @@ QString cleanArchiveBase(QString name, const QString &suffix, QString *error)
     return name;
 }
 
-QByteArray freeName(const QByteArray &directory, const QString &base, const QString &suffix)
+QVector<QByteArray> volumePaths(const QByteArray &directory, const QByteArray &archiveName)
+{
+    QVector<QByteArray> paths;
+    DIR *dir = ::opendir(directory.constData());
+    if (!dir)
+        return paths;
+
+    const QByteArray prefix = archiveName + '.';
+    while (struct dirent *entry = ::readdir(dir)) {
+        const QByteArray name(entry->d_name);
+        if (!name.startsWith(prefix) || name.size() < prefix.size() + 3)
+            continue;
+        bool numbered = false;
+        name.mid(prefix.size()).toUInt(&numbered);
+        if (numbered)
+            paths.append(PathUtils::childBytes(directory, name));
+    }
+    ::closedir(dir);
+    std::sort(paths.begin(), paths.end());
+    return paths;
+}
+
+QByteArray freeName(const QByteArray &directory, const QString &base, const QString &suffix,
+                    bool split = false)
 {
     QByteArray candidate = (base + suffix).toUtf8();
-    for (int n = 2; pathExists(PathUtils::childBytes(directory, candidate)); ++n)
+    const auto taken = [&] {
+        return pathExists(PathUtils::childBytes(directory, candidate))
+            || (split && !volumePaths(directory, candidate).isEmpty());
+    };
+    for (int n = 2; taken(); ++n)
         candidate = QStringLiteral("%1 (%2)%3").arg(base).arg(n).arg(suffix).toUtf8();
     return candidate;
 }
@@ -1776,17 +1952,19 @@ class ArchiveTask : public OperationTask
 {
 public:
     ArchiveTask(FileOperations *owner, QVector<QUrl> sources, QString formatId, QString baseName,
-                QString password = QString())
+                QString password = QString(), int volumeMegabytes = 0)
         : OperationTask(owner, FileOperations::Compress)
         , m_sources(std::move(sources))
         , m_format(std::move(formatId))
         , m_name(std::move(baseName))
         , m_password(std::move(password))
+        , m_volumeMegabytes(volumeMegabytes)
     {
     }
 
-    ArchiveTask(FileOperations *owner, QUrl archive)
+    ArchiveTask(FileOperations *owner, QUrl archive, QString password)
         : OperationTask(owner, FileOperations::Extract)
+        , m_password(std::move(password))
         , m_archive(std::move(archive))
         , m_extract(true)
     {
@@ -1860,6 +2038,9 @@ private:
         if (!command.workingDirectory.isEmpty())
             process.setWorkingDirectory(command.workingDirectory);
 
+        if (!command.input.isEmpty())
+            process.setChildProcessModifier([] { ::setsid(); });
+
         process.start();
         if (!process.waitForStarted(5000)) {
             *error = QCoreApplication::translate("Ooze", "No se pudo ejecutar %1").arg(command.program);
@@ -1887,7 +2068,9 @@ private:
             && (code == 0 || (tolerant && code == 1));
 
         if (!ok) {
-            const QString detail = firstLine(process.readAllStandardError());
+            const QByteArray diagnostics = process.readAllStandardError();
+            m_passwordRejected = diagnostics.toLower().contains("wrong password");
+            const QString detail = firstLine(diagnostics);
             *error = detail.isEmpty()
                 ? QCoreApplication::translate("Ooze", "La herramienta terminó con el código %1").arg(code)
                 : detail;
@@ -1925,12 +2108,14 @@ private:
             }
         }
 
-        const QByteArray archiveName = freeName(directory, base, suffix);
+        const bool split = m_volumeMegabytes > 0;
+        const QByteArray archiveName = freeName(directory, base, suffix, split);
         const QByteArray archivePath = PathUtils::childBytes(directory, archiveName);
 
         QString error;
         const Archive::Command command = Archive::compressCommand(
-            m_format, QString::fromUtf8(archivePath), names, QString::fromUtf8(directory), &error, m_password);
+            m_format, QString::fromUtf8(archivePath), names, QString::fromUtf8(directory), &error, m_password,
+            m_volumeMegabytes);
         if (!command.isValid()) {
             finish(false, error);
             return;
@@ -1942,16 +2127,28 @@ private:
 
         emit m_owner->operationProgress(QString::fromUtf8(archiveName));
 
+        const auto outputs = [&] {
+            return split ? volumePaths(directory, archiveName) : QVector<QByteArray>{archivePath};
+        };
+
         if (!execute(command, &error, inputBytes)) {
-            OperationContext cleanup;
-            removeEntry(archivePath, cleanup);
+            const QVector<QByteArray> partial = outputs();
+            for (const QByteArray &path : partial)
+                discardEntry(path);
             finish(false, QCoreApplication::translate("Ooze", "No se pudo comprimir: %1").arg(error));
             return;
         }
 
-        note(JournalEntry::Created, QCoreApplication::translate("Ooze", "Comprimir"), archivePath);
-        finish(true, QStringLiteral("Creado %1").arg(QString::fromUtf8(archiveName)),
-               QString::fromUtf8(archiveName), false);
+        const QVector<QByteArray> created = outputs();
+        if (created.isEmpty()) {
+            finish(false, QCoreApplication::translate("Ooze", "No se pudo comprimir: %1").arg(command.program));
+            return;
+        }
+        for (const QByteArray &path : created)
+            note(JournalEntry::Created, QCoreApplication::translate("Ooze", "Comprimir"), path);
+
+        const QString firstName = QString::fromUtf8(baseName(created.constFirst()));
+        finish(true, QStringLiteral("Creado %1").arg(firstName), firstName, false);
     }
 
     void runExtract()
@@ -1978,9 +2175,18 @@ private:
             return;
         }
 
+        bool encrypted = false;
+        if (Archive::isZipName(fileName) && !Archive::isVolumeName(fileName)) {
+            if (const auto index = ArchiveReader::loadIndex(archivePath, nullptr, nullptr)) {
+                const auto &nodes = index->nodes();
+                encrypted = std::any_of(nodes.begin(), nodes.end(),
+                                        [](const auto &node) { return node.encrypted; });
+            }
+        }
+
         QString error;
         const Archive::Command command = Archive::extractCommand(
-            QString::fromUtf8(archivePath), QString::fromUtf8(staging), &error);
+            QString::fromUtf8(archivePath), QString::fromUtf8(staging), &error, m_password, encrypted);
         if (!command.isValid()) {
             discardEntry(staging);
             finish(false, error);
@@ -1989,6 +2195,13 @@ private:
 
         if (!execute(command, &error)) {
             discardEntry(staging);
+            if (m_passwordRejected) {
+                const bool rejected = !m_password.isEmpty();
+                emit m_owner->extractPassphraseRequested(QString::fromUtf8(archivePath), rejected);
+                finish(false, rejected ? QCoreApplication::translate("Ooze", "Contraseña incorrecta")
+                                       : QCoreApplication::translate("Ooze", "Contraseña necesaria"));
+                return;
+            }
             finish(false, QCoreApplication::translate("Ooze", "No se pudo extraer: %1").arg(error));
             return;
         }
@@ -2073,7 +2286,9 @@ private:
     QString m_name;
     QString m_password;
     QUrl m_archive;
+    int m_volumeMegabytes = 0;
     bool m_extract = false;
+    bool m_passwordRejected = false;
 };
 
 class ArchiveMembersTask : public OperationTask
@@ -2435,11 +2650,12 @@ void FileOperations::saveImage(const QUrl &directory, const QString &name, const
 }
 
 void FileOperations::compress(const QVector<QUrl> &sources, const QString &formatId,
-                              const QString &baseName, const QString &password)
+                              const QString &baseName, const QString &password,
+                              int volumeMegabytes)
 {
     if (sources.isEmpty())
         return;
-    m_pool.start(new ArchiveTask(this, sources, formatId, baseName, password));
+    m_pool.start(new ArchiveTask(this, sources, formatId, baseName, password, volumeMegabytes));
 }
 
 QString FileOperations::suggestedArchiveBase(const QVector<QUrl> &sources)
@@ -2451,7 +2667,7 @@ QString FileOperations::suggestedArchiveBase(const QVector<QUrl> &sources)
 }
 
 QString FileOperations::archiveTargetName(const QVector<QUrl> &sources, const QString &baseName,
-                                          const QString &formatId, QString *error)
+                                          const QString &formatId, QString *error, bool split)
 {
     QString localError;
     QString *out = error ? error : &localError;
@@ -2473,12 +2689,13 @@ QString FileOperations::archiveTargetName(const QVector<QUrl> &sources, const QS
     if (base.isEmpty())
         return {};
 
-    return QString::fromUtf8(freeName(inspected.directory, base, suffix));
+    const QString name = QString::fromUtf8(freeName(inspected.directory, base, suffix, split));
+    return split ? name + QStringLiteral(".001") : name;
 }
 
-void FileOperations::extract(const QUrl &archive)
+void FileOperations::extract(const QUrl &archive, const QString &password)
 {
-    m_pool.start(new ArchiveTask(this, archive));
+    m_pool.start(new ArchiveTask(this, archive, password));
 }
 
 void FileOperations::extractMembers(const QUrl &base, const QVector<QUrl> &members, bool wrapInFolder)

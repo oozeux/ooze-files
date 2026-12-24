@@ -9,6 +9,7 @@ Item {
 
     readonly property bool isMissing: info.kind === "missingFolder"
     readonly property bool isDirectory: info.targetIsDirectory === true
+    readonly property bool isTransfer: info.kind !== "rename" && info.kind !== "save"
     readonly property bool mismatch: info.sourceIsDirectory !== info.targetIsDirectory
 
     signal decided(int id, int decision, bool applyToAll)
@@ -146,7 +147,7 @@ Item {
 
             Text {
                 width: parent.width
-                visible: !root.isMissing && root.mismatch
+                visible: !root.isMissing && root.mismatch && root.isTransfer
                 text: qsTr("Un archivo y una carpeta no se pueden combinar ni reemplazar entre sí.")
                 color: Theme.fgMuted
                 font.family: Theme.fontFamily
@@ -206,7 +207,7 @@ Item {
                         { decision: 5, label: qsTr("Restaurar en Inicio"), primary: false, shown: true },
                         { decision: 3, label: qsTr("Cancelar"), primary: false, shown: true }
                     ] : [
-                        { decision: 0, label: qsTr("Pegar con otro nombre"), primary: true, shown: true },
+                        { decision: 0, label: root.isTransfer ? qsTr("Pegar con otro nombre") : qsTr("Conservar ambos"), primary: true, shown: true },
                         { decision: 6, label: qsTr("Combinar y reemplazar los archivos repetidos"), primary: false, shown: root.info.canMerge === true },
                         { decision: 2, label: qsTr("Combinar y preguntar por cada archivo repetido"), primary: false, shown: root.info.canMerge === true },
                         { decision: 1, label: root.info.canMerge === true ? qsTr("Reemplazar la carpeta entera") : qsTr("Sobrescribir"), primary: false, shown: root.info.canOverwrite === true },

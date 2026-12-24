@@ -1,13 +1,15 @@
 # Scripts de compilación y ejecución
 
-Documenta `build.sh` y `run.sh`, ambos en la raíz del proyecto.
+Todos los scripts viven en `Scripts/` y se sitúan solos en la raíz del proyecto, así que pueden llamarse desde cualquier
+carpeta. Los lanzadores instalados con una versión anterior apuntan a `run.sh` en la raíz: hay que volver a ejecutar
+`./Scripts/install-desktop.sh`.
 
 ## `build.sh`
 
 Configura con los presets de `CMakePresets.json` y compila con Ninja.
 
 ```
-./build.sh [opciones]
+./Scripts/build.sh [opciones]
 ```
 
 | Opción | Efecto |
@@ -44,7 +46,7 @@ El binario queda en `build/<modo>/ooze-files`.
 Ejecuta el binario compilado, y lo compila antes si no existe.
 
 ```
-./run.sh [opciones] [-- argumentos de ooze-files]
+./Scripts/run.sh [opciones] [-- argumentos de ooze-files]
 ```
 
 | Opción | Efecto |
@@ -58,8 +60,8 @@ Todo lo que va después de `--`, o el primer argumento que no sea una opción, s
 entrega a `ooze-files`:
 
 ```sh
-./run.sh ~/Descargas
-./run.sh -d -b -- /tmp
+./Scripts/run.sh ~/Descargas
+./Scripts/run.sh -d -b -- /tmp
 ```
 
 Bloques del script:
@@ -80,7 +82,7 @@ Instala el lanzador y el icono en `~/.local/share` (o `XDG_DATA_HOME`) para
 encontrar Ooze Files desde el launcher. No necesita permisos de administrador.
 
 ```
-./install-desktop.sh [opciones]
+./Scripts/install-desktop.sh [opciones]
 ```
 
 | Opción | Efecto |
@@ -108,8 +110,8 @@ encontrar Ooze Files desde el launcher. No necesita permisos de administrador.
 ## Flujo habitual
 
 ```sh
-./build.sh -d -t
-./run.sh -d
+./Scripts/build.sh -d -t
+./Scripts/run.sh -d
 ```
 
 ## Instalación

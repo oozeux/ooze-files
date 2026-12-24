@@ -129,8 +129,11 @@ Rectangle {
             width: parent.width
             visible: App.operationTotalBytes > 0
             text: {
-                var parts = [qsTr("%1 de %2").arg(App.formatBytes(App.operationDoneBytes))
-                                 .arg(App.formatBytes(App.operationTotalBytes))]
+                var counting = App.operationCountsItems
+                var amounts = qsTr("%1 de %2")
+                    .arg(counting ? App.operationDoneBytes : App.formatBytes(App.operationDoneBytes))
+                    .arg(counting ? App.operationTotalBytes : App.formatBytes(App.operationTotalBytes))
+                var parts = [counting ? qsTr("%1 elementos").arg(amounts) : amounts]
                 var left = root.remainingText(root.remainingSeconds)
                 if (left.length > 0)
                     parts.push(left)

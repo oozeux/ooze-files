@@ -109,14 +109,23 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
         if (!PathUtils::parseArchiveUrl(member, &archivePath, nullptr))
             return;
         m_pendingOpen = member;
+        m_pendingExtract = QUrl();
         m_pendingMembers.clear();
         setStatus(tr("Contraseña necesaria"));
         emit archivePassphraseRequested(PathUtils::displayName(archivePath.mid(archivePath.lastIndexOf('/') + 1)));
     });
     connect(m_operations, &FileOperations::archivePassphraseRequested, this, [this](const QString &path) {
         m_pendingOpen = QUrl();
+        m_pendingExtract = QUrl();
         emit archivePassphraseRequested(QFileInfo(path).fileName());
     });
+    connect(m_operations, &FileOperations::extractPassphraseRequested, this,
+            [this](const QString &path, bool rejected) {
+                m_pendingOpen = QUrl();
+                m_pendingMembers.clear();
+                m_pendingExtract = QUrl::fromLocalFile(path);
+                emit archivePassphraseRequested(QFileInfo(path).fileName(), rejected);
+            });
     connect(m_config, &Config::openArchivesInsideChanged,
             this, &ApplicationController::openArchivesInsideChanged);
     QThreadPool::globalInstance()->start(QRunnable::create([] { ArchiveOpener::cleanStale(); }));
@@ -155,6 +164,7 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
     connect(m_operations, &FileOperations::operationStarted, this,
             [this, setOperationPercent, setOperationDetails](const QString &description) {
                 setOperationPercent(-1);
+                m_operationCounting = false;
                 QString title = description;
                 if (title.endsWith(QChar(0x2026)))
                     title.chop(1);
@@ -171,6 +181,12 @@ ApplicationController::ApplicationController(Config *config, QObject *parent)
     connect(m_operations, &FileOperations::operationPercent, this, setOperationPercent);
     connect(m_operations, &FileOperations::operationBytes, this,
             [this, setOperationDetails](qint64 done, qint64 total) {
+                m_operationCounting = false;
+                setOperationDetails(m_operationTitle, m_operationItem, done, total);
+            });
+    connect(m_operations, &FileOperations::operationItems, this,
+            [this, setOperationDetails](qint64 done, qint64 total) {
+                m_operationCounting = true;
                 setOperationDetails(m_operationTitle, m_operationItem, done, total);
             });
     connect(m_operations, &FileOperations::operationFinished, this,
@@ -1700,7 +1716,8 @@ void ApplicationController::openRow(int row)
     }
 
     if (url.isLocalFile() && m_config->openArchivesInside()
-        && Archive::isArchiveName(index.data(FileListModel::NameRole).toString())) {
+        && Archive::isArchiveName(index.data(FileListModel::NameRole).toString())
+        && !Archive::isVolumeName(index.data(FileListModel::NameRole).toString())) {
         m_activeTab->navigate(PathUtils::archiveUrl(PathUtils::toLocalBytes(PathUtils::normalized(url))), true);
         return;
     }
@@ -2424,7 +2441,7 @@ void ApplicationController::compressSelection(const QString &formatId)
 }
 
 void ApplicationController::compressSelectionAs(const QString &formatId, const QString &name,
-                                                const QString &password)
+                                                const QString &password, int volumeMegabytes)
 {
     if (!m_activeTab)
         return;
@@ -2437,7 +2454,7 @@ void ApplicationController::compressSelectionAs(const QString &formatId, const Q
     if (urls.isEmpty())
         return;
 
-    m_operations->compress(urls, formatId, name, password);
+    m_operations->compress(urls, formatId, name, password, volumeMegabytes);
     setStatus(tr("Comprimiendo…"));
 }
 
@@ -2448,7 +2465,8 @@ QString ApplicationController::suggestedArchiveName() const
     return FileOperations::suggestedArchiveBase(m_activeTab->selectedUrlsInOrder());
 }
 
-QVariantMap ApplicationController::archiveTarget(const QString &name, const QString &formatId) const
+QVariantMap ApplicationController::archiveTarget(const QString &name, const QString &formatId,
+                                                 bool split) const
 {
     QVariantMap result;
     QString error;
@@ -2456,7 +2474,7 @@ QVariantMap ApplicationController::archiveTarget(const QString &name, const QStr
 
     if (m_activeTab) {
         fileName = FileOperations::archiveTargetName(m_activeTab->selectedUrlsInOrder(), name,
-                                                     formatId, &error);
+                                                     formatId, &error, split);
     }
 
     QString wanted = name.trimmed();
@@ -2464,6 +2482,8 @@ QVariantMap ApplicationController::archiveTarget(const QString &name, const QStr
     if (!suffix.isEmpty() && wanted.endsWith(suffix, Qt::CaseInsensitive))
         wanted.chop(suffix.size());
     wanted = wanted.trimmed() + suffix;
+    if (split)
+        wanted += QStringLiteral(".001");
 
     result.insert(QStringLiteral("fileName"), fileName);
     result.insert(QStringLiteral("error"), error);
@@ -2504,6 +2524,12 @@ void ApplicationController::extractSelectionHere()
 
 void ApplicationController::submitArchivePassphrase(const QString &passphrase)
 {
+    if (m_pendingExtract.isValid()) {
+        m_operations->extract(std::exchange(m_pendingExtract, QUrl()), passphrase);
+        setStatus(tr("Extrayendo…"));
+        return;
+    }
+
     QByteArray archivePath;
     const QUrl source = m_pendingOpen.isValid() ? m_pendingOpen : m_pendingBase;
     if (!PathUtils::parseArchiveUrl(source, &archivePath, nullptr))
@@ -2522,6 +2548,7 @@ void ApplicationController::submitArchivePassphrase(const QString &passphrase)
 
 void ApplicationController::cancelArchivePassphrase()
 {
+    m_pendingExtract = QUrl();
     m_pendingOpen = QUrl();
     m_pendingMembers.clear();
     setStatus({});

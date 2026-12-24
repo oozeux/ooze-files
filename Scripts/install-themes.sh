@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # raiz
-cd "$(dirname "$(readlink -f "$0")")"
+cd "$(dirname "$(readlink -f "$0")")/.."
 source_dir="$PWD/themes"
 
 # argumentos
@@ -15,7 +15,7 @@ names=()
 
 usage() {
     cat <<USAGE
-Uso: ./install-themes.sh [opciones] [tema ...]
+Uso: ./Scripts/install-themes.sh [opciones] [tema ...]
 
   sin temas        instala todos los de themes/
   tema ...         instala solo esos (por ejemplo: nord dracula)
@@ -69,7 +69,7 @@ fi
 
 for id in "${names[@]}"; do
     if [ ! -f "$source_dir/$id.json" ]; then
-        echo "no existe el tema '$id'; mira ./install-themes.sh --list" >&2
+        echo "no existe el tema '$id'; mira ./Scripts/install-themes.sh --list" >&2
         exit 1
     fi
 done

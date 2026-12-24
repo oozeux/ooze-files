@@ -110,7 +110,7 @@ TrashItem makeItem(const TrashDir &dir, const QByteArray &name)
     return item;
 }
 
-bool removeTree(const QByteArray &path, QString *error)
+bool removeTree(const QByteArray &path, QString *error, const std::function<void()> &removed)
 {
     struct stat st {};
     if (::lstat(path.constData(), &st) != 0) {
@@ -139,7 +139,7 @@ bool removeTree(const QByteArray &path, QString *error)
         ::closedir(dir);
 
         for (const QByteArray &name : std::as_const(names)) {
-            if (!removeTree(joinPath(path, name), error))
+            if (!removeTree(joinPath(path, name), error, removed))
                 return false;
         }
 
@@ -147,6 +147,8 @@ bool removeTree(const QByteArray &path, QString *error)
             *error = QStringLiteral("%1: %2").arg(PathUtils::displayName(path), QString::fromLocal8Bit(std::strerror(errno)));
             return false;
         }
+        if (removed)
+            removed();
         return true;
     }
 
@@ -154,6 +156,8 @@ bool removeTree(const QByteArray &path, QString *error)
         *error = QStringLiteral("%1: %2").arg(PathUtils::displayName(path), QString::fromLocal8Bit(std::strerror(errno)));
         return false;
     }
+    if (removed)
+        removed();
     return true;
 }
 
@@ -417,9 +421,9 @@ bool forget(const TrashItem &item)
     return ok;
 }
 
-bool removeItem(const TrashItem &item, QString *error)
+bool removeItem(const TrashItem &item, QString *error, const std::function<void()> &removed)
 {
-    if (!removeTree(item.path, error))
+    if (!removeTree(item.path, error, removed))
         return false;
     forget(item);
     return true;

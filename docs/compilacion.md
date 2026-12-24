@@ -29,8 +29,8 @@ ctest --test-dir build --output-on-failure
 Con los scripts incluidos (ver [scripts.md](scripts.md)):
 
 ```sh
-./build.sh -d -t
-./run.sh -d
+./Scripts/build.sh -d -t
+./Scripts/run.sh -d
 ```
 
 Compilación directa, con Qt 6 en el sistema:

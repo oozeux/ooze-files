@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # raiz
-cd "$(dirname "$(readlink -f "$0")")"
+cd "$(dirname "$(readlink -f "$0")")/.."
 
 # argumentos
 original_args=("$@")
@@ -15,7 +15,7 @@ jobs=""
 
 usage() {
     cat <<USAGE
-Uso: ./build.sh [opciones]
+Uso: ./Scripts/build.sh [opciones]
 
   -d, --debug       compila en Debug (build/debug)
   -r, --release     compila en RelWithDebInfo (build/release, por defecto)
@@ -50,15 +50,15 @@ fi
 if [ -z "${IN_NIX_SHELL:-}" ] && [ -z "${OOZE_IN_NIX:-}" ]; then
     export OOZE_IN_NIX=1
     if command -v nix-shell >/dev/null 2>&1; then
-        exec nix-shell nix/devshell.nix --run "$(printf '%q ' "$PWD/build.sh" "${original_args[@]}")"
+        exec nix-shell nix/devshell.nix --run "$(printf '%q ' "$PWD/Scripts/build.sh" "${original_args[@]}")"
     elif command -v nix >/dev/null 2>&1; then
-        exec nix develop -f nix/devshell.nix --command "$PWD/build.sh" "${original_args[@]}"
+        exec nix develop -f nix/devshell.nix --command "$PWD/Scripts/build.sh" "${original_args[@]}"
     fi
 fi
 
 for tool in cmake ninja; do
     command -v "$tool" >/dev/null 2>&1 || {
-        echo "falta '$tool'; ejecuta ./install.sh --deps o usa: nix-shell nix/devshell.nix" >&2
+        echo "falta '$tool'; ejecuta ./Scripts/install.sh --deps o usa: nix-shell nix/devshell.nix" >&2
         exit 1
     }
 done

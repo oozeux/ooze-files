@@ -27,19 +27,19 @@ desactivar en Configuración › «Abrir archivos comprimidos dentro de Ooze».
 - Los enlaces simbólicos se crean al final y solo si su carpeta es normal; no se
   abren enlaces internos.
 
-## Contraseñas (solo ZIP)
+## Contraseñas (ZIP y 7z)
 
-Los nombres de un ZIP cifrado son legibles, así que se navega sin contraseña. Al
-abrir o extraer un elemento cifrado aparece un diálogo; la clave se guarda solo
-en memoria mientras la app esté abierta (`ArchiveReader::setPassphrase`) y se
-reintenta la acción. «Extraer todo aquí» en un ZIP cifrado extrae a una carpeta
-con el nombre del archivo. 7z y RAR cifrados muestran un aviso (libarchive no
-los descifra). «Extraer aquí» sobre el `.zip` en disco sigue usando `unzip` y no
-pide contraseña.
+- **«Extraer aquí» sobre el archivo**: si el ZIP o 7z está cifrado aparece el diálogo de contraseña y, si es
+  incorrecta, se vuelve a pedir. La clave no se guarda. Requiere `7z`/`7zz`; se entrega por la entrada estándar y el
+  proceso se lanza sin terminal de control (`setsid`) para que no la pida en la consola que abrió la aplicación.
+- La detección usa el texto «Wrong password» de 7-Zip. En ZIP, `ArchiveReader` identifica antes las entradas cifradas,
+  porque `unzip` no admite AES.
+- **Navegando dentro de un ZIP**: los nombres son legibles; al abrir o extraer un elemento cifrado se pide la clave,
+  que queda en memoria mientras la app esté abierta (`ArchiveReader::setPassphrase`).
+- **Navegando dentro de un 7z cifrado**: libarchive no puede descifrarlo; hay que usar «Extraer aquí».
 
-Límites: sin contraseñas en 7z/RAR, sin escribir ni copiar/pegar ni arrastrar
-desde dentro, sin archivos anidados, sin vigilancia de cambios. Los nombres no
-UTF-8 en zip antiguos pueden verse con caracteres erróneos.
+Límites: sin contraseñas en RAR, sin escribir ni copiar/pegar ni arrastrar desde dentro, sin archivos anidados, sin
+vigilancia de cambios. Los nombres no UTF-8 en zip antiguos pueden verse con caracteres erróneos.
 
 ## Comprimir
 
@@ -91,6 +91,15 @@ contraseña dos veces y no deja comprimir si no coinciden.
 Vigilar: `archiveTarget` consulta el disco en cada tecla (barato, pero es el único
 acceso a disco lanzado desde QML). `cleanArchiveBase` concentra las reglas del
 nombre; cualquier cambio ahí afecta a vista previa y tarea a la vez.
+
+### Varios archivos
+
+«Guardar en varios archivos» (solo `.zip` y `.7z`, requiere `7z`) divide el resultado en partes de 100 MB, 700 MB,
+4095 MB (límite de FAT32) o el tamaño indicado en MB: `nombre.7z.001`, `.002`…
+
+- Para extraer se usa la primera parte (`.001`) con todas las demás en la misma carpeta. No se navega por dentro.
+- Los `.zip.001` son un ZIP cortado en trozos; los abre 7-Zip, pero no `unzip`.
+- Si ya existe alguna parte con ese nombre se numera como el resto de archivos. Deshacer envía todas a la papelera.
 
 ## Extraer
 

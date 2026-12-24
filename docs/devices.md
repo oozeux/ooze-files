@@ -71,7 +71,7 @@ y un bus privado:
 ```sh
 ADDR=$(dbus-daemon --session --fork --print-address)
 OOZE_FAKE_MEDIA=/tmp/ooze-media python3 tests/tools/fake_udisks.py "$ADDR" &
-DBUS_SYSTEM_BUS_ADDRESS="$ADDR" ./run.sh
+DBUS_SYSTEM_BUS_ADDRESS="$ADDR" ./Scripts/run.sh
 ```
 
 Montar `LLAVERO` crea `/tmp/ooze-media/LLAVERO` con un archivo de ejemplo.

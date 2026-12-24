@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # raiz
-cd "$(dirname "$(readlink -f "$0")")"
+cd "$(dirname "$(readlink -f "$0")")/.."
 root="$PWD"
 
 # argumentos
@@ -12,7 +12,7 @@ rebuild=0
 
 usage() {
     cat <<USAGE
-Uso: ./run.sh [opciones] [-- argumentos de ooze-files]
+Uso: ./Scripts/run.sh [opciones] [-- argumentos de ooze-files]
 
   -d, --debug       ejecuta build/debug/ooze-files
   -r, --release     ejecuta build/release/ooze-files (por defecto)
@@ -41,7 +41,7 @@ binary="$root/build/$mode/ooze-files"
 
 # compilacion
 if [ "$rebuild" = 1 ] || [ ! -x "$binary" ]; then
-    "$root/build.sh" "--$mode" --no-tests
+    "$root/Scripts/build.sh" "--$mode" --no-tests
 fi
 
 # entorno nix
@@ -53,9 +53,9 @@ if [ -z "${OOZE_IN_NIX:-}" ] && [ -z "${IN_NIX_SHELL:-}" ] && [ -e /etc/NIXOS ];
     else
         export OOZE_IN_NIX=1
         if command -v nix-shell >/dev/null 2>&1; then
-            exec nix-shell "$root/nix/devshell.nix" --run "$(printf '%q ' "$root/run.sh" "--$mode" -- "$@")"
+            exec nix-shell "$root/nix/devshell.nix" --run "$(printf '%q ' "$root/Scripts/run.sh" "--$mode" -- "$@")"
         elif command -v nix >/dev/null 2>&1; then
-            exec nix develop -f "$root/nix/devshell.nix" --command "$root/run.sh" "--$mode" -- "$@"
+            exec nix develop -f "$root/nix/devshell.nix" --command "$root/Scripts/run.sh" "--$mode" -- "$@"
         fi
     fi
 fi

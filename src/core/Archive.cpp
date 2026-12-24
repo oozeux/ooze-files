@@ -1,5 +1,6 @@
 #include "core/Archive.h"
 
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QVariantMap>
 #include <QCoreApplication>
@@ -56,9 +57,18 @@ QString tarTool()
     return find({QStringLiteral("tar"), QStringLiteral("bsdtar")});
 }
 
+const QRegularExpression &firstVolumePattern()
+{
+    static const QRegularExpression pattern(QStringLiteral("\\.(7z|zip)\\.001$"),
+                                            QRegularExpression::CaseInsensitiveOption);
+    return pattern;
+}
+
 QString kindFor(const QString &fileName)
 {
     const QString lower = fileName.toLower();
+    if (const auto match = firstVolumePattern().match(lower); match.hasMatch())
+        return match.captured(1);
     for (const Suffix &suffix : kSuffixes) {
         if (lower.endsWith(QLatin1String(suffix.text)))
             return QLatin1String(suffix.kind);
@@ -103,15 +113,26 @@ bool isArchiveName(const QString &fileName)
     return !kindFor(fileName).isEmpty();
 }
 
+bool isVolumeName(const QString &fileName)
+{
+    return firstVolumePattern().match(fileName).hasMatch();
+}
+
+bool isZipName(const QString &fileName)
+{
+    return kindFor(fileName) == QLatin1String("zip");
+}
+
 QString baseNameWithoutSuffix(const QString &fileName)
 {
-    const QString lower = fileName.toLower();
+    const QString whole = isVolumeName(fileName) ? fileName.chopped(4) : fileName;
+    const QString lower = whole.toLower();
     for (const Suffix &suffix : kSuffixes) {
         const QString text = QLatin1String(suffix.text);
-        if (lower.endsWith(text) && fileName.size() > text.size())
-            return fileName.left(fileName.size() - text.size());
+        if (lower.endsWith(text) && whole.size() > text.size())
+            return whole.left(whole.size() - text.size());
     }
-    return fileName;
+    return whole;
 }
 
 QString suffixForFormat(const QString &formatId)
@@ -129,6 +150,11 @@ bool supportsPassword(const QString &formatId)
         && !sevenZip().isEmpty();
 }
 
+bool supportsVolumes(const QString &formatId)
+{
+    return supportsPassword(formatId);
+}
+
 QVariantList availableFormats()
 {
     QVariantList list;
@@ -142,6 +168,7 @@ QVariantList availableFormats()
         entry.insert(QStringLiteral("label"), QString::fromUtf8(format.label));
         entry.insert(QStringLiteral("suffix"), QLatin1String(format.suffix));
         entry.insert(QStringLiteral("encryptable"), supportsPassword(id));
+        entry.insert(QStringLiteral("splittable"), supportsVolumes(id));
         list.append(entry);
     }
     return list;
@@ -149,7 +176,7 @@ QVariantList availableFormats()
 
 Command compressCommand(const QString &formatId, const QString &archivePath,
                         const QStringList &names, const QString &workingDirectory,
-                        QString *error, const QString &password)
+                        QString *error, const QString &password, int volumeMegabytes)
 {
     const auto fail = [error](const QString &message) {
         if (error)
@@ -164,23 +191,33 @@ Command compressCommand(const QString &formatId, const QString &archivePath,
     command.workingDirectory = workingDirectory;
     const QStringList items = safeNames(names);
 
-    if (!password.isEmpty()) {
-        if (!supportsPassword(formatId))
-            return fail(QCoreApplication::translate("Ooze", "Este formato no admite contraseña"));
-        if (password.contains(QLatin1Char('\n')) || password.contains(QLatin1Char('\r')))
-            return fail(QCoreApplication::translate("Ooze", "La contraseña no puede contener saltos de línea"));
+    if (volumeMegabytes > 0 && !supportsVolumes(formatId))
+        return fail(QCoreApplication::translate("Ooze", "Este formato no se puede dividir en varios archivos"));
+
+    if (!password.isEmpty() || volumeMegabytes > 0) {
+        if (!password.isEmpty()) {
+            if (!supportsPassword(formatId))
+                return fail(QCoreApplication::translate("Ooze", "Este formato no admite contraseña"));
+            if (password.contains(QLatin1Char('\n')) || password.contains(QLatin1Char('\r')))
+                return fail(QCoreApplication::translate("Ooze", "La contraseña no puede contener saltos de línea"));
+        }
 
         command.program = sevenZip();
         command.arguments = QStringList{QStringLiteral("a"), QStringLiteral("-bso0"),
                                         QStringLiteral("-bsp0")};
         if (formatId == QLatin1String("zip"))
-            command.arguments << QStringLiteral("-tzip") << QStringLiteral("-mem=AES256");
-        else
-            command.arguments << QStringLiteral("-mhe=on");
-        command.arguments << QStringLiteral("-p") << archivePath << QStringLiteral("--") ;
+            command.arguments << QStringLiteral("-tzip");
+        if (volumeMegabytes > 0)
+            command.arguments << QStringLiteral("-v%1m").arg(volumeMegabytes);
+        if (!password.isEmpty()) {
+            command.arguments << (formatId == QLatin1String("zip") ? QStringLiteral("-mem=AES256")
+                                                                   : QStringLiteral("-mhe=on"))
+                              << QStringLiteral("-p");
+            const QByteArray line = password.toUtf8() + '\n';
+            command.input = line + line;
+        }
+        command.arguments << archivePath << QStringLiteral("--");
         command.arguments += items;
-        const QByteArray line = password.toUtf8() + '\n';
-        command.input = line + line;
     } else if (formatId == QLatin1String("zip")) {
         if (const QString zip = find({QStringLiteral("zip")}); !zip.isEmpty()) {
             command.program = zip;
@@ -222,7 +259,8 @@ Command compressCommand(const QString &formatId, const QString &archivePath,
     return command;
 }
 
-Command extractCommand(const QString &archivePath, const QString &destination, QString *error)
+Command extractCommand(const QString &archivePath, const QString &destination, QString *error,
+                       const QString &password, bool encrypted)
 {
     const auto fail = [error](const QString &message) {
         if (error)
@@ -240,6 +278,20 @@ Command extractCommand(const QString &archivePath, const QString &destination, Q
     const QString bsd = find({QStringLiteral("bsdtar")});
     const QString seven = sevenZip();
 
+    const bool needsSevenZip = encrypted || !password.isEmpty() || isVolumeName(archivePath);
+    if (password.contains(QLatin1Char('\n')) || password.contains(QLatin1Char('\r')))
+        return fail(QCoreApplication::translate("Ooze", "La contraseña no puede contener saltos de línea"));
+    if (needsSevenZip && seven.isEmpty())
+        return fail(QCoreApplication::translate("Ooze", "Hace falta 7-Zip para extraer archivos cifrados o divididos"));
+
+    const auto useSevenZip = [&] {
+        command.program = seven;
+        command.arguments = {QStringLiteral("x"), QStringLiteral("-y"), QStringLiteral("-bso0"),
+                             QStringLiteral("-bsp0"), QStringLiteral("-o") + destination,
+                             archivePath};
+        command.input = password.toUtf8() + '\n';
+    };
+
     if (kind == QLatin1String("tar")) {
         const QString tar = tarTool();
         if (!tar.isEmpty()) {
@@ -248,7 +300,10 @@ Command extractCommand(const QString &archivePath, const QString &destination, Q
                                  destination};
         }
     } else if (kind == QLatin1String("zip")) {
-        if (const QString unzip = find({QStringLiteral("unzip")}); !unzip.isEmpty()) {
+        const QString unzip = find({QStringLiteral("unzip")});
+        if (needsSevenZip) {
+            useSevenZip();
+        } else if (!unzip.isEmpty()) {
             command.program = unzip;
             command.arguments = {QStringLiteral("-q"), QStringLiteral("-o"), archivePath,
                                  QStringLiteral("-d"), destination};
@@ -257,17 +312,11 @@ Command extractCommand(const QString &archivePath, const QString &destination, Q
             command.arguments = {QStringLiteral("-xf"), archivePath, QStringLiteral("-C"),
                                  destination};
         } else if (!seven.isEmpty()) {
-            command.program = seven;
-            command.arguments = {QStringLiteral("x"), QStringLiteral("-y"),
-                                 QStringLiteral("-bso0"), QStringLiteral("-o") + destination,
-                                 archivePath};
+            useSevenZip();
         }
     } else if (kind == QLatin1String("7z")) {
         if (!seven.isEmpty()) {
-            command.program = seven;
-            command.arguments = {QStringLiteral("x"), QStringLiteral("-y"),
-                                 QStringLiteral("-bso0"), QStringLiteral("-o") + destination,
-                                 archivePath};
+            useSevenZip();
         } else if (!bsd.isEmpty()) {
             command.program = bsd;
             command.arguments = {QStringLiteral("-xf"), archivePath, QStringLiteral("-C"),
@@ -279,10 +328,7 @@ Command extractCommand(const QString &archivePath, const QString &destination, Q
             command.arguments = {QStringLiteral("x"), QStringLiteral("-y"), QStringLiteral("-idq"),
                                  archivePath, destination + QLatin1Char('/')};
         } else if (!seven.isEmpty()) {
-            command.program = seven;
-            command.arguments = {QStringLiteral("x"), QStringLiteral("-y"),
-                                 QStringLiteral("-bso0"), QStringLiteral("-o") + destination,
-                                 archivePath};
+            useSevenZip();
         } else if (!bsd.isEmpty()) {
             command.program = bsd;
             command.arguments = {QStringLiteral("-xf"), archivePath, QStringLiteral("-C"),

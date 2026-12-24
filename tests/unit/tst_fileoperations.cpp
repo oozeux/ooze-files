@@ -4,6 +4,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
+#include <QColor>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -70,6 +72,9 @@ private slots:
     void conflictCancelLeavesTargetUntouched();
     void conflictTypeMismatchOffersOnlyRename();
     void conflictApplyToAllAsksOnce();
+    void renameOverExistingFileCanReplaceIt();
+    void pastedImageCanReplaceExistingFile();
+    void permanentDeleteReportsItems();
     void uniqueNamesKeepTarExtension();
 };
 
@@ -684,6 +689,81 @@ void TestFileOperations::copiesByteExactNames()
     QCOMPARE(::read(readFd, content, 3), ssize_t(3));
     ::close(readFd);
     QCOMPARE(QByteArray(content, 3), QByteArray("abc"));
+}
+
+void TestFileOperations::renameOverExistingFileCanReplaceIt()
+{
+    QTemporaryDir dir;
+    const auto write = [&](const QString &name, const QByteArray &content) {
+        QFile file(dir.filePath(name));
+        if (file.open(QIODevice::WriteOnly))
+            file.write(content);
+    };
+    write(QStringLiteral("nuevo.txt"), "nuevo");
+    write(QStringLiteral("viejo.txt"), "viejo");
+
+    FileOperations ops;
+    connect(&ops, &FileOperations::conflictRequested, &ops, [&ops](const QVariantMap &info) {
+        ops.resolveConflict(info.value(QStringLiteral("id")).toInt(), FileOperations::ConflictOverwrite, false);
+    });
+    QSignalSpy finished(&ops, &FileOperations::operationFinished);
+    ops.rename(QUrl::fromLocalFile(dir.filePath(QStringLiteral("nuevo.txt"))), QStringLiteral("viejo.txt"));
+    QTRY_COMPARE(finished.count(), 1);
+    QVERIFY(finished.last().at(1).toBool());
+
+    QFile result(dir.filePath(QStringLiteral("viejo.txt")));
+    QVERIFY(result.open(QIODevice::ReadOnly));
+    QCOMPARE(result.readAll(), QByteArray("nuevo"));
+    QVERIFY(!QFile::exists(dir.filePath(QStringLiteral("nuevo.txt"))));
+}
+
+void TestFileOperations::pastedImageCanReplaceExistingFile()
+{
+    QTemporaryDir dir;
+    QImage image(8, 8, QImage::Format_ARGB32);
+    image.fill(Qt::red);
+
+    FileOperations ops;
+    int decision = FileOperations::ConflictCancel;
+    connect(&ops, &FileOperations::conflictRequested, &ops, [&](const QVariantMap &info) {
+        ops.resolveConflict(info.value(QStringLiteral("id")).toInt(), decision, false);
+    });
+    QSignalSpy finished(&ops, &FileOperations::operationFinished);
+    const QUrl folder = QUrl::fromLocalFile(dir.path());
+
+    ops.saveImage(folder, QStringLiteral("captura"), image);
+    QTRY_COMPARE(finished.count(), 1);
+
+    image.fill(Qt::blue);
+    ops.saveImage(folder, QStringLiteral("captura"), image);
+    QTRY_COMPARE(finished.count(), 2);
+    QCOMPARE(QImage(dir.filePath(QStringLiteral("captura.png"))).pixelColor(0, 0), QColor(Qt::red));
+
+    decision = FileOperations::ConflictOverwrite;
+    ops.saveImage(folder, QStringLiteral("captura"), image);
+    QTRY_COMPARE(finished.count(), 3);
+    QCOMPARE(QImage(dir.filePath(QStringLiteral("captura.png"))).pixelColor(0, 0), QColor(Qt::blue));
+    QCOMPARE(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden).size(), 1);
+}
+
+void TestFileOperations::permanentDeleteReportsItems()
+{
+    QTemporaryDir dir;
+    const QString folder = dir.filePath(QStringLiteral("muchos"));
+    QVERIFY(QDir().mkpath(folder));
+    for (int i = 0; i < 20000; ++i) {
+        QFile file(folder + QStringLiteral("/%1").arg(i));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+    }
+
+    FileOperations ops;
+    QSignalSpy finished(&ops, &FileOperations::operationFinished);
+    QSignalSpy items(&ops, &FileOperations::operationItems);
+    ops.remove({QUrl::fromLocalFile(folder)});
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 30000);
+    QVERIFY(!QDir(folder).exists());
+    QVERIFY(!items.isEmpty());
+    QCOMPARE(items.last().at(1).toLongLong(), 20001);
 }
 
 QTEST_MAIN(TestFileOperations)

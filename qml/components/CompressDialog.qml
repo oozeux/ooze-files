@@ -7,20 +7,32 @@ Item {
     property var formats: []
     property string format: ""
 
-    readonly property var target: App.archiveTarget(input.text, root.format)
-    readonly property bool encryptable: {
+    readonly property var target: App.archiveTarget(input.text, root.format, root.splitArchive)
+    readonly property var selectedFormat: {
         for (var i = 0; i < root.formats.length; ++i) {
             if (root.formats[i].id === root.format)
-                return root.formats[i].encryptable === true
+                return root.formats[i]
         }
-        return false
+        return null
     }
+    readonly property bool encryptable: root.selectedFormat !== null && root.selectedFormat.encryptable === true
+    readonly property bool splittable: root.selectedFormat !== null && root.selectedFormat.splittable === true
+    readonly property var volumePresets: [
+        { label: qsTr("100 MB"), size: 100 },
+        { label: qsTr("700 MB"), size: 700 },
+        { label: qsTr("4 GB (FAT32)"), size: 4095 },
+        { label: qsTr("Otro"), size: 0 }
+    ]
+    property int volumePreset: 100
+    readonly property int volumeSize: root.volumePreset > 0 ? root.volumePreset : (parseInt(customSize.text) || 0)
+    readonly property bool splitArchive: root.splittable && split.checked
     readonly property bool protectedArchive: root.encryptable && lock.checked
     readonly property bool passwordMatches: !root.protectedArchive
         || (password.text.length > 0 && password.text === confirm.text)
     readonly property bool valid: root.target.fileName.length > 0 && root.passwordMatches
+        && (!root.splitArchive || root.volumeSize > 0)
 
-    signal accepted(string name, string formatId, string password)
+    signal accepted(string name, string formatId, string password, int volumeMegabytes)
     signal cancelled()
 
     anchors.fill: parent
@@ -42,6 +54,9 @@ Item {
         lock.checked = false
         password.text = ""
         confirm.text = ""
+        split.checked = false
+        root.volumePreset = 100
+        customSize.text = ""
         root.visible = true
         input.forceActiveFocus()
         input.selectAll()
@@ -51,7 +66,8 @@ Item {
         if (!root.valid)
             return
         root.visible = false
-        root.accepted(input.text.trim(), root.format, root.protectedArchive ? password.text : "")
+        root.accepted(input.text.trim(), root.format, root.protectedArchive ? password.text : "",
+                      root.splitArchive ? root.volumeSize : 0)
     }
 
     function cancel() {
@@ -332,6 +348,121 @@ Item {
                 color: Theme.danger
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize - 1
+            }
+
+            Row {
+                width: parent.width
+                spacing: 10
+                opacity: root.splittable ? 1.0 : 0.5
+
+                ToggleSwitch {
+                    id: split
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    enabled: root.splittable
+                    label: qsTr("Guardar en varios archivos")
+                    onToggled: split.checked = !split.checked
+                }
+
+                Text {
+                    width: parent.width - split.width - parent.spacing
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.splittable
+                        ? qsTr("Guardar en varios archivos")
+                        : qsTr("Guardar en varios archivos (solo .zip y .7z)")
+                    color: Theme.fg
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize
+                    elide: Text.ElideRight
+                }
+            }
+
+            Flow {
+                visible: root.splitArchive
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                    model: root.volumePresets
+
+                    delegate: Rectangle {
+                        id: sizeChip
+
+                        required property var modelData
+
+                        readonly property bool selected: root.volumePreset === sizeChip.modelData.size
+
+                        width: sizeLabel.implicitWidth + 20
+                        height: Theme.rowHeight - 6
+                        radius: Theme.radiusSmall
+                        color: sizeHover.hovered
+                            ? Theme.surfaceHover
+                            : (sizeChip.selected ? Theme.surfaceActive : "transparent")
+                        border.width: Theme.borderWidth
+                        border.color: sizeChip.selected ? Theme.accent : Theme.border
+
+                        Text {
+                            id: sizeLabel
+                            anchors.centerIn: parent
+                            text: sizeChip.modelData.label
+                            color: sizeChip.selected ? Theme.fg : Theme.fgMuted
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize - 1
+                        }
+
+                        HoverHandler {
+                            id: sizeHover
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.volumePreset = sizeChip.modelData.size
+                                if (sizeChip.modelData.size === 0)
+                                    customSize.forceActiveFocus()
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                visible: root.splitArchive && root.volumePreset === 0
+                width: parent.width
+                height: Theme.rowHeight
+                radius: Theme.radiusSmall
+                color: Theme.bg
+                border.width: Theme.borderWidth
+                border.color: customSize.activeFocus ? Theme.accent : Theme.border
+
+                TextInput {
+                    id: customSize
+                    anchors.fill: parent
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
+                    verticalAlignment: TextInput.AlignVCenter
+                    clip: true
+                    inputMethodHints: Qt.ImhDigitsOnly
+                    validator: IntValidator { bottom: 1; top: 1000000 }
+                    color: Theme.fg
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.textOnAccent
+
+                    onAccepted: root.accept()
+                    Keys.onEscapePressed: root.cancel()
+
+                    Text {
+                        anchors.fill: parent
+                        verticalAlignment: Text.AlignVCenter
+                        visible: customSize.text.length === 0
+                        text: qsTr("Tamaño de cada parte en MB")
+                        color: Theme.fgMuted
+                        font: customSize.font
+                    }
+                }
             }
 
             Text {

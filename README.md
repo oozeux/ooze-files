@@ -1,4 +1,4 @@
-# Ooze Files 0.1.55
+# Ooze Files 0.1.56
 
 Administrador de archivos minimalista para Wayland, escrito en C++20 y Qt 6/QML.
 Pensado como gestor de archivos diario: rápido, sin dependencias de escritorio y
@@ -34,7 +34,7 @@ Lista completa en [docs/caracteristicas.md](docs/caracteristicas.md) y atajos en
 - Linux con Wayland (probado en Niri, Hyprland y MangoWM).
 - Qt 6.5 o superior, CMake 3.21+, Ninja y un compilador con C++20.
 - Un tema de iconos instalado (Breeze, Papirus o Adwaita).
-- Opcionales: `ffmpeg`, `poppler-utils`, `squashfs-tools` o `7zip`.
+- Opcionales: `ffmpeg`, `poppler-utils`, `squashfs-tools` o `7zip` (necesario además para contraseñas y archivos divididos).
 
 Detalle en [docs/compilacion.md](docs/compilacion.md#requisitos).
 
@@ -42,7 +42,7 @@ Detalle en [docs/compilacion.md](docs/compilacion.md#requisitos).
 
 ```sh
 git clone https://github.com/oozeux/ooze-files.git && cd ooze-files
-./install.sh --deps                      # Arch, Debian, Fedora, openSUSE
+./Scripts/install.sh --deps                      # Arch, Debian, Fedora, openSUSE
 cd packaging/arch && makepkg -si         # Arch, como paquete de pacman
 nix run github:oozeux/ooze-files         # NixOS y Nix, con el flake
 ```

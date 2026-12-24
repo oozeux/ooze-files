@@ -1,5 +1,14 @@
 # Novedades por versión
 
+## 0.1.56
+
+- «Extraer aquí» pide contraseña en ZIP y 7z cifrados.
+- Compresión en varios archivos (`.zip` y `.7z`).
+- Al renombrar o guardar una captura con un nombre existente se puede reemplazar o conservar ambos.
+- La tarjeta flotante muestra el progreso al eliminar.
+- El control de opacidad del modo Cristal ya no escala su botón al pasar el puntero.
+- Los scripts se movieron a `Scripts/`; hay que volver a ejecutar `./Scripts/install-desktop.sh` si se usaba.
+
 ## 0.1.55
 
 ### Papelera y menús

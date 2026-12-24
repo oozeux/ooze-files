@@ -9,11 +9,12 @@
 , ffmpeg
 , squashfsTools
 , poppler_utils
+, _7zz
 }:
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "ooze-files";
-  version = "0.1.55";
+  version = "0.1.56";
 
   src = lib.cleanSourceWith {
     src = ../.;
@@ -45,10 +46,11 @@ stdenv.mkDerivation (finalAttrs: {
     ffmpeg
     squashfsTools
     poppler_utils
+    _7zz
   ];
 
   qtWrapperArgs = [
-    "--prefix PATH : ${lib.makeBinPath [ ffmpeg squashfsTools poppler_utils ]}"
+    "--prefix PATH : ${lib.makeBinPath [ ffmpeg squashfsTools poppler_utils _7zz ]}"
   ];
 
   cmakeFlags = [

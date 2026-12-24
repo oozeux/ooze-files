@@ -38,6 +38,10 @@ private slots:
     void compressionCanBeUndone();
     void compressionReportsPercent();
     void passwordProtectsArchives();
+    void extractingProtectedArchivesAsksForThePassword_data();
+    void extractingProtectedArchivesAsksForThePassword();
+    void splitArchivesCreateVolumesAndExtract_data();
+    void splitArchivesCreateVolumesAndExtract();
 
 private:
     QTemporaryDir m_dataDir;
@@ -459,6 +463,86 @@ void TestArchive::compressionCanBeUndone()
     QTRY_COMPARE(applied.count(), 1);
     QVERIFY(applied.last().at(1).toBool());
     QVERIFY(!QFileInfo::exists(dir.filePath(created)));
+}
+
+void TestArchive::extractingProtectedArchivesAsksForThePassword_data()
+{
+    QTest::addColumn<QString>("format");
+    QTest::newRow("zip") << QStringLiteral("zip");
+    QTest::newRow("7z") << QStringLiteral("7z");
+}
+
+void TestArchive::extractingProtectedArchivesAsksForThePassword()
+{
+    QFETCH(QString, format);
+    if (!Archive::supportsPassword(format))
+        QSKIP("7-Zip no está instalado");
+
+    QTemporaryDir dir;
+    const QString source = write(dir.filePath(QStringLiteral("secreto.txt")), "contenido");
+    FileOperations ops;
+    QString created;
+    QVERIFY(run(ops, [&] {
+        ops.compress({QUrl::fromLocalFile(source)}, format, QStringLiteral("cofre"), QStringLiteral("clave 123"));
+    }, &created));
+    QVERIFY(QFile::remove(source));
+
+    const QUrl archive = QUrl::fromLocalFile(dir.filePath(created));
+    QSignalSpy asked(&ops, &FileOperations::extractPassphraseRequested);
+
+    QVERIFY(!run(ops, [&] { ops.extract(archive); }));
+    QCOMPARE(asked.count(), 1);
+    QCOMPARE(asked.last().at(1).toBool(), false);
+
+    QVERIFY(!run(ops, [&] { ops.extract(archive, QStringLiteral("mala")); }));
+    QCOMPARE(asked.count(), 2);
+    QCOMPARE(asked.last().at(1).toBool(), true);
+    QCOMPARE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot).size(), 1);
+
+    QVERIFY(run(ops, [&] { ops.extract(archive, QStringLiteral("clave 123")); }, &created));
+    QCOMPARE(read(dir.filePath(created + QStringLiteral("/secreto.txt"))), QByteArray("contenido"));
+}
+
+void TestArchive::splitArchivesCreateVolumesAndExtract_data()
+{
+    QTest::addColumn<QString>("format");
+    QTest::addColumn<QString>("password");
+    QTest::newRow("zip") << QStringLiteral("zip") << QString();
+    QTest::newRow("7z") << QStringLiteral("7z") << QString();
+    QTest::newRow("7z con clave") << QStringLiteral("7z") << QStringLiteral("clave");
+}
+
+void TestArchive::splitArchivesCreateVolumesAndExtract()
+{
+    QFETCH(QString, format);
+    QFETCH(QString, password);
+    if (!Archive::supportsVolumes(format))
+        QSKIP("7-Zip no está instalado");
+
+    QByteArray content(3 * 1024 * 1024, Qt::Uninitialized);
+    for (char &byte : content)
+        byte = char(QRandomGenerator::global()->generate());
+
+    QTemporaryDir dir;
+    const QString source = write(dir.filePath(QStringLiteral("grande.bin")), content);
+    FileOperations ops;
+    QString created;
+    QVERIFY(run(ops, [&] {
+        ops.compress({QUrl::fromLocalFile(source)}, format, QStringLiteral("partes"), password, 1);
+    }, &created));
+    QCOMPARE(created, QStringLiteral("partes.%1.001").arg(format));
+    QVERIFY(QFile::exists(dir.filePath(QStringLiteral("partes.%1.003").arg(format))));
+    QCOMPARE(FileOperations::archiveTargetName({QUrl::fromLocalFile(source)}, QStringLiteral("partes"),
+                                               format, nullptr, true),
+             QStringLiteral("partes (2).%1.001").arg(format));
+    QVERIFY(QFile::remove(source));
+
+    QVERIFY(Archive::isArchiveName(created));
+    QVERIFY(run(ops, [&] { ops.extract(QUrl::fromLocalFile(dir.filePath(created)), password); }, &created));
+    const QString extracted = QFileInfo(dir.filePath(created)).isDir()
+        ? dir.filePath(created + QStringLiteral("/grande.bin"))
+        : dir.filePath(created);
+    QCOMPARE(read(extracted), content);
 }
 
 QTEST_GUILESS_MAIN(TestArchive)

@@ -1,4 +1,4 @@
-# Progreso de copiar, mover y comprimir
+# Progreso de copiar, mover, comprimir y eliminar
 
 Documenta el porcentaje que se ve en la tarjeta flotante y en la barra de estado durante las transferencias.
 Código implicado: `src/core/FileOperations.cpp` (`TransferTask`, `ArchiveTask`), `src/app/ApplicationController.{h,cpp}`,
@@ -42,7 +42,10 @@ Código implicado: `src/core/FileOperations.cpp` (`TransferTask`, `ArchiveTask`)
   `ArchiveTask::execute` consulta cada 150 ms `/proc/<pid>/io` (`rchar`) del proceso y sus hijos, toma el mayor valor y lo
   compara con el tamaño total de las fuentes (`treeSize`). Si `/proc` no es legible, no se muestra porcentaje.
 - Extraer muestra porcentaje solo cuando lo hace libarchive en el proceso (miembros sueltos); con herramientas externas no.
-- No cubre eliminar ni enviar a la papelera.
+- **Eliminar**: se cuentan las entradas (archivos y carpetas) antes de borrar y se emite `operationItems` en lugar de
+  `operationBytes`; la tarjeta muestra «X de Y elementos». Incluye borrar desde la papelera y vaciarla. El conteo previo
+  añade un recorrido del árbol.
+- **Enviar a la papelera**: cuenta solo los elementos seleccionados.
 - No se puede cancelar desde la tarjeta.
 
 ## Prueba

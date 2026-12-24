@@ -456,7 +456,7 @@ Window {
                     color: Theme.controlFillHover
 
                     Rectangle {
-                        width: Math.max(handle.width / 2, slider.ratio * (rail.width - handle.width) + handle.width / 2)
+                        width: Math.max(handle.restSize / 2, slider.ratio * (rail.width - handle.restSize) + handle.restSize / 2)
                         height: parent.height
                         radius: parent.radius
                         color: Theme.accent
@@ -466,16 +466,24 @@ Window {
                 Rectangle {
                     id: handle
 
-                    width: 16
-                    height: 16
-                    radius: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: slider.ratio * (track.width - width)
-                    color: Theme.textOnAccent
-                    border.width: 2
-                    border.color: Theme.accent
-                    scale: dragArea.pressed || trackHover.hovered ? 1.12 : 1
-                    Behavior on scale { NumberAnimation { duration: 90 } }
+                    readonly property int restSize: 16
+                    readonly property int diameter: dragArea.pressed || trackHover.hovered ? 18 : restSize
+
+                    width: diameter
+                    height: diameter
+                    radius: diameter / 2
+                    x: Math.round(restSize / 2 + slider.ratio * (track.width - restSize) - diameter / 2)
+                    y: Math.round((track.height - diameter) / 2)
+                    color: Theme.accent
+                    antialiasing: true
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        radius: width / 2
+                        color: Theme.textOnAccent
+                        antialiasing: true
+                    }
                 }
 
                 HoverHandler {
@@ -490,8 +498,8 @@ Window {
                     preventStealing: true
 
                     function setFrom(mouseX) {
-                        var usable = Math.max(1, track.width - handle.width)
-                        var r = Math.max(0, Math.min(1, (mouseX - handle.width / 2) / usable))
+                        var usable = Math.max(1, track.width - handle.restSize)
+                        var r = Math.max(0, Math.min(1, (mouseX - handle.restSize / 2) / usable))
                         slider.commit(slider.from + r * (slider.to - slider.from))
                     }
 

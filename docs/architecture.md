@@ -353,3 +353,10 @@ el archivo roto automáticamente.
   una ventana, varias carpetas se gestionan con pestañas.
 - `FileListProxyModel` usa la API de filtro disponible en cada versión de Qt;
   en Qt ≥ 6.9 usa `beginFilterChange`/`endFilterChange`.
+
+## Reemplazar al renombrar o guardar una captura
+
+`RenameTask` y `SaveImageTask` preguntan con `FileOperations::conflictRequested` (`kind` `rename` o `save`) cuando el
+nombre ya existe. Sin receptor de la señal devuelven error. Reemplazar envía el anterior a la papelera si es posible;
+si no, lo sobrescribe. Nunca se reemplaza una carpeta. La captura se escribe antes en un temporal para no perder el
+original si falla el guardado.
